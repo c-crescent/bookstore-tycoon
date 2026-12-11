@@ -1,5 +1,6 @@
 import type { RenderFrame } from '../sim/snapshot';
 import type { SimState } from '../sim/state';
+import { blend } from './blend';
 import { palette } from './palette';
 
 export const TILE = 48;
@@ -60,7 +61,13 @@ export class FloorRenderer {
     return c;
   }
 
-  draw(frame: RenderFrame | null): void {
+  /**
+   * Draws `frame`, with tokens placed `alpha` of the way from where they were in `prev`
+   * (so motion stays smooth when frames arrive less often than the screen refreshes).
+   * Anything not in `prev` (just arrived) is drawn where it is.
+   */
+  draw(frame: RenderFrame | null, prev: RenderFrame | null = null, alpha = 1): void {
+    if (frame && prev && alpha < 1) frame = blend(frame, prev, alpha);
     const g = this.canvas.getContext('2d')!;
     if (!this.staticLayer) this.staticLayer = this.buildStatic();
     g.setTransform(1, 0, 0, 1, 0, 0);

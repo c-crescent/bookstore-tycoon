@@ -21,7 +21,10 @@ function Floor() {
     rendererRef.current = r;
     let raf = 0;
     const draw = () => {
-      r.draw(useGame.getState().frame);
+      const g = useGame.getState();
+      const span = g.frameAt - g.prevFrameAt;
+      const alpha = g.prevFrame && span > 0 ? Math.min(1, Math.max(0, (performance.now() - g.frameAt) / span)) : 1;
+      r.draw(g.frame, g.prevFrame, alpha);
       raf = requestAnimationFrame(draw);
     };
     draw();
