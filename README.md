@@ -11,6 +11,7 @@ This repository is at **M0, the feel prototype**. It's a pure TypeScript simulat
 | [`GDD.md`](GDD.md) | Game design document: every design decision, with a decision log (§20) |
 | [`docs/HANDOFF.md`](docs/HANDOFF.md) | Where the work stands, how to pick it up, and what is next |
 | [`docs/M0-tech-spec.md`](docs/M0-tech-spec.md) | Technical spec for M0: architecture, data model, tick loop, formulas, work plan |
+| [`docs/tester-sessions.md`](docs/tester-sessions.md) | The M0 exit test: how to run the tester sessions, the observation sheet and the results template |
 | [`balance/scenario1-balance.xlsx`](balance/scenario1-balance.xlsx) | Scenario 1 economy model. Its JSON sheet produces the numbers in `content/` |
 
 ## Getting started

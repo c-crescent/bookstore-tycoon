@@ -20,3 +20,4 @@ button { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid #b9b5ad; borde
 .warn { color: #b3261e; font-size: 0.85rem; margin: 6px 0; }
 .floorwrap { position: relative; }
 .tip { position: absolute; pointer-events: none; background: #1d1d1f; color: #fff; font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; max-width: 260px; z-index: 5; }
+.toplink { color: #f5c542; }

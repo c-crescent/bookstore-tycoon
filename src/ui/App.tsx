@@ -70,6 +70,7 @@ function TopBar() {
       <strong>Day {snap.day} · {snap.weekday} · {snap.clock}</strong>
       <span>Cash {money0(snap.cash)}</span>
       <span>Reputation {snap.reputation.toFixed(2)}</span>
+      <a href="how-to-play.html" target="_blank" rel="noreferrer" className="toplink">How to play</a>
       <span className="speeds">
         {SPEEDS.map((sp) => (
           <button key={sp} aria-pressed={snap.speed === sp} onClick={() => simClient.send({ t: 'setSpeed', speed: sp })}>
