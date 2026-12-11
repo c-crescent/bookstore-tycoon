@@ -1,0 +1,5 @@
+{
+  "//": "Editor entry point. Type-checking runs per project: npm run typecheck.",
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}

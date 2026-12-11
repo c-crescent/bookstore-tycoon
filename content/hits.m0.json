@@ -1,0 +1,4 @@
+[
+  { "id": "lighthouse-cat", "title": "The Lighthouse Keeper's Cat", "author": "Mabel Quill", "category": "fiction", "rrp": 1899, "cost": 1140, "hype": { "startDay": 15, "peakDay": 18, "peak": 1.0, "decayPerDay": 0.06, "tail": 0.2 } },
+  { "id": "sourdough-sundays", "title": "Sourdough Sundays", "author": "Priya Halloran", "category": "nonfiction", "rrp": 2199, "cost": 1320, "hype": { "startDay": 22, "peakDay": 24, "peak": 0.7, "decayPerDay": 0.05, "tail": 0.25 } }
+]

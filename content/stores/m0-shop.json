@@ -1,0 +1,23 @@
+{
+  "id": "m0-shop",
+  "name": "Corner Shop",
+  "$layoutFrom": "Canvas mock-up, style B. The locked shelf became a feature table; the café is left out of M0.",
+  "footfallPerHour": 9,
+  "segmentMix": { "students": 0.25, "families": 0.2, "commuters": 0.25, "bookworms": 0.25, "collectors": 0.05, "tourists": 0 },
+  "legend": {
+    "W": "wall", ".": "floor", "D": "entrance", "P": "plant", "R": "till", "X": "feature",
+    "F": "shelf:fiction", "N": "shelf:nonfiction", "K": "shelf:kids", "C": "shelf:comics"
+  },
+  "rows": [
+    "WWWWWWWWWWWW",
+    "WFFF.NNN.KKW",
+    "W..........W",
+    "WCC.P....XXW",
+    "W..........W",
+    "W..........W",
+    "W...RR.....W",
+    "WWWWWDDWWWWW"
+  ],
+  "feature": { "capacity": 30, "visibility": 1.5 },
+  "openingStockPerCategory": 120
+}

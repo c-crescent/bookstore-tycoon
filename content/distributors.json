@@ -1,0 +1,14 @@
+[
+  {
+    "id": "harbour-books",
+    "name": "Harbour Book Distribution",
+    "leadTimeDays": 1,
+    "minOrder": 10,
+    "discountTiers": [
+      { "fromUnits": 0, "discount": 0 },
+      { "fromUnits": 50, "discount": 0.08 },
+      { "fromUnits": 200, "discount": 0.15 },
+      { "fromUnits": 1000, "discount": 0.22 }
+    ]
+  }
+]

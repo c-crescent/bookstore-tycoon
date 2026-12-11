@@ -1,0 +1,6 @@
+{
+  "//": "The simulation and content loader must run without a DOM: no DOM types here, so using window/document is a compile error.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2022"], "types": [] },
+  "include": ["src/sim", "src/content"]
+}

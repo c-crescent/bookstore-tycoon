@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.local
+.DS_Store
+out*.csv
+# Office lock files
+~$*
+.~lock.*#

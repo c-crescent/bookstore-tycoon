@@ -1,0 +1,8 @@
+[
+  { "id": "students", "name": "Students", "color": "#6b4fd6", "tolerance": 0.05, "patienceMin": 25 },
+  { "id": "families", "name": "Families", "color": "#d04f8a", "tolerance": 0.1, "patienceMin": 150 },
+  { "id": "commuters", "name": "Commuters", "color": "#2a8fa0", "tolerance": 0.2, "patienceMin": 15 },
+  { "id": "bookworms", "name": "Bookworms", "color": "#8a6d3b", "tolerance": 0.15, "patienceMin": 25 },
+  { "id": "collectors", "name": "Collectors", "color": "#4a5a6a", "tolerance": 0.4, "patienceMin": 25 },
+  { "id": "tourists", "name": "Tourists", "color": "#c06a2b", "tolerance": 0.25, "patienceMin": 25 }
+]

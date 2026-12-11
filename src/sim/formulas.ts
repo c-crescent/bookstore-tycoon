@@ -1,0 +1,37 @@
+import type { Balance } from '../content/schemas';
+
+/**
+ * How price changes the chance to buy (GDD §4.4).
+ * markup: price / RRP − 1. tolerance: the segment's accepted markup.
+ */
+export function priceFactor(markup: number, tolerance: number, b: Pick<Balance, 'priceFalloff' | 'discountSlope' | 'discountCap'>): number {
+  if (markup <= 0) return Math.min(b.discountCap, 1 + b.discountSlope * -markup);
+  if (markup <= tolerance) return 1;
+  const over = (markup - tolerance) / b.priceFalloff;
+  return over >= 1 ? 0 : (1 - over) ** 2;
+}
+
+/** Chance a customer finds a book they like on a shelf (M0 spec §5.2). */
+export function foundChance(units: number, capacity: number, b: Pick<Balance, 'foundChance'>): number {
+  if (capacity <= 0 || units <= 0) return 0;
+  return b.foundChance * Math.min(1, units / (0.3 * capacity));
+}
+
+/** Expected customers in one game hour. hourIndex counts from opening time. */
+export function arrivalsPerHour(footfall: number, reputation: number, b: Pick<Balance, 'hourCurve' | 'weekdayFactor'>, hourIndex: number, day: number): number {
+  const curve = b.hourCurve[hourIndex] ?? 0;
+  const wd = b.weekdayFactor[(day - 1) % 7] ?? 1;
+  return footfall * reputation * curve * wd;
+}
+
+/** Shelf price in cents from RRP and a category markup. */
+export function shelfPrice(rrp: number, markup: number): number {
+  return Math.round(rrp * (1 + markup));
+}
+
+/** Unit cost after the distributor's quantity discount. */
+export function discountedUnitCost(cost: number, units: number, tiers: { fromUnits: number; discount: number }[]): number {
+  let d = 0;
+  for (const t of tiers) if (units >= t.fromUnits) d = Math.max(d, t.discount);
+  return Math.round(cost * (1 - d));
+}

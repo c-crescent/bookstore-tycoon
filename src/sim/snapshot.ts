@@ -1,0 +1,78 @@
+import type { Content } from '../content/schemas';
+import { shelfPrice } from './formulas';
+import type { Customer, DayStats, SimState, Speed } from './state';
+import { clock, weekday } from './time';
+
+/** Panel data, sent to the UI at about 4 Hz (M0 spec §6.2). */
+export interface UiSnapshot {
+  day: number;
+  weekday: string;
+  clock: string;
+  speed: Speed;
+  awaitingContinue: boolean;
+  cash: number;
+  reputation: number;
+  categories: { id: string; name: string; color: string; backroom: number; shelf: number; capacity: number; avgCost: number; markup: number; price: number }[];
+  orders: { id: number; label: string; units: number; arrivesDay: number }[];
+  inStore: number;
+  today: DayStats;
+  yesterday: DayStats | null;
+}
+
+export interface CustomerToken {
+  id: number;
+  x: number;
+  y: number;
+  segment: string;
+  marker: Customer['marker'];
+  phase: Customer['phase'];
+}
+
+/** Per-frame data for the floor renderer. Week 5 may pack customers into a Float32Array. */
+export interface RenderFrame {
+  tick: number;
+  fixtures: { id: number; fill: number }[];
+  customers: CustomerToken[];
+}
+
+export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
+  return {
+    day: s.day,
+    weekday: weekday(s.day),
+    clock: clock(c.balance, s.tickOfDay).label,
+    speed: s.speed,
+    awaitingContinue: s.awaitingContinue,
+    cash: s.cash,
+    reputation: s.reputation,
+    categories: c.categories.map((cat) => {
+      const shelves = s.store.fixtures.filter((f) => f.kind === 'shelf' && f.category === cat.id);
+      const markup = s.store.markup[cat.id] ?? 0;
+      return {
+        id: cat.id, name: cat.name, color: cat.color,
+        backroom: s.store.pools[cat.id]?.units ?? 0,
+        shelf: shelves.reduce((a, f) => a + (f.kind === 'shelf' ? f.units : 0), 0),
+        capacity: shelves.reduce((a, f) => a + (f.kind === 'shelf' ? f.capacity : 0), 0),
+        avgCost: s.store.pools[cat.id]?.avgCost ?? cat.cost,
+        markup,
+        price: shelfPrice(cat.rrp, markup),
+      };
+    }),
+    orders: s.orders.map((o) => ({
+      id: o.id,
+      label: o.kind === 'category' ? (c.categories.find((x) => x.id === o.target)?.name ?? String(o.target)) : (s.store.hits.find((h) => h.id === o.target)?.title ?? 'Hit'),
+      units: o.units,
+      arrivesDay: o.arrivesDay,
+    })),
+    inStore: s.customers.length,
+    today: s.dayStats,
+    yesterday: s.history[s.history.length - 1] ?? null,
+  };
+}
+
+export function renderFrame(s: SimState): RenderFrame {
+  return {
+    tick: s.tick,
+    fixtures: s.store.fixtures.map((f) => ({ id: f.id, fill: f.kind === 'till' ? 1 : f.capacity > 0 ? f.units / f.capacity : 0 })),
+    customers: s.customers.map((cu) => ({ id: cu.id, x: cu.x, y: cu.y, segment: cu.segment, marker: cu.marker, phase: cu.phase })),
+  };
+}
