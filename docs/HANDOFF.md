@@ -68,6 +68,8 @@ The runner plays with a scripted bot (`tools/bot.ts`): "average" replaces what s
 
 ## Open items and caveats
 
+- **Heads-up: significant UI changes are planned once the M0 build is all in** (owner's note, 2026-12-12). Today's React panels and Canvas floor are debug-grade by design. Until then, keep UI work thin: logic belongs in `src/sim` and in the snapshot and frame builders (`src/sim/snapshot.ts`), not in `src/ui/App.tsx`, so a UI rewrite doesn't touch the sim. Before starting it, get the owner's direction first, and expect the tester-session results (week 8) to shape it.
+
 - **Profit gap to the workbook** ($1,892 vs $3,646 over 20 seeds). Before hits the sim sells 0.424 books per visitor against the workbook's 0.445 without impulse buys, and out-of-stock losses match the designed 10% miss. The gap is: impulse buys not built (≈ $1,000, week 7), the assistant paid from day 1 (≈ $200 net), the closing cut-off (≈ $330) and two hits sharing one feature table (≈ $300).
 - **Open design question: two hits, one feature table.** From day 22 both hits are active, but the table shows one title, so about half of hit wants are lost as out of stock. The workbook models one average hit. Options: start the second hit in a later scenario, give scenario 1 a second feature table, or let a table hold two titles. Not decided.
 - **Hit sales count in `unitsByCategory`** of their category, so the bot also reorders category stock for them. That only ties up cash; it doesn't change profit.
