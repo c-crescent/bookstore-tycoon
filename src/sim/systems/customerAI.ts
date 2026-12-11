@@ -1,7 +1,7 @@
 import type { Content, SegmentId } from '../../content/schemas';
 import type { SimContext } from '../context';
-import { foundChance, priceFactor, shelfPrice } from '../formulas';
-import { distance } from '../nav';
+import { foundChance, hypeOn, priceFactor, shelfPrice } from '../formulas';
+import { distance, pathTiles } from '../nav';
 import { chance, pickWeighted, randInt, random } from '../rng';
 import type { CategoryId, Customer, Fixture, HitTitleState, LostReason, SimState, Want } from '../state';
 import { TICKS_PER_MINUTE } from '../time';
@@ -18,10 +18,11 @@ export function activeHits(s: SimState): HitTitleState[] {
 export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
   const shares = { ...c.balance.wantShares };
   const hits = activeHits(s);
-  if (hits.length === 0) {
-    shares.category += shares.hit;
-    shares.hit = 0;
-  }
+  // The hit share scales with total hype (a full share at 1.0); the rest goes to categories.
+  const totalHype = hits.reduce((a, h) => a + hypeOn(h.hype, s.day), 0);
+  const hitShare = shares.hit * Math.min(1, totalHype);
+  shares.category += shares.hit - hitShare;
+  shares.hit = hitShare;
   const kind = pickWeighted(s.rng, ['category', 'hit', 'browse'] as const, shares);
   if (kind === 'category') {
     const ids = c.categories.map((x) => x.id);
@@ -29,8 +30,8 @@ export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
     return { kind, category: pickWeighted(s.rng, ids, weights) };
   }
   if (kind === 'hit') {
-    // Flat demand until week 7 adds hype: every active hit is equally likely.
-    return { kind, hitId: hits[randInt(s.rng, 0, hits.length - 1)]!.id };
+    const pick = pickWeighted(s.rng, hits.map((h) => String(h.id)), Object.fromEntries(hits.map((h) => [String(h.id), hypeOn(h.hype, s.day)])));
+    return { kind, hitId: Number(pick) };
   }
   return { kind: 'browse' };
 }
@@ -168,14 +169,43 @@ function take(s: SimState, ctx: SimContext, cu: Customer, f: Fixture): void {
   cu.marker = 'none';
 }
 
+/**
+ * Impulse buys (M0 spec §5.3), rolled once when browsing ends, for the fixtures within
+ * `impulse.reach` tiles of the walk to the till. Each feature table gets one roll of
+ * `impulse.feature × visibility × priceFactor`. Browsers (want = browse) also roll
+ * `impulse.shelf` against each shelf they pass. Rolls go in fixture order, so the RNG use is fixed.
+ */
+function impulseBuys(s: SimState, ctx: SimContext, cu: Customer): void {
+  const b = ctx.content.balance;
+  const seg = ctx.content.segments.find((x) => x.id === cu.segment)!;
+  const w = s.store.w;
+  const path = [cu.tile, ...pathTiles(ctx.nav, `f:${ctx.nav.till}`, cu.tile, cu.id % 4)];
+  const near = (f: Fixture) => f.tiles.some((t) => path.some((p) => Math.abs((t % w) - (p % w)) + Math.abs(Math.floor(t / w) - Math.floor(p / w)) <= b.impulse.reach));
+  for (const f of s.store.fixtures) {
+    if (f.kind === 'till' || f.units <= 0 || f.id === cu.targetFixture || !near(f)) continue;
+    let p: number;
+    if (f.kind === 'feature') {
+      const hit = s.store.hits.find((h) => h.id === f.hitId);
+      if (!hit) continue;
+      p = b.impulse.feature * f.visibility * priceFactor(hit.markup, seg.tolerance, b);
+    } else if (cu.want.kind === 'browse') {
+      p = b.impulse.shelf * priceFactor(s.store.markup[f.category] ?? 0, seg.tolerance, b);
+    } else continue;
+    if (chance(s.rng, Math.min(1, p))) {
+      take(s, ctx, cu, f);
+      s.dayStats.impulseUnits++;
+    }
+  }
+}
+
 /** Phase changes that depend on time (M0 spec §4.2 steps 4 and 6). */
 export function customerAI(s: SimState, ctx: SimContext): void {
   for (const cu of s.customers) {
     if (cu.phase !== 'browse' || s.tick < cu.phaseUntil) continue;
     cu.phase = 'decide';
     decide(s, ctx, cu);
+    if (ctx.nav.till !== null && (cu.basket.length > 0 || cu.want.kind === 'browse')) impulseBuys(s, ctx, cu);
     if (cu.basket.length > 0 && ctx.nav.till !== null) {
-      // Week 7 rolls impulse buys at feature tables passed on the way.
       cu.phase = 'impulse';
       cu.goal = `f:${ctx.nav.till}`;
       cu.targetFixture = ctx.nav.till;

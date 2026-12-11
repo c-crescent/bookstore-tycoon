@@ -85,7 +85,7 @@ describe('buying and the till (M0 week 3)', () => {
   it('a hit nobody ordered is lost as not stocked once it is asked for', () => {
     const sim = createSim(content, 8);
     const hit = sim.state.store.hits[0]!;
-    sim.state.day = hit.activeFromDay;
+    sim.state.day = hit.hype.peakDay; // full hype, so plenty of hit wants
     step(sim, perDay);
     expect(Object.values(sim.state.history[0]!.lost.not_stocked).reduce((a, n) => a + n, 0)).toBeGreaterThan(5);
   });

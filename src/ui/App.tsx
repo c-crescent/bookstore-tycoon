@@ -158,12 +158,12 @@ function HitsPanel() {
     <section className="panel">
       <h2>Hit titles</h2>
       <table>
-        <thead><tr><th>Title</th><th>Asked for</th><th>Table</th><th>Backroom</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
+        <thead><tr><th>Title</th><th>Hype now</th><th>Table</th><th>Backroom</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
         <tbody>
           {snap.hits.map((h) => (
             <tr key={h.id}>
               <td><strong>{h.title}</strong><br /><span className="muted">{h.author} · cost {money(h.cost)}</span></td>
-              <td>{h.active ? 'now' : `from day ${h.activeFromDay}`}</td>
+              <td>{h.active ? <><progress max={1} value={Math.min(1, h.hype)} /> {h.hype.toFixed(2)}</> : `from day ${h.activeFromDay}`}</td>
               <td>{h.onTable}</td>
               <td>{h.backroom}</td>
               <td>{h.sold}</td>
@@ -212,7 +212,7 @@ function TodayPanel() {
     <section className="panel">
       <h2>Today</h2>
       <p>
-        Visitors {t.visitors} · Buyers {t.buyers} ({t.visitors ? Math.round((t.buyers / t.visitors) * 100) : 0}%) · Books {t.unitsSold} ·
+        Visitors {t.visitors} · Buyers {t.buyers} ({t.visitors ? Math.round((t.buyers / t.visitors) * 100) : 0}%) · Books {t.unitsSold} (impulse {t.impulseUnits}) ·
         Revenue {money0(t.revenue)} · Gross profit {money0(t.revenue - t.cogs)}
       </p>
       <p className="muted">
@@ -235,7 +235,8 @@ function DayReport() {
     <div className="modal" role="dialog" aria-label="Day report">
       <div className="card">
         <h2>Day {y.day} report</h2>
-        <p>Visitors {y.visitors} · Buyers {y.buyers} · Books {y.unitsSold}</p>
+        <p>Visitors {y.visitors} · Buyers {y.buyers} · Books {y.unitsSold} (impulse {y.impulseUnits})</p>
+        {snap.hits.some((h) => h.active) && <p className="muted">Hits: {snap.hits.filter((h) => h.active).map((h) => `${h.title} ${h.sold} sold, hype ${h.hype.toFixed(2)}`).join(' · ')}</p>}
         <p>Revenue {money0(y.revenue)} · Cost of books {money0(y.cogs)}</p>
         <p>Wages {money0(y.wages)} · Rent {money0(y.rent)} · Utilities {money0(y.utilities)}</p>
         <p><strong>Profit {money0(profit)}</strong></p>

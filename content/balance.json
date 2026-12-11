@@ -11,6 +11,7 @@
   "moodFactor": 0.95,
   "browseBuyChance": 0.3,
   "impulsePerVisitor": 0.06,
+  "impulse": { "feature": 0.3, "shelf": 0.5, "reach": 2 },
   "priceFalloff": 0.25,
   "discountSlope": 0.5,
   "discountCap": 1.15,

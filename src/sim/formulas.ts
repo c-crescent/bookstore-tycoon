@@ -11,6 +11,16 @@ export function priceFactor(markup: number, tolerance: number, b: Pick<Balance, 
   return over >= 1 ? 0 : (1 - over) ** 2;
 }
 
+/**
+ * How strongly a hit is asked for on a day (M0 spec §5.2): 0 before its start day, a linear
+ * rise to `peak` on the peak day, then a decay of `decayPerDay` that stops at `tail`.
+ */
+export function hypeOn(h: { startDay: number; peakDay: number; peak: number; decayPerDay: number; tail: number }, day: number): number {
+  if (day < h.startDay) return 0;
+  if (day <= h.peakDay) return (h.peak * (day - h.startDay + 1)) / (h.peakDay - h.startDay + 1);
+  return Math.max(Math.min(h.tail, h.peak), h.peak - h.decayPerDay * (day - h.peakDay));
+}
+
 /** Chance a customer finds a book they like on a shelf (M0 spec §5.2). */
 export function foundChance(units: number, capacity: number, b: Pick<Balance, 'foundChance'>): number {
   if (capacity <= 0 || units <= 0) return 0;

@@ -1,5 +1,5 @@
 import type { Content } from '../content/schemas';
-import { shelfPrice } from './formulas';
+import { hypeOn, shelfPrice } from './formulas';
 import type { Customer, DayStats, SimState, Speed } from './state';
 import { clock, weekday } from './time';
 
@@ -13,7 +13,7 @@ export interface UiSnapshot {
   cash: number;
   reputation: number;
   categories: { id: string; name: string; color: string; backroom: number; shelf: number; capacity: number; avgCost: number; markup: number; price: number }[];
-  hits: { id: number; title: string; author: string; category: string; activeFromDay: number; active: boolean; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
+  hits: { id: number; title: string; author: string; category: string; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; doing: string }[];
   canHire: boolean;
@@ -67,7 +67,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     }),
     hits: s.store.hits.map((h) => ({
       id: h.id, title: h.title, author: h.author, category: h.category,
-      activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day,
+      activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day, hype: hypeOn(h.hype, s.day),
       backroom: h.backroom,
       onTable: s.store.fixtures.reduce((a, f) => a + (f.kind === 'feature' && f.hitId === h.id ? f.units : 0), 0),
       sold: h.sold, markup: h.markup, price: shelfPrice(h.rrp, h.markup), cost: h.cost,

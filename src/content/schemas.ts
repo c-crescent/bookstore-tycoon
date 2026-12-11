@@ -42,6 +42,8 @@ export const Balance = z.object({
   moodFactor: z.number().positive(),
   browseBuyChance: share,
   impulsePerVisitor: z.number().nonnegative(),
+  /** Impulse buys (spec §5.3): roll chance per feature table and per shelf (browsers only), and how many tiles from the walk to the till count as "passed". */
+  impulse: z.object({ feature: share, shelf: share, reach: z.number().int().nonnegative() }),
   priceFalloff: z.number().positive(),
   discountSlope: z.number().nonnegative(),
   discountCap: z.number().min(1),

@@ -99,6 +99,19 @@ export function nextStep(nav: Nav, goal: string, tile: number, spread: number): 
   return best;
 }
 
+/** The tiles a walker would pass going from `from` to a goal (excluding `from`), at most `max` steps. */
+export function pathTiles(nav: Nav, goal: string, from: number, spread: number, max = 60): number[] {
+  const out: number[] = [];
+  let t = from;
+  while (out.length < max) {
+    const n = nextStep(nav, goal, t, spread);
+    if (n === -1) break;
+    out.push(n);
+    t = n;
+  }
+  return out;
+}
+
 export function distance(nav: Nav, goal: string, tile: number): number {
   return nav.fields.get(goal)?.[tile] ?? -1;
 }

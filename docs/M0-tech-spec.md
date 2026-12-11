@@ -240,6 +240,8 @@ As built (week 3), in `src/sim/systems/customerAI.ts`:
 
 ### 5.3 Impulse buys
 
+As built (week 7): constants are in `balance.json` (`impulse.feature` 0.30, `impulse.shelf` 0.50, `impulse.reach` 2), tuned to the workbook's 0.06 impulse books per visitor; the numbers below were the first guess (0.08 and 0.15). Hype follows `hypeOn` (ramp to the peak day, decay to the tail) and scales the hit share of wants.
+
 On the way to the till, each feature table within 2 tiles of the path gets one roll: `0.08 × visibility × priceFactor`. Browse-only customers also roll against the shelves they pass, with a chance of 0.15. Impulse items are added to the basket.
 
 ### 5.4 Tills and the queue

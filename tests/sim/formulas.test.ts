@@ -45,3 +45,16 @@ describe('money helpers', () => {
     expect(discountedUnitCost(899, 200, tiers)).toBe(764);
   });
 });
+
+import { hypeOn } from '../../src/sim/formulas';
+
+describe('hypeOn', () => {
+  const h = { startDay: 15, peakDay: 18, peak: 1, decayPerDay: 0.06, tail: 0.2 };
+  it('is 0 before launch, rises to the peak, then decays to the tail', () => {
+    expect(hypeOn(h, 14)).toBe(0);
+    expect(hypeOn(h, 15)).toBeCloseTo(0.25);
+    expect(hypeOn(h, 18)).toBe(1);
+    expect(hypeOn(h, 19)).toBeCloseTo(0.94);
+    expect(hypeOn(h, 60)).toBe(0.2);
+  });
+});

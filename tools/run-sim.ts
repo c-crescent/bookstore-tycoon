@@ -51,17 +51,17 @@ const $ = (cents: number) => (cents / 100).toFixed(2);
 
 if (values.seeds) {
   const n = Number(values.seeds);
-  const t = { visitors: 0, units: 0, revenue: 0, cogs: 0, costs: 0, lost: 0 };
+  const t = { impulse: 0, hits: 0, visitors: 0, units: 0, revenue: 0, cogs: 0, costs: 0, lost: 0 };
   for (let seed = 1; seed <= n; seed++) {
     for (const d of runSeed(seed).state.history) {
-      t.visitors += d.visitors; t.units += d.unitsSold; t.revenue += d.revenue; t.cogs += d.cogs;
+      t.visitors += d.visitors; t.impulse += d.impulseUnits; t.units += d.unitsSold; t.revenue += d.revenue; t.cogs += d.cogs;
       t.costs += d.wages + d.rent + d.utilities;
       t.lost += lostTotal(d);
     }
   }
   const avg = (x: number) => x / n;
   console.log(`${n} seeds · ${days} days · policy ${policy} · markup ${markup} · content ${content.hash}`);
-  console.log(`visitors ${avg(t.visitors).toFixed(0)} · books ${avg(t.units).toFixed(0)} (${(t.units / t.visitors).toFixed(3)} per visitor) · lost sales ${avg(t.lost).toFixed(0)}`);
+  console.log(`visitors ${avg(t.visitors).toFixed(0)} · books ${avg(t.units).toFixed(0)} (${(t.units / t.visitors).toFixed(3)} per visitor, impulse ${(t.impulse / t.visitors).toFixed(3)}) · lost sales ${avg(t.lost).toFixed(0)}`);
   console.log(`revenue $${$(avg(t.revenue))} · cost of books $${$(avg(t.cogs))} · running costs $${$(avg(t.costs))} · profit $${$(avg(t.revenue - t.cogs - t.costs))}`);
   process.exit(0);
 }

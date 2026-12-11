@@ -28,6 +28,7 @@ export interface HitTitleState {
   cost: Cents;
   /** First day customers ask for it (content hype.startDay). Week 7 adds the hype curve. */
   activeFromDay: number;
+  hype: { startDay: number; peakDay: number; peak: number; decayPerDay: number; tail: number };
   markup: number;
   backroom: number;
   sold: number;
@@ -120,6 +121,8 @@ export interface DayStats {
   unitsByCategory: Record<CategoryId, number>;
   buyers: number;
   unitsSold: number;
+  /** Copies added to baskets as impulse buys (a subset of the copies taken). */
+  impulseUnits: number;
   revenue: Cents;
   cogs: Cents;
   wages: Cents;

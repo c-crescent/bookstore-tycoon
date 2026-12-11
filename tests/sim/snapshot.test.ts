@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createSim, step } from '../../src/sim';
+import { createSim, enqueue, step } from '../../src/sim';
 import { renderFrame } from '../../src/sim/snapshot';
 import { hashState } from '../../src/sim';
 
@@ -17,5 +17,23 @@ describe('render frame tooltips', () => {
     expect(frame.fixtures.some((f) => f.tip.startsWith('Till'))).toBe(true);
     expect(frame.customers.length).toBeGreaterThan(0);
     for (const cu of frame.customers) expect(cu.tip).toMatch(/mood \d\.\d\d$/);
+  });
+});
+
+describe('impulse buys', () => {
+  it('happen over ten days, are counted in the units sold, and are deterministic', () => {
+    const run = () => {
+      const sim = createSim(content, 3);
+      for (let d = 0; d < 10; d++) { step(sim, 7200); enqueue(sim, { t: 'continueDay' }); }
+      step(sim, 0);
+      return sim;
+    };
+    const a = run();
+    const days = a.state.history;
+    const impulse = days.reduce((n, d) => n + d.impulseUnits, 0);
+    expect(impulse).toBeGreaterThan(0);
+    expect(days).toHaveLength(10);
+    for (const d of days) expect(d.impulseUnits).toBeLessThanOrEqual(d.unitsSold + 20);
+    expect(hashState(run().state)).toBe(hashState(a.state));
   });
 });
