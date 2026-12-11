@@ -10,6 +10,7 @@ import { customerAI } from './systems/customerAI';
 import { dayEnd } from './systems/dayEnd';
 import { deliveries } from './systems/deliveries';
 import { movement } from './systems/movement';
+import { staffAI } from './systems/staffAI';
 import { tills } from './systems/tills';
 import { ticksPerDay } from './time';
 
@@ -57,7 +58,7 @@ function tickOnce(sim: Sim): void {
   customerAI(s, ctx);
   movement(s, ctx);
   tills(s, ctx);
-  // Week 4: staffAI (restocking; overnightRestock stands in until then).
+  staffAI(s, ctx);
   s.tickOfDay++;
   s.tick++;
   if (s.tickOfDay >= ticksPerDay(c.balance)) dayEnd(s, c);

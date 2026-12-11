@@ -76,7 +76,23 @@ export interface Customer {
   queueSince: Tick;
 }
 
-export interface Staff { id: number; isOwner: boolean; role: 'till' | 'stock'; tile: number }
+export interface StaffTask {
+  fixtureId: number;
+  phase: 'walk' | 'fill';
+  /** Copies moved so far, as a fraction (a copy moves each time it reaches 1). */
+  progress: number;
+}
+
+export interface Staff {
+  id: number;
+  isOwner: boolean;
+  role: 'till' | 'stock';
+  tile: number;
+  next: number;
+  x: number;
+  y: number;
+  task: StaffTask | null;
+}
 
 export interface PendingOrder {
   id: number;

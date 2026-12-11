@@ -1,5 +1,6 @@
 import type { Content } from '../content/schemas';
 import { discountedUnitCost } from './formulas';
+import { newStaff } from './init';
 import type { CategoryId, SimState, Speed } from './state';
 
 /** Everything the player (or a bot) can do. The UI never edits state directly. */
@@ -9,6 +10,7 @@ export type Command =
   | { t: 'placeOrder'; category: CategoryId; units: number; distributorId: string }
   | { t: 'orderHit'; hitId: number; units: number }
   | { t: 'setHitMarkup'; hitId: number; markup: number }
+  | { t: 'hire' }
   | { t: 'assignStaff'; staffId: number; role: 'till' | 'stock' }
   | { t: 'continueDay' }
   | { t: 'debug'; op: 'addCash'; value: number };
@@ -55,6 +57,11 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       const hit = s.store.hits.find((h) => h.id === cmd.hitId);
       if (!hit) return 'Unknown title';
       hit.markup = Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, cmd.markup));
+      return null;
+    }
+    case 'hire': {
+      if (s.staff.length >= 2) return 'M0 allows one hire';
+      s.staff.push(newStaff(s.nextId++, false, 'stock', s.store.entranceTiles[0] ?? 0, s.store.w));
       return null;
     }
     case 'assignStaff': {

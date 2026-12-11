@@ -1,16 +1,16 @@
 # Handoff — Corners, Margins & Pages
 
-*Written 2026-12-11, updated at the end of M0 week 3. Read this first, then [`README.md`](../README.md), [`GDD.md`](../GDD.md) and [`M0-tech-spec.md`](M0-tech-spec.md).*
+*Written 2026-12-11, updated 2026-12-12 after M0 week 4 (staff). Read this first, then [`README.md`](../README.md), [`GDD.md`](../GDD.md) and [`M0-tech-spec.md`](M0-tech-spec.md).*
 
 ## Where things stand
 
 - **Design:** settled across 12 Q&A rounds plus build decisions 45–48 (queue patience, hits in week 3, tester hosting, last orders at closing). [`GDD.md`](../GDD.md) is at version 0.12, and its §20 is the decision log. The decision process is: ask questions with a recommendation and alternatives, then record the outcome as a decision-log row.
 - **Balance:** [`balance/scenario1-balance.xlsx`](../balance/scenario1-balance.xlsx) models scenario 1. Average play earns $3,646, which is 1★; tuned play (+10% markup, hire on day 3) earns $4,658, which is 2★. The star goals are $3,000, $4,500 and $6,500. Its JSON sheet produces the numbers in `content/`. **Change numbers in the workbook first, then copy them into the content files.**
 - **Code:** the M0 work plan (spec §11) is done through week 3, plus a first version of the week 5 customer tokens and markers.
-  - **Working:** content loading and validation, the seeded RNG, the 09:00–21:00 day cycle, arrivals, flow-field navigation, customers walking to a shelf for their want, the buy decision, the till queue with patience and payment, lost-sale reasons, basic hit titles (feature table, ordering, markup), orders and deliveries, a stand-in overnight shelf restock, running costs, the day report, the worker loop, the Canvas floor and tokens, the debug panels and the headless runner.
-  - **Not built yet:** staff restocking and hiring, hit hype curves, impulse buys and hover tooltips.
-- **Checks:** type-check, lint and build are clean, and all 31 tests pass. The app has been built but **never opened in a browser**. The first job is `npm run dev` and a look at the floor, the markers and the Hits panel.
-- **Git:** on `main` at [github.com/c-crescent/bookstore-tycoon](https://github.com/c-crescent/bookstore-tycoon). "Draft #1" (weeks 1–2) was committed and pushed by the owner; week 3 is committed locally and not pushed. Commit only when the owner asks, and never push without being asked. Commit messages need the attribution lines from the session instructions.
+  - **Working:** content loading and validation, the seeded RNG, the 09:00–21:00 day cycle, arrivals, flow-field navigation, customers walking to a shelf for their want, the buy decision, the till queue with patience and payment, lost-sale reasons, basic hit titles (feature table, ordering, markup), orders and deliveries, staff restocking and a hire command, running costs, the day report, the worker loop, the Canvas floor and tokens, the debug panels and the headless runner.
+  - **Not built yet:** hit hype curves, impulse buys and hover tooltips.
+- **Checks:** type-check, lint and build are clean, and all 36 tests pass. The app has been built but **never opened in a browser**. The first job is `npm run dev` and a look at the floor, the markers and the Hits panel.
+- **Git:** on `main` at [github.com/c-crescent/bookstore-tycoon](https://github.com/c-crescent/bookstore-tycoon). "Draft #1" (weeks 1–2) was committed and pushed by the owner; week 3 is committed locally and not pushed; week 4 is uncommitted in the working tree. Commit only when the owner asks, and never push without being asked. Commit messages need the attribution lines from the session instructions.
 - **How week 3 behaves in detail:** the "As built (week 3)" notes in spec §5.2 and §5.4 cover the buy-decision rule (failing the base chance at a fair price is "just looking", not a lost sale), hit pricing, basket returns, the overnight restock stand-in, last orders at closing and the measured numbers.
 
 ## Running it
@@ -52,11 +52,17 @@ The runner plays with a scripted bot (`tools/bot.ts`): "average" replaces what s
 - Money is integer cents. Time is ticks: 10 ticks per game minute, 600 per game hour.
 - Player actions are `Command`s (`src/sim/commands.ts`). They are logged with their tick, so seed + content hash + command log reproduce a session.
 
-## Next: week 4 (spec §5.5, §11)
+## Week 4 as built
 
-1. **Staff restocking** replaces `overnightRestock` in `src/sim/systems/deliveries.ts`. Add a `staffAI` system where the comment sits in `tickOnce`: a stock-role staff member walks from the backroom to the emptiest shelf (below a threshold) and refills it over time. While the owner restocks, nobody is on the till, so restocking and serving should compete. That is the point of the first hire.
-2. **Staff hiring:** the M0 start has one paid assistant from day 1 ($84/day). The workbook hires on day 5 and applies a 0.85 "owner alone" factor before that. Either add a hire command and start solo, or change the workbook to match.
-3. **Workbook comparison** (spec §12.1): `npm run sim -- --seeds 20` against the workbook's Summary, within ±15% once impulse buys are in. Today the gap is fully explained (see below), so check that it doesn't grow.
+- **Start solo:** the owner is the only staff member (role `till`). The `hire` command adds one assistant (role `stock`, $84/day); a second hire is refused. Solo, the buy chance gets `staffingFactorSolo` (0.85), as in the workbook.
+- **`staffAI`** (`src/sim/systems/staffAI.ts`) replaces the overnight restock. A free staff member picks the emptiest shelf or feature table below `restock.belowShare` (0.7), walks there and moves `restock.unitsPerMinute` (4) copies from the backroom. The owner on the till role helps only while the till queue is empty and pauses when it fills; with the owner on the stock role the till is unstaffed. Both restock numbers are new and not in the workbook. A feature table that is empty takes the best hit (active first, most copies); one that holds a hit keeps refilling it. Nothing restocks overnight any more.
+- **UI:** staff tokens are drawn (owner white with teal outline, assistant dark with yellow). A Staff panel has the hire button, a till/restock role switch and what each person is doing; the runner's bot hires on day 5 (`--hire <day>`).
+- **Workbook comparison** (20 seeds, average play): hire day 5 gives $2,116 profit and 0.404 books per visitor; hire day 1 gives $1,945. The earlier $1,892 had the assistant from day 1, so the gap is still explained by impulse buys and the other items below.
+
+## Next
+
+1. A first look at the app in a browser (the Staff panel and tokens are untested on screen).
+2. Week 5 onward (spec §11): remaining customer polish, then impulse buys (week 7) and hit hype curves.
 
 ## Open items and caveats
 

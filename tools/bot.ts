@@ -21,9 +21,11 @@ export function botSetup(c: Content, markup: number): Command[] {
 /** Per run: hit id → copies sold at the previous day end. */
 const soldAtLastDayEnd = new WeakMap<SimState, Map<number, number>>();
 
-export function botDayEnd(policy: Policy, s: SimState, c: Content, day: DayStats): Command[] {
-  if (policy === 'none') return [];
+export function botDayEnd(policy: Policy, s: SimState, c: Content, day: DayStats, hireDay = 5): Command[] {
   const cmds: Command[] = [];
+  // The workbook's first hire; s.day is already the coming day here.
+  if (s.day >= hireDay && s.staff.length < 2) cmds.push({ t: 'hire' });
+  if (policy === 'none') return cmds;
   const dist = c.distributors[0]!;
   let soldBefore = soldAtLastDayEnd.get(s);
   if (!soldBefore) soldAtLastDayEnd.set(s, (soldBefore = new Map()));

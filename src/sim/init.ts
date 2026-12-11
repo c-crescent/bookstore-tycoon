@@ -15,6 +15,10 @@ export function newDayStats(day: number, c: Content): DayStats {
   };
 }
 
+export function newStaff(id: number, isOwner: boolean, role: 'till' | 'stock', tile: number, w: number): SimState['staff'][number] {
+  return { id, isOwner, role, tile, next: -1, x: (tile % w) + 0.5, y: Math.floor(tile / w) + 0.5, task: null };
+}
+
 export function createState(c: Content, seed: number): SimState {
   let nextId = 1;
   const id = () => nextId++;
@@ -40,10 +44,7 @@ export function createState(c: Content, seed: number): SimState {
 
   const hits = c.hits.map((h) => ({ id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost, activeFromDay: h.hype.startDay, markup: 0, backroom: 0, sold: 0 }));
   const entrance = layout.entranceTiles[0] ?? 0;
-  const staff = [
-    { id: id(), isOwner: true, role: 'till' as const, tile: entrance },
-    { id: id(), isOwner: false, role: 'stock' as const, tile: entrance },
-  ];
+  const staff = [newStaff(id(), true, 'till', entrance, layout.w)];
 
   return {
     version: 1,

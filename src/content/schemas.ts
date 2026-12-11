@@ -54,6 +54,8 @@ export const Balance = z.object({
   till: z.object({ baseSec: z.number().nonnegative(), perItemSec: z.number().nonnegative() }),
   /** Walking speed in tiles per game minute. 0.4 ≈ 2.4 tiles per real second at 1×, readable on screen. */
   walkTilesPerMinute: z.number().positive(),
+  /** Restocking: copies moved per game minute, and the fill share below which a fixture needs refilling. Not in the workbook. */
+  restock: z.object({ unitsPerMinute: z.number().positive(), belowShare: share }),
   /** How long a customer stands at a shelf, in game minutes (uniform). */
   browseMinutes: z.object({ min: z.number().nonnegative(), max: z.number().nonnegative() }),
 }).refine((b) => b.hourCurve.length === b.closeHour - b.openHour, { message: 'hourCurve needs one value per opening hour' });

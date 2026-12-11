@@ -88,6 +88,38 @@ function StockPanel() {
   );
 }
 
+function StaffPanel() {
+  const snap = useGame((s) => s.snap);
+  if (!snap) return null;
+  const tillCovered = snap.staff.some((x) => x.role === 'till');
+  return (
+    <section className="panel">
+      <h2>Staff</h2>
+      <table>
+        <thead><tr><th>Who</th><th>Role</th><th>Doing</th></tr></thead>
+        <tbody>
+          {snap.staff.map((x) => (
+            <tr key={x.id}>
+              <td>{x.name}</td>
+              <td>
+                <select value={x.role} aria-label={`${x.name} role`}
+                  onChange={(e) => simClient.send({ t: 'assignStaff', staffId: x.id, role: e.target.value as 'till' | 'stock' })}>
+                  <option value="till">Till</option>
+                  <option value="stock">Restock</option>
+                </select>
+              </td>
+              <td className="muted">{x.doing}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!tillCovered && <p className="warn">Nobody is on the till: customers will queue and give up.</p>}
+      {snap.canHire && <button onClick={() => simClient.send({ t: 'hire' })}>Hire an assistant ({money(snap.wagePerDay)}/day)</button>}
+      <p className="muted">On the till, you restock only while nobody is waiting. An assistant restocks full time.</p>
+    </section>
+  );
+}
+
 function HitsPanel() {
   const snap = useGame((s) => s.snap);
   if (!snap || snap.hits.length === 0) return null;
@@ -120,7 +152,7 @@ function HitsPanel() {
           ))}
         </tbody>
       </table>
-      <p className="muted">Orders arrive the next morning. Each night the feature table shows the active hit with the most copies.</p>
+      <p className="muted">Orders arrive the next morning. Staff put the active hit with the most copies on an empty feature table.</p>
     </section>
   );
 }
@@ -206,6 +238,7 @@ export function App() {
       <main className="layout">
         <Floor />
         <div className="side">
+          <StaffPanel />
           <StockPanel />
           <HitsPanel />
           <TodayPanel />

@@ -15,6 +15,9 @@ export interface UiSnapshot {
   categories: { id: string; name: string; color: string; backroom: number; shelf: number; capacity: number; avgCost: number; markup: number; price: number }[];
   hits: { id: number; title: string; author: string; category: string; activeFromDay: number; active: boolean; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
+  staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; doing: string }[];
+  canHire: boolean;
+  wagePerDay: number;
   queueLength: number;
   inStore: number;
   today: DayStats;
@@ -34,6 +37,7 @@ export interface CustomerToken {
 export interface RenderFrame {
   tick: number;
   fixtures: { id: number; fill: number }[];
+  staff: { id: number; x: number; y: number; isOwner: boolean }[];
   customers: CustomerToken[];
 }
 
@@ -66,6 +70,15 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       onTable: s.store.fixtures.reduce((a, f) => a + (f.kind === 'feature' && f.hitId === h.id ? f.units : 0), 0),
       sold: h.sold, markup: h.markup, price: shelfPrice(h.rrp, h.markup), cost: h.cost,
     })),
+    staff: s.staff.map((x) => {
+      const f = x.task ? s.store.fixtures.find((y) => y.id === x.task!.fixtureId) : null;
+      const where = f ? (f.kind === 'shelf' ? (c.categories.find((k) => k.id === f.category)?.name ?? 'shelf') : f.kind === 'feature' ? 'feature table' : '') : '';
+      const doing = x.role === 'till' && !x.task ? (s.store.tillQueue.length > 0 ? 'serving the till' : 'at the till')
+        : !x.task ? 'idle' : `${x.task.phase === 'walk' ? 'walking to' : 'restocking'} ${where}`;
+      return { id: x.id, name: x.isOwner ? 'You (owner)' : 'Assistant', isOwner: x.isOwner, role: x.role, doing };
+    }),
+    canHire: s.staff.length < 2,
+    wagePerDay: c.balance.wagePerHourCents * Math.min(6, c.balance.closeHour - c.balance.openHour),
     queueLength: s.store.tillQueue.length,
     orders: s.orders.map((o) => ({
       id: o.id,
@@ -83,6 +96,7 @@ export function renderFrame(s: SimState): RenderFrame {
   return {
     tick: s.tick,
     fixtures: s.store.fixtures.map((f) => ({ id: f.id, fill: f.kind === 'till' ? 1 : f.capacity > 0 ? f.units / f.capacity : 0 })),
+    staff: s.staff.map((x) => ({ id: x.id, x: x.x, y: x.y, isOwner: x.isOwner })),
     customers: s.customers.map((cu) => ({ id: cu.id, x: cu.x, y: cu.y, segment: cu.segment, marker: cu.marker, phase: cu.phase })),
   };
 }

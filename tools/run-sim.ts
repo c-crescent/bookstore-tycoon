@@ -20,6 +20,7 @@ const { values } = parseArgs({
     csv: { type: 'string' },
     policy: { type: 'string', default: 'average' },
     markup: { type: 'string', default: '0' },
+    hire: { type: 'string', default: '5' },
   },
 });
 
@@ -37,7 +38,7 @@ function runSeed(seed: number) {
   for (let d = 0; d < days; d++) {
     step(sim, perDay);
     const st = sim.state.history[sim.state.history.length - 1]!;
-    for (const cmd of botDayEnd(policy, sim.state, content, st)) enqueue(sim, cmd);
+    for (const cmd of botDayEnd(policy, sim.state, content, st, Number(values.hire))) enqueue(sim, cmd);
     enqueue(sim, { t: 'continueDay' });
   }
   step(sim, 0); // apply the last day's commands

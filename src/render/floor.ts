@@ -101,7 +101,20 @@ export class FloorRenderer {
         }
       }
     }
-    if (frame) this.drawCustomers(g, frame);
+    if (frame) { this.drawCustomers(g, frame); this.drawStaff(g, frame); }
+  }
+
+  /** Staff are dark with a yellow outline; the owner is white with a teal outline (GDD §6.0). */
+  private drawStaff(g: CanvasRenderingContext2D, frame: RenderFrame): void {
+    for (const st of frame.staff) {
+      g.beginPath();
+      g.arc(st.x * TILE, st.y * TILE, TILE * 0.3, 0, Math.PI * 2);
+      g.fillStyle = st.isOwner ? '#ffffff' : palette.staff;
+      g.fill();
+      g.lineWidth = 3;
+      g.strokeStyle = st.isOwner ? '#1aa6a0' : palette.staffOutline;
+      g.stroke();
+    }
   }
 
   /** Tokens (M0 spec §7 layer 3): segment-coloured circles with a white outline. */

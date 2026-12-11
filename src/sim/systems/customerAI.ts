@@ -145,7 +145,8 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
     return;
   }
   const pf = priceFactor(markup, seg.tolerance, b);
-  const fair = b.baseBuyChance * b.moodFactor;
+  const solo = s.staff.every((x) => x.isOwner) ? b.staffingFactorSolo : 1;
+  const fair = b.baseBuyChance * b.moodFactor * solo;
   const u = random(s.rng);
   if (u < Math.min(1, fair * pf)) take(s, ctx, cu, f);
   else if (pf < 1 && u < fair) recordLost(s, cu, 'too_pricey', category);

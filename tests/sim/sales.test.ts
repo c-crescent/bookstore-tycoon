@@ -61,7 +61,7 @@ describe('buying and the till (M0 week 3)', () => {
 
   it('empty shelves lose sales as out of stock', () => {
     const sim = createSim(content, 6);
-    // Empty the backroom too: the stand-in overnight restock refills shelves at opening.
+    // Empty the backroom too, so nobody can refill the shelves.
     for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = 0;
     for (const p of Object.values(sim.state.store.pools)) p.units = 0;
     step(sim, perDay);
@@ -98,12 +98,12 @@ describe('buying and the till (M0 week 3)', () => {
     enqueue(sim, { t: 'setHitMarkup', hitId: hit.id, markup: 0.1 });
     step(sim, perDay);
     enqueue(sim, { t: 'continueDay' });
-    step(sim, 1);
+    step(sim, 300); // the owner walks to the table and puts the copies out
     const table = sim.state.store.fixtures.find((f) => f.kind === 'feature');
     expect(table?.kind === 'feature' && table.hitId).toBe(hit.id);
     // Every copy taken from the table carries the hit's price.
     const prices = new Set<number>();
-    for (let i = 0; i < perDay - 1; i++) {
+    for (let i = 0; i < perDay - 301; i++) {
       step(sim, 1);
       for (const cu of sim.state.customers) for (const l of cu.basket) if (l.hitId === hit.id) prices.add(l.price);
     }
