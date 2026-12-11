@@ -1,3 +1,4 @@
+import { sha256 } from './sha256';
 import { z } from 'zod';
 import categories from '../../content/categories.json';
 import segments from '../../content/segments.json';
@@ -22,7 +23,7 @@ function parse<T>(file: string, schema: z.ZodType<T>, data: unknown, problems: s
   return r.data as T;
 }
 
-/** FNV-1a over the raw JSON. Stable across Node and browsers; SHA-256 can replace it with saves (M2). */
+/** FNV-1a: a cheap fingerprint for the state hash (spec §12.3). The content hash uses SHA-256. */
 export function hashString(s: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
@@ -53,6 +54,6 @@ export function loadContent(): Content {
     if (Math.abs(mix - 1) > 1e-6) problems.push(`stores/m0-shop.json: segmentMix sums to ${mix}, not 1`);
   }
   if (problems.length > 0) throw new ContentError(problems);
-  const hash = hashString(JSON.stringify([categories, segments, balance, distributors, hits, store]));
+  const hash = sha256(JSON.stringify([categories, segments, balance, distributors, hits, store]));
   return { ...c, hash };
 }

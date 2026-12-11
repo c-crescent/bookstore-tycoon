@@ -74,7 +74,10 @@ ctx.onmessage = (e) => {
     }
   } else if (msg.t === 'step' && sim) {
     const before = sim.state.ledger.revenue;
-    step(sim, Math.max(0, Math.min(6000, Math.floor(msg.ticks))));
+    const n = Math.max(0, Math.min(6000, Math.floor(msg.ticks)));
+    flushCommands(sim);
+    sim.log.push({ tick: sim.state.tick, cmd: { t: 'debug', op: 'stepTicks', value: n } });
+    step(sim, n);
     announceSale(sim.state.ledger.revenue - before);
     ctx.postMessage({ t: 'frame', frame: renderFrame(sim.state, sim.content) });
     postUi();

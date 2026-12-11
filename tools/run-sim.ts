@@ -60,7 +60,7 @@ if (values.seeds) {
     }
   }
   const avg = (x: number) => x / n;
-  console.log(`${n} seeds · ${days} days · policy ${policy} · markup ${markup} · content ${content.hash}`);
+  console.log(`${n} seeds · ${days} days · policy ${policy} · markup ${markup} · content ${content.hash.slice(0, 8)}`);
   console.log(`visitors ${avg(t.visitors).toFixed(0)} · books ${avg(t.units).toFixed(0)} (${(t.units / t.visitors).toFixed(3)} per visitor, impulse ${(t.impulse / t.visitors).toFixed(3)}) · lost sales ${avg(t.lost).toFixed(0)}`);
   console.log(`revenue $${$(avg(t.revenue))} · cost of books $${$(avg(t.cogs))} · running costs $${$(avg(t.costs))} · profit $${$(avg(t.revenue - t.cogs - t.costs))}`);
   process.exit(0);
@@ -84,7 +84,7 @@ for (const st of sim.state.history) {
   ]);
 }
 
-console.log(`seed ${values.seed} · policy ${policy} · markup ${markup} · content ${content.hash} · ${days} days`);
+console.log(`seed ${values.seed} · policy ${policy} · markup ${markup} · content ${content.hash.slice(0, 8)} · ${days} days`);
 console.log(header.join('\t'));
 for (const r of rows) console.log(r.join('\t'));
 const total = sim.state.history.reduce((a, d) => a + profitOf(d), 0);

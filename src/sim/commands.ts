@@ -13,7 +13,7 @@ export type Command =
   | { t: 'hire' }
   | { t: 'assignStaff'; staffId: number; role: 'till' | 'stock' }
   | { t: 'continueDay' }
-  | { t: 'debug'; op: 'addCash'; value: number };
+  | { t: 'debug'; op: 'addCash' | 'stepTicks'; value: number };
 
 export const MARKUP_MIN = -0.3;
 export const MARKUP_MAX = 0.5;
@@ -74,6 +74,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       s.awaitingContinue = false;
       return null;
     case 'debug':
+      // stepTicks is run by the worker (it needs the sim); it is logged here so a repro replays it.
       if (cmd.op === 'addCash') s.cash += Math.round(cmd.value);
       return null;
   }
