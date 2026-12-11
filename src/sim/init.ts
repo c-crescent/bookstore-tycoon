@@ -9,7 +9,8 @@ export function newDayStats(day: number, c: Content): DayStats {
   for (const r of LOST_REASONS) lost[r] = Object.fromEntries(c.categories.map((x) => [x.id, 0]));
   return {
     day, visitors: 0, visitorsBySegment: {}, visitorsByHour: Array(c.balance.closeHour - c.balance.openHour).fill(0),
-    departed: 0, visitTicks: 0, peakInStore: 0,
+    departed: 0, visitTicks: 0, peakInStore: 0, served: 0, queueTicks: 0,
+    unitsByCategory: Object.fromEntries(c.categories.map((x) => [x.id, 0])),
     buyers: 0, unitsSold: 0, revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, lost,
   };
 }
@@ -37,7 +38,7 @@ export function createState(c: Content, seed: number): SimState {
     pool.units -= n;
   }
 
-  const hits = c.hits.map((h) => ({ id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost, backroom: 0, sold: 0 }));
+  const hits = c.hits.map((h) => ({ id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost, activeFromDay: h.hype.startDay, markup: 0, backroom: 0, sold: 0 }));
   const entrance = layout.entranceTiles[0] ?? 0;
   const staff = [
     { id: id(), isOwner: true, role: 'till' as const, tile: entrance },

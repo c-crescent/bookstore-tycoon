@@ -1,6 +1,8 @@
 import type { Content } from '../../content/schemas';
 import type { SimState } from '../state';
 import { newDayStats } from '../init';
+import { returnBasket } from './customerAI';
+import { pay } from './tills';
 
 /** Closing time: charge running costs, archive the day report and pause for the player. */
 export function dayEnd(s: SimState, c: Content): void {
@@ -20,8 +22,12 @@ export function dayEnd(s: SimState, c: Content): void {
   s.ledger.rent += st.rent;
   s.ledger.utilities += st.utilities;
 
-  // Anyone still inside leaves at closing time.
+  // Last orders (decision 48): at closing, anyone holding books pays for them on the way
+  // out, and anyone still searching leaves empty-handed. Runs before costs so the
+  // day report includes these sales.
   for (const cu of s.customers) {
+    if (cu.basket.length > 0 && s.staff.some((x) => x.role === 'till')) pay(s, cu);
+    returnBasket(s, cu);
     st.departed++;
     st.visitTicks += s.tick - cu.enteredTick;
   }

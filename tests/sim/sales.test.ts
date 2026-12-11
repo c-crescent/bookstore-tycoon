@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { loadContent } from '../../src/content/load';
+import { createSim, enqueue, step, type Sim } from '../../src/sim';
+import { LOST_REASONS, type LostReason, type SimState } from '../../src/sim/state';
+import { TICKS_PER_HOUR, ticksPerDay } from '../../src/sim/time';
+
+const content = loadContent();
+const perDay = ticksPerDay(content.balance);
+
+const lost = (s: SimState, r: LostReason) => Object.values(s.dayStats.lost[r]).reduce((a, n) => a + n, 0);
+const lostHist = (s: SimState, r: LostReason) => s.history.reduce((a, d) => a + Object.values(d.lost[r]).reduce((x, y) => x + y, 0), 0);
+
+/** Every copy in the shop: shelves, feature tables, backrooms and customers' baskets. */
+function stockCount(s: SimState): number {
+  let n = 0;
+  for (const f of s.store.fixtures) if (f.kind !== 'till') n += f.units;
+  for (const p of Object.values(s.store.pools)) n += p.units;
+  for (const h of s.store.hits) n += h.backroom;
+  for (const cu of s.customers) n += cu.basket.length;
+  return n;
+}
+
+function runDays(sim: Sim, days: number): void {
+  for (let d = 0; d < days; d++) {
+    step(sim, perDay);
+    enqueue(sim, { t: 'continueDay' });
+  }
+  step(sim, 0);
+}
+
+describe('buying and the till (M0 week 3)', () => {
+  it('cash always equals the ledger', () => {
+    const sim = createSim(content, 3);
+    const b = content.balance;
+    for (let d = 0; d < 3; d++) {
+      for (let i = 0; i < perDay; i += TICKS_PER_HOUR) {
+        step(sim, TICKS_PER_HOUR);
+        const L = sim.state.ledger;
+        expect(sim.state.cash).toBe(b.startingCashCents + L.revenue - L.purchases - L.wages - L.rent - L.utilities);
+      }
+      enqueue(sim, { t: 'placeOrder', category: 'fiction', units: 20, distributorId: content.distributors[0]!.id });
+      enqueue(sim, { t: 'continueDay' });
+    }
+    expect(sim.state.ledger.revenue).toBeGreaterThan(0);
+  });
+
+  it('customers buy, queue and pay; sold copies leave the stock and nothing else does', () => {
+    const sim = createSim(content, 5);
+    const before = stockCount(sim.state);
+    step(sim, perDay);
+    const st = sim.state.history[0]!;
+    expect(st.buyers).toBeGreaterThan(10);
+    expect(st.served).toBe(st.buyers);
+    expect(st.revenue).toBeGreaterThan(0);
+    expect(st.cogs).toBeGreaterThan(0);
+    expect(st.cogs).toBeLessThan(st.revenue);
+    expect(Object.values(st.unitsByCategory).reduce((a, n) => a + n, 0)).toBe(st.unitsSold);
+    expect(stockCount(sim.state)).toBe(before - st.unitsSold);
+    expect(sim.state.customers).toHaveLength(0);
+  });
+
+  it('empty shelves lose sales as out of stock', () => {
+    const sim = createSim(content, 6);
+    // Empty the backroom too: the stand-in overnight restock refills shelves at opening.
+    for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = 0;
+    for (const p of Object.values(sim.state.store.pools)) p.units = 0;
+    step(sim, perDay);
+    const st = sim.state.history[0]!;
+    expect(Object.values(st.lost.out_of_stock).reduce((a, n) => a + n, 0)).toBeGreaterThan(20);
+    expect(st.unitsSold).toBe(0);
+  });
+
+  it('high prices lose sales as too pricey, and sell fewer books', () => {
+    const plain = createSim(content, 7);
+    const dear = createSim(content, 7);
+    for (const cat of content.categories) enqueue(dear, { t: 'setMarkup', category: cat.id, markup: 0.4 });
+    runDays(plain, 2);
+    runDays(dear, 2);
+    expect(lostHist(plain.state, 'too_pricey')).toBe(0);
+    expect(lostHist(dear.state, 'too_pricey')).toBeGreaterThan(10);
+    const units = (s: SimState) => s.history.reduce((a, d) => a + d.unitsSold, 0);
+    expect(units(dear.state)).toBeLessThan(units(plain.state));
+  });
+
+  it('a hit nobody ordered is lost as not stocked once it is asked for', () => {
+    const sim = createSim(content, 8);
+    const hit = sim.state.store.hits[0]!;
+    sim.state.day = hit.activeFromDay;
+    step(sim, perDay);
+    expect(Object.values(sim.state.history[0]!.lost.not_stocked).reduce((a, n) => a + n, 0)).toBeGreaterThan(5);
+  });
+
+  it('an ordered hit goes on the feature table and sells at RRP × (1 + markup)', () => {
+    const sim = createSim(content, 9);
+    const hit = sim.state.store.hits[0]!;
+    sim.state.day = hit.activeFromDay - 1;
+    enqueue(sim, { t: 'orderHit', hitId: hit.id, units: 25 });
+    enqueue(sim, { t: 'setHitMarkup', hitId: hit.id, markup: 0.1 });
+    step(sim, perDay);
+    enqueue(sim, { t: 'continueDay' });
+    step(sim, 1);
+    const table = sim.state.store.fixtures.find((f) => f.kind === 'feature');
+    expect(table?.kind === 'feature' && table.hitId).toBe(hit.id);
+    // Every copy taken from the table carries the hit's price.
+    const prices = new Set<number>();
+    for (let i = 0; i < perDay - 1; i++) {
+      step(sim, 1);
+      for (const cu of sim.state.customers) for (const l of cu.basket) if (l.hitId === hit.id) prices.add(l.price);
+    }
+    expect(hit.sold).toBeGreaterThan(0);
+    expect(lost(sim.state, 'not_stocked')).toBe(0);
+    expect([...prices]).toEqual([Math.round(hit.rrp * 1.1)]);
+  });
+
+  it('with nobody on the till, customers give up, lose sales as queue and put the books back', () => {
+    const sim = createSim(content, 10);
+    for (const x of sim.state.staff) x.role = 'stock';
+    const before = stockCount(sim.state);
+    step(sim, perDay);
+    const st = sim.state.history[0]!;
+    expect(st.unitsSold).toBe(0);
+    expect(st.revenue).toBe(0);
+    expect(Object.values(st.lost.queue).reduce((a, n) => a + n, 0)).toBeGreaterThan(5);
+    expect(stockCount(sim.state)).toBe(before);
+  });
+
+  it('every lost-sale reason is a known one', () => {
+    const sim = createSim(content, 11);
+    runDays(sim, 1);
+    expect(Object.keys(sim.state.history[0]!.lost).sort()).toEqual([...LOST_REASONS].sort());
+  });
+});

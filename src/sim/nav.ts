@@ -14,7 +14,13 @@ export interface Nav {
   access: Map<number, number[]>;
   /** Distance maps by goal key ("f:<fixtureId>", "exit"); -1 = unreachable. */
   fields: Map<string, Int32Array>;
+  /** The first till, and the tiles its queue fills, nearest first (not the doorway). */
+  till: number | null;
+  queueSlots: number[];
 }
+
+/** Queue positions beyond this share the last tile. */
+const MAX_QUEUE_SLOTS = 16;
 
 /** Neighbour offsets in a fixed order (up, right, down, left). */
 const DIRS: readonly [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -50,7 +56,7 @@ export function bfs(nav: Pick<Nav, 'w' | 'h' | 'walkable'>, targets: number[]): 
 export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'entranceTiles'>): Nav {
   const { w, h, grid } = store;
   const walkable = grid.map((t) => t.kind === 'floor' || t.kind === 'entrance');
-  const nav: Nav = { w, h, walkable, access: new Map(), fields: new Map() };
+  const nav: Nav = { w, h, walkable, access: new Map(), fields: new Map(), till: null, queueSlots: [] };
   for (const f of store.fixtures) {
     const acc = new Set<number>();
     for (const t of f.tiles) for (const n of neighbours(nav, t)) if (walkable[n]) acc.add(n);
@@ -59,6 +65,17 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
     nav.fields.set(`f:${f.id}`, bfs(nav, tiles));
   }
   nav.fields.set('exit', bfs(nav, store.entranceTiles));
+
+  const till = store.fixtures.find((f) => f.kind === 'till');
+  if (till) {
+    nav.till = till.id;
+    const field = nav.fields.get(`f:${till.id}`)!;
+    const doorway = new Set(store.entranceTiles);
+    nav.queueSlots = [...field.keys()]
+      .filter((t) => field[t]! >= 0 && !doorway.has(t))
+      .sort((a, b) => field[a]! - field[b]! || a - b)
+      .slice(0, MAX_QUEUE_SLOTS);
+  }
   return nav;
 }
 

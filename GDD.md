@@ -1,6 +1,6 @@
 # Corners, Margins & Pages — Game Design Document
 
-*Version 0.11, 2026-12-11. Status: core design decided across twelve Q&A rounds, plus decisions made during the M0 build (see §20); numbers are starting values for tuning, not final balance.*
+*Version 0.12, 2026-12-11. Status: core design decided across twelve Q&A rounds, plus decisions made during the M0 build (see §20); numbers are starting values for tuning, not final balance.*
 
 ---
 
@@ -766,6 +766,9 @@ There is **no telemetry** in any build. Balancing relies on playtests, the headl
 | # | Question | Decision | Alternatives considered |
 |---|---|---|---|
 | 45 | Queue patience | **5× the first values**: Commuters 15 game minutes, Families 30, others 25. Walking makes a visit about 46 game minutes, so 3–6 minutes of patience was out of scale | 3× longer; counting patience in real time |
+| 46 | Hit titles in M0 | **Build basic hits early, in week 3**: hit stock on the feature table, ordering, and flat demand. The hype curve stays in week 7 | Hit share 0 until week 7; leave hit wants as lost sales |
+| 47 | Getting M0 to testers | **GitHub Pages, deployed from the repo** ([github.com/c-crescent/bookstore-tycoon](https://github.com/c-crescent/bookstore-tycoon)) | Unlisted itch.io page; running it locally with each tester |
+| 48 | Customers in the shop at closing | **Last orders:** anyone holding books pays on the way out; anyone still searching leaves empty-handed | Put every basket back (about 6% of sales lost); stop letting people in 30 minutes before closing |
 
 ### Scenario 1 balance model (after round 12)
 

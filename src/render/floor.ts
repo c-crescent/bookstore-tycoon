@@ -118,6 +118,14 @@ export class FloorRenderer {
       g.lineWidth = 2;
       g.strokeStyle = palette.tokenOutline;
       g.stroke();
+      if (cu.marker === 'unmet' || cu.marker === 'happy' || cu.marker === 'waiting') {
+        const glyph = cu.marker === 'unmet' ? '!' : cu.marker === 'happy' ? '$' : '…';
+        g.fillStyle = cu.marker === 'unmet' ? palette.markerUnmet : cu.marker === 'happy' ? palette.markerHappy : palette.markerBrowse;
+        g.font = 'bold 15px system-ui, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'bottom';
+        g.fillText(glyph, cx, cy - r - 1);
+      }
       if (cu.marker === 'browse') {
         g.save();
         g.setLineDash([3, 3]);

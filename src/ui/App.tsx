@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FloorRenderer } from '../render/floor';
 import { MARKUP_MAX, MARKUP_MIN } from '../sim/commands';
-import type { Speed } from '../sim/state';
+import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
 import { TICKS_PER_MINUTE } from '../sim/time';
 import { money, money0, pct } from './money';
 import { simClient } from './simClient';
@@ -88,6 +88,59 @@ function StockPanel() {
   );
 }
 
+function HitsPanel() {
+  const snap = useGame((s) => s.snap);
+  if (!snap || snap.hits.length === 0) return null;
+  return (
+    <section className="panel">
+      <h2>Hit titles</h2>
+      <table>
+        <thead><tr><th>Title</th><th>Asked for</th><th>Table</th><th>Backroom</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
+        <tbody>
+          {snap.hits.map((h) => (
+            <tr key={h.id}>
+              <td><strong>{h.title}</strong><br /><span className="muted">{h.author} · cost {money(h.cost)}</span></td>
+              <td>{h.active ? 'now' : `from day ${h.activeFromDay}`}</td>
+              <td>{h.onTable}</td>
+              <td>{h.backroom}</td>
+              <td>{h.sold}</td>
+              <td>
+                <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={h.markup}
+                  aria-label={`${h.title} markup`}
+                  onChange={(e) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: Number(e.target.value) })} />
+                {pct(h.markup)}
+              </td>
+              <td>{money(h.price)}</td>
+              <td>
+                {[10, 30].map((n) => (
+                  <button key={n} onClick={() => simClient.send({ t: 'orderHit', hitId: h.id, units: n })}>+{n}</button>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted">Orders arrive the next morning. Each night the feature table shows the active hit with the most copies.</p>
+    </section>
+  );
+}
+
+const REASON_LABEL: Record<LostReason, string> = { out_of_stock: 'Out of stock', too_pricey: 'Too pricey', not_stocked: 'Not stocked', queue: 'Queue' };
+
+function LostTable({ lost, categories }: { lost: DayStats['lost']; categories: { id: string; name: string }[] }) {
+  const total = LOST_REASONS.reduce((a, r) => a + categories.reduce((b, c) => b + (lost[r][c.id] ?? 0), 0), 0);
+  return (
+    <table>
+      <thead><tr><th>Lost sales ({total})</th>{categories.map((c) => <th key={c.id}>{c.name}</th>)}</tr></thead>
+      <tbody>
+        {LOST_REASONS.map((r) => (
+          <tr key={r}><td>{REASON_LABEL[r]}</td>{categories.map((c) => <td key={c.id}>{lost[r][c.id] || '·'}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function TodayPanel() {
   const snap = useGame((s) => s.snap);
   if (!snap) return null;
@@ -95,10 +148,17 @@ function TodayPanel() {
   return (
     <section className="panel">
       <h2>Today</h2>
-      <p>Visitors {t.visitors} · In the shop now {snap.inStore} · Peak {t.peakInStore} · Buyers {t.buyers} · Revenue {money0(t.revenue)}</p>
-      <p className="muted">Average visit {t.departed ? `${Math.round(t.visitTicks / t.departed / TICKS_PER_MINUTE)} min` : '—'} · Arrivals by hour: {t.visitorsByHour.join(' ')}</p>
-      <p className="muted">By segment: {Object.entries(t.visitorsBySegment).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}</p>
-      <p className="muted">Customers walk to a shelf for their want, browse, and leave. Buying, the till and lost-sale reasons arrive in M0 week 3.</p>
+      <p>
+        Visitors {t.visitors} · Buyers {t.buyers} ({t.visitors ? Math.round((t.buyers / t.visitors) * 100) : 0}%) · Books {t.unitsSold} ·
+        Revenue {money0(t.revenue)} · Gross profit {money0(t.revenue - t.cogs)}
+      </p>
+      <p className="muted">
+        In the shop {snap.inStore} (peak {t.peakInStore}) · In the queue {snap.queueLength} ·
+        Average wait {t.served ? `${Math.round(t.queueTicks / t.served / TICKS_PER_MINUTE)} min` : '—'} ·
+        Average visit {t.departed ? `${Math.round(t.visitTicks / t.departed / TICKS_PER_MINUTE)} min` : '—'}
+      </p>
+      <LostTable lost={t.lost} categories={snap.categories} />
+      <p className="muted">Arrivals by hour: {t.visitorsByHour.join(' ')}</p>
     </section>
   );
 }
@@ -112,9 +172,11 @@ function DayReport() {
     <div className="modal" role="dialog" aria-label="Day report">
       <div className="card">
         <h2>Day {y.day} report</h2>
-        <p>Visitors {y.visitors} · Revenue {money0(y.revenue)}</p>
+        <p>Visitors {y.visitors} · Buyers {y.buyers} · Books {y.unitsSold}</p>
+        <p>Revenue {money0(y.revenue)} · Cost of books {money0(y.cogs)}</p>
         <p>Wages {money0(y.wages)} · Rent {money0(y.rent)} · Utilities {money0(y.utilities)}</p>
         <p><strong>Profit {money0(profit)}</strong></p>
+        <LostTable lost={y.lost} categories={snap.categories} />
         <button autoFocus onClick={() => simClient.send({ t: 'continueDay' })}>Open day {snap.day}</button>
       </div>
     </div>
@@ -145,6 +207,7 @@ export function App() {
         <Floor />
         <div className="side">
           <StockPanel />
+          <HitsPanel />
           <TodayPanel />
         </div>
       </main>

@@ -39,6 +39,7 @@ export function arrivals(s: SimState, ctx: SimContext): void {
     marker: 'none' as const,
     phaseUntil: 0,
     enteredTick: s.tick,
+    queueSince: 0,
   };
   s.customers.push(customer);
   startSeeking(s, ctx, customer);

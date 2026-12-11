@@ -8,6 +8,7 @@ export type Command =
   | { t: 'setMarkup'; category: CategoryId; markup: number }
   | { t: 'placeOrder'; category: CategoryId; units: number; distributorId: string }
   | { t: 'orderHit'; hitId: number; units: number }
+  | { t: 'setHitMarkup'; hitId: number; markup: number }
   | { t: 'assignStaff'; staffId: number; role: 'till' | 'stock' }
   | { t: 'continueDay' }
   | { t: 'debug'; op: 'addCash'; value: number };
@@ -42,11 +43,18 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
     case 'orderHit': {
       const hit = s.store.hits.find((h) => h.id === cmd.hitId);
       if (!hit) return 'Unknown title';
+      if (!Number.isInteger(cmd.units) || cmd.units <= 0) return 'Order at least one copy';
       const total = hit.cost * cmd.units;
-      if (cmd.units <= 0 || total > s.cash) return 'Not enough cash';
+      if (total > s.cash) return 'Not enough cash';
       s.cash -= total;
       s.ledger.purchases += total;
       s.orders.push({ id: s.nextId++, kind: 'hit', target: hit.id, units: cmd.units, unitCost: hit.cost, arrivesDay: s.day + 1 });
+      return null;
+    }
+    case 'setHitMarkup': {
+      const hit = s.store.hits.find((h) => h.id === cmd.hitId);
+      if (!hit) return 'Unknown title';
+      hit.markup = Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, cmd.markup));
       return null;
     }
     case 'assignStaff': {

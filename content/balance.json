@@ -6,6 +6,7 @@
   "weekdayFactor": [0.8, 0.8, 0.9, 0.95, 1.1, 1.4, 1.15],
   "wantShares": { "category": 0.6, "hit": 0.25, "browse": 0.15 },
   "foundChance": 0.9,
+  "hitFoundChance": 0.95,
   "baseBuyChance": 0.55,
   "moodFactor": 0.95,
   "browseBuyChance": 0.3,

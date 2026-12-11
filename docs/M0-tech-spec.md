@@ -1,6 +1,6 @@
 # Corners, Margins & Pages — M0 Technical Spec
 
-*Version 0.4, 2026-12-11. Weeks 1–2 of the work plan (§11) are done in the repository, plus a first version of the Canvas tokens from week 5. Companion to [GDD.md](../GDD.md) §17 and §19. This spec covers the **M0 feel prototype** only. Later milestones extend it rather than replace it.*
+*Version 0.5, 2026-12-11. Weeks 1–3 of the work plan (§11) are done in the repository, plus a first version of the Canvas tokens from week 5. Companion to [GDD.md](../GDD.md) §17 and §19. This spec covers the **M0 feel prototype** only. Later milestones extend it rather than replace it.*
 
 ---
 
@@ -229,6 +229,15 @@ function priceFactor(m: number, tol: number): number {
 - **Buy chance** = found × **baseBuyChance (0.55)** × priceFactor × staffHelp (1.0 in M0) × moodFactor (≈ 0.95). Rolled once per want. Browsers buy one book with a chance of 0.30. Together with impulse buys, that comes to about **0.5 books per visitor**.
 - **Lost-sale reason**, in order: no shelf for that category → `not_stocked`; found roll failed → `out_of_stock`; price roll failed → `too_pricey` (only if priceFactor < 1, otherwise it counts as out of stock); left the queue → `queue`. Each lost sale goes into `DayStats.lost[reason][category]`, and the token shows a red "!" marker as it leaves.
 
+As built (week 3), in `src/sim/systems/customerAI.ts`:
+
+- The decision happens when browsing ends. One uniform roll `u` after the found roll: buy if `u < min(1, fair × pf)` with `fair = baseBuyChance × moodFactor`; `too_pricey` if `pf < 1` and `u < fair` (the customer would have bought at a fair price); otherwise **no lost sale**. Failing the base chance at a fair price is "just looking", not a lost sale, so the "otherwise it counts as out of stock" wording above no longer applies.
+- **Hits:** a hit want goes to the nearest feature table. If its copies aren't there, the sale is `out_of_stock` when the hit was ever stocked (sold, in the backroom or on a table), and `not_stocked` otherwise. Hits sell at `RRP × (1 + hit markup)`; the markup is set per hit with `setHitMarkup` (−30% to +50%). Hit orders (`orderHit`) arrive the next morning. Demand is flat across active hits until week 7.
+- **Basket lines** carry the price and unit cost at the moment of taking, so a later price change doesn't touch them. A basket that is put back (queue abandoned, or nobody on the till at closing) returns each copy to its fixture, or to the backroom when the table now shows another hit.
+- **Stand-in restock** (until staff restock in week 4): before opening, shelves are topped up from the backroom pools, and each feature table puts its copies back and then shows the hit with the most backroom copies, active hits first.
+- **Closing time** (GDD decision 48): customers holding books pay on the way out, at no queue cost; anyone still searching leaves empty-handed. Customers arriving in the last ~25 minutes rarely reach a shelf, which costs about 2–3% of sales against the workbook.
+- **Measured** (20 seeds, scripted average play, `npm run sim -- --seeds 20`): 0.424 books per visitor before hits (workbook 0.445 without impulse buys), out-of-stock losses 0.084 per visitor (the designed 10% miss on 85% category wants). 28-day profit $1,892 against the workbook's $3,646; the gap is impulse buys (week 7, ≈ $1,000), wages from day 1 (≈ $200 net), two hits sharing one feature table from day 22 (≈ $300) and the closing cut-off (≈ $330).
+
 ### 5.3 Impulse buys
 
 On the way to the till, each feature table within 2 tiles of the path gets one roll: `0.08 × visibility × priceFactor`. Browse-only customers also roll against the shelves they pass, with a chance of 0.15. Impulse items are added to the basket.
@@ -237,6 +246,7 @@ On the way to the till, each feature table within 2 tiles of the path gets one r
 
 - Service time = 20 s game time + 4 s per item (owner speed 1.0).
 - Patience per segment (Commuters 15 game minutes, Families 30, others 25; 5× the first values, to match walking speed, §4.3). When patience runs out, the customer drops the basket, adds lost sales with reason `queue`, and leaves.
+- As built (week 3, `src/sim/systems/tills.ts`): queue slots are the walkable tiles nearest the till (up to 16, never the entrance), and each queuer walks straight to their slot. Service starts when the head stands on slot 0 and someone with role `till` is on duty (the owner, in M0). Patience only counts down while queueing. Queue time is measured from joining the line to the start of service. With one till and footfall 9/h the average wait is 3–4 game minutes and nobody gives up.
 
 ### 5.5 Ordering and stock
 
@@ -333,11 +343,11 @@ Example `categories.json` entry:
 |---|---|
 | 1 | Repo, lint rules, content schemas and loader, RNG, clock, the headless runner printing an empty day |
 | 2 | Arrivals, wants, flow fields, movement; the CSV shows visitors per hour |
-| 3 | Decisions, price factor, tills and the queue, ledger, lost-sale reasons; the determinism test goes green |
+| 3 | Decisions, price factor, tills and the queue, ledger, lost-sale reasons; **basic hit titles** (stock on the feature table, ordering, flat demand; GDD decision 46); the determinism test goes green |
 | 4 | Stock pools, ordering, deliveries, staff stocking, day end. **The headless economy works** |
 | 5 | Worker, snapshots, Canvas static layer and tokens with interpolation |
 | 6 | Fixture fill bars, markers, floating "+$", hover tooltips; the debug panels |
-| 7 | Hit titles on feature tables, impulse buys, the day report, tuning with the runner |
+| 7 | Hit hype curves, impulse buys, the day report, tuning with the runner |
 | 8 | Polish for the testers (a one-page "how to play" sheet), run the 3–5 tester sessions, write up the results |
 
 ---
@@ -347,4 +357,4 @@ Example `categories.json` entry:
 1. **Checking the sim against the model:** the balance model (§5) gives expected values. In week 4 the headless runner's 28-day CSV should land within about ±15% of the model's daily revenue and profit (seed-averaged over 20 seeds). If it doesn't, find the formula that differs before tuning numbers.
 2. **Customer collisions:** none in M0. Do testers find tokens passing through each other distracting? If so, add simple tile reservation in M1.
 3. **State hashing cost:** if hashing the full state each day slows the runner down, hash only the ledger and stock.
-4. **Hosting the prototype for testers:** a password-free unlisted itch.io page, or run it locally with them? An unlisted itch.io page is simplest for remote testers.
+4. **Hosting the prototype for testers:** decided: **GitHub Pages**, deployed from the repo by a GitHub Actions workflow on each push to `main` (GDD decision 47). Vite needs `base: '/bookstore-tycoon/'`. A site that only invited people can open needs GitHub Enterprise Cloud; on other plans a Pages site is public to anyone with its URL, even when the repo is private. Check the plan before week 8 and decide whether a public but unadvertised URL is acceptable.

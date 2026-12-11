@@ -15,7 +15,7 @@ export function movement(s: SimState, ctx: SimContext): void {
   let removed = false;
 
   for (const cu of s.customers) {
-    if (cu.phase !== 'seek' && cu.phase !== 'leave') continue;
+    if (cu.phase !== 'seek' && cu.phase !== 'impulse' && cu.phase !== 'leave') continue;
     let budget = speed;
     while (budget > 0 && cu.next !== -2) {
       if (cu.next === -1) {

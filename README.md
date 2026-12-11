@@ -49,8 +49,9 @@ tests/          Vitest
 
 ## Status
 
-Weeks 1–2 of the work plan in [the spec](docs/M0-tech-spec.md#11-work-plan-about-8-part-time-weeks) are done:
+Weeks 1–3 of the work plan in [the spec](docs/M0-tech-spec.md#11-work-plan-about-8-part-time-weeks) are done:
 
 - Done: content and schemas, RNG, clock and day cycle, deliveries and orders, running costs, the day report, worker loop, floor with shelf fill, debug panels, determinism tests.
 - Week 2: customers arrive with a want (category, hit or browse), walk by flow field to a matching shelf, browse and leave, drawn as segment-coloured tokens. The headless runner prints visitors per hour, peak occupancy and average visit length (the CSV has a column per hour).
-- Next (week 3): the buy decision (found chance × price factor), tills and the queue, the ledger, lost-sale reasons.
+- Week 3: customers decide to buy (found chance × price factor × mood), queue at the till, pay, or give up. Hit titles have stock on the feature table, ordering and a price slider. The Today panel and day report show buyers, books, gross profit, average wait and lost sales by reason × category. The runner has a scripted "average play" bot (`--policy`, `--markup`) and a 20-seed summary (`--seeds 20`).
+- Next (week 4): staff restocking replaces the overnight stand-in, then the workbook comparison over 20 seeds.

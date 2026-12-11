@@ -37,6 +37,7 @@ export const Balance = z.object({
   weekdayFactor: z.array(z.number().nonnegative()).length(7),
   wantShares: z.object({ category: share, hit: share, browse: share }),
   foundChance: share,
+  hitFoundChance: share,
   baseBuyChance: share,
   moodFactor: z.number().positive(),
   browseBuyChance: share,

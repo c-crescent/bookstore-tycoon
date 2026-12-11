@@ -26,8 +26,20 @@ export interface HitTitleState {
   category: CategoryId;
   rrp: Cents;
   cost: Cents;
+  /** First day customers ask for it (content hype.startDay). Week 7 adds the hype curve. */
+  activeFromDay: number;
+  markup: number;
   backroom: number;
   sold: number;
+}
+
+export interface BasketLine {
+  category: CategoryId;
+  hitId: number | null;
+  price: Cents;
+  cost: Cents;
+  /** Where the copy was taken from, so it can go back if the customer gives up. */
+  fixtureId: number;
 }
 
 export type Want =
@@ -54,12 +66,14 @@ export interface Customer {
   /** The fixture the customer is heading to or browsing, if any. */
   targetFixture: number | null;
   want: Want;
-  basket: { category: CategoryId | null; hitId: number | null; price: Cents; cost: Cents }[];
+  basket: BasketLine[];
+  /** Ticks of queueing left before the customer gives up. */
   patience: number;
   mood: number;
   marker: 'none' | 'browse' | 'happy' | 'unmet' | 'waiting';
   phaseUntil: Tick;
   enteredTick: Tick;
+  queueSince: Tick;
 }
 
 export interface Staff { id: number; isOwner: boolean; role: 'till' | 'stock'; tile: number }
@@ -84,6 +98,10 @@ export interface DayStats {
   visitTicks: number;
   /** Most customers in the shop at once. */
   peakInStore: number;
+  /** Customers who paid at the till, and ticks they spent queueing. */
+  served: number;
+  queueTicks: number;
+  unitsByCategory: Record<CategoryId, number>;
   buyers: number;
   unitsSold: number;
   revenue: Cents;

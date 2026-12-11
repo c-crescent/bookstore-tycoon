@@ -16,4 +16,6 @@ export const palette = {
   ownerOutline: '#1f8a8a',
   tokenOutline: '#ffffff',
   markerBrowse: '#2b2f36',
+  markerUnmet: '#c8453c',
+  markerHappy: '#2e8b57',
 } as const;
