@@ -9,7 +9,7 @@
 - **Code:** the M0 work plan (spec §11) is done through week 3, plus a first version of the week 5 customer tokens and markers.
   - **Working:** content loading and validation, the seeded RNG, the 09:00–21:00 day cycle, arrivals, flow-field navigation, customers walking to a shelf for their want, the buy decision, the till queue with patience and payment, lost-sale reasons, basic hit titles (feature table, ordering, markup), orders and deliveries, staff restocking and a hire command, running costs, the day report, the worker loop, the Canvas floor and tokens, the debug panels and the headless runner.
   - **Not built yet:** hit hype curves, impulse buys and hover tooltips.
-- **Checks:** type-check, lint and build are clean, and all 38 tests pass. The app has been built but **never opened in a browser**. The first job is `npm run dev` and a look at the floor, the markers and the Hits panel.
+- **Checks:** type-check, lint and build are clean, and all 39 tests pass. The app has been built but **never opened in a browser**. The first job is `npm run dev` and a look at the floor, the markers and the Hits panel.
 - **Git:** on `main` at [github.com/c-crescent/bookstore-tycoon](https://github.com/c-crescent/bookstore-tycoon). "Draft #1" (weeks 1–2) was committed and pushed by the owner; week 3 is committed locally and not pushed; week 4 is uncommitted in the working tree. Commit only when the owner asks, and never push without being asked. Commit messages need the attribution lines from the session instructions.
 - **How week 3 behaves in detail:** the "As built (week 3)" notes in spec §5.2 and §5.4 cover the buy-decision rule (failing the base chance at a fair price is "just looking", not a lost sale), hit pricing, basket returns, the overnight restock stand-in, last orders at closing and the measured numbers.
 
@@ -63,7 +63,8 @@ The runner plays with a scripted bot (`tools/bot.ts`): "average" replaces what s
 
 1. A first look at the app in a browser (the Staff panel, tokens and interpolation are untested on screen).
 2. **Week 5 is done** except that look: the worker, snapshots, cached static layer and tokens were already in, and this week added interpolation. The main thread keeps the last two frames and their arrival times (`prevFrame`, `frameAt` in `src/ui/store.ts`), and `blend` (`src/render/blend.ts`) draws tokens between them, one frame late. New arrivals and jumps over 3 tiles are not smoothed.
-3. **Week 6** (spec §11): floating "+$", hover tooltips and the debug panels. Fill bars and markers are already in.
+3. **Week 6 is built** (also unseen on screen): floating "+$" at the till (the worker sums revenue per loop, so at 4× several sales share one text; off with `prefers-reduced-motion`), hover tooltips (customers: segment, want, phase, mood; fixtures: units, capacity, price) from `tip` strings in the render frame, and a Dev panel (Step 1 min while paused, +$1,000, Export repro as JSON of seed, content hash and command log, Reseed through `?seed=`, token labels). Not done from spec §8: the Hits panel has no "hype now" column (hype curves are week 7), and "Step 1 min" is not in the command log.
+4. **Week 7** (spec §11): hit hype curves, impulse buys, the day report and tuning with the runner.
 
 ## Open items and caveats
 

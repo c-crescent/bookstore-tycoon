@@ -23,6 +23,14 @@ function postUi() {
   if (sim) ctx.postMessage({ t: 'ui', snap: uiSnapshot(sim.state, sim.content) });
 }
 
+function announceSale(cents: number) {
+  if (!sim || cents <= 0) return;
+  const till = sim.state.store.fixtures.find((f) => f.kind === 'till');
+  const tile = till?.tiles[0] ?? 0;
+  const w = sim.state.store.w;
+  ctx.postMessage({ t: 'sale', cents, x: (tile % w) + 0.5, y: Math.floor(tile / w) });
+}
+
 function loop() {
   if (!sim) return;
   const now = performance.now();
@@ -34,11 +42,13 @@ function loop() {
     const n = Math.min(MAX_TICKS_PER_LOOP, Math.floor(carry));
     carry -= n;
     if (carry > MAX_TICKS_PER_LOOP) carry = 0;
+    const before = s.ledger.revenue;
     step(sim, n);
+    announceSale(s.ledger.revenue - before);
   } else {
     carry = 0;
   }
-  ctx.postMessage({ t: 'frame', frame: renderFrame(s) });
+  ctx.postMessage({ t: 'frame', frame: renderFrame(s, sim.content) });
   if (now - lastUi >= UI_EVERY_MS || s.awaitingContinue) {
     lastUi = now;
     postUi();
@@ -62,6 +72,14 @@ ctx.onmessage = (e) => {
     } catch (err) {
       ctx.postMessage({ t: 'error', message: String(err), problems: err instanceof ContentError ? err.problems : undefined });
     }
+  } else if (msg.t === 'step' && sim) {
+    const before = sim.state.ledger.revenue;
+    step(sim, Math.max(0, Math.min(6000, Math.floor(msg.ticks))));
+    announceSale(sim.state.ledger.revenue - before);
+    ctx.postMessage({ t: 'frame', frame: renderFrame(sim.state, sim.content) });
+    postUi();
+  } else if (msg.t === 'exportRepro' && sim) {
+    ctx.postMessage({ t: 'repro', seed: sim.state.seed, contentHash: sim.state.contentHash, log: sim.log });
   } else if (msg.t === 'command' && sim) {
     enqueue(sim, msg.cmd);
     const errors = flushCommands(sim);

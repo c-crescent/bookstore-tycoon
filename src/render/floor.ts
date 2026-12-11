@@ -5,6 +5,11 @@ import { palette } from './palette';
 
 export const TILE = 48;
 
+export interface DrawExtras {
+  debugLabels?: boolean;
+  floats?: { cents: number; x: number; y: number; progress: number }[];
+}
+
 export interface FloorLayout {
   layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures'>;
   categoryColors: Record<string, [string, string]>;
@@ -66,7 +71,7 @@ export class FloorRenderer {
    * (so motion stays smooth when frames arrive less often than the screen refreshes).
    * Anything not in `prev` (just arrived) is drawn where it is.
    */
-  draw(frame: RenderFrame | null, prev: RenderFrame | null = null, alpha = 1): void {
+  draw(frame: RenderFrame | null, prev: RenderFrame | null = null, alpha = 1, extras: DrawExtras = {}): void {
     if (frame && prev && alpha < 1) frame = blend(frame, prev, alpha);
     const g = this.canvas.getContext('2d')!;
     if (!this.staticLayer) this.staticLayer = this.buildStatic();
@@ -109,6 +114,27 @@ export class FloorRenderer {
       }
     }
     if (frame) { this.drawCustomers(g, frame); this.drawStaff(g, frame); }
+    if (frame && extras.debugLabels) this.drawLabels(g, frame);
+    for (const f of extras.floats ?? []) {
+      // Rises 40px and fades out over its life; `progress` is 0..1.
+      g.globalAlpha = 1 - f.progress;
+      g.fillStyle = palette.markerHappy;
+      g.font = 'bold 16px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      g.fillText(`+$${(f.cents / 100).toFixed(2)}`, f.x * TILE, f.y * TILE - f.progress * 40);
+      g.globalAlpha = 1;
+    }
+  }
+
+  private drawLabels(g: CanvasRenderingContext2D, frame: RenderFrame): void {
+    g.font = '10px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'top';
+    for (const cu of frame.customers) {
+      g.fillStyle = '#1d1d1f';
+      g.fillText(`${cu.phase} ${cu.segment.slice(0, 4)}`, cu.x * TILE, cu.y * TILE + TILE * 0.3 + 2);
+    }
   }
 
   /** Staff are dark with a yellow outline; the owner is white with a teal outline (GDD §6.0). */

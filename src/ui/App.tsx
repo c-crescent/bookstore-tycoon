@@ -1,10 +1,10 @@
-import { useEffect, useRef } from 'react';
-import { FloorRenderer } from '../render/floor';
+import { useEffect, useRef, useState } from 'react';
+import { FloorRenderer, TILE } from '../render/floor';
 import { MARKUP_MAX, MARKUP_MIN } from '../sim/commands';
 import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
 import { TICKS_PER_MINUTE } from '../sim/time';
 import { money, money0, pct } from './money';
-import { simClient } from './simClient';
+import { FLOAT_MS, simClient } from './simClient';
 import { useGame } from './store';
 
 const SPEEDS: Speed[] = [0, 1, 2, 4];
@@ -24,14 +24,42 @@ function Floor() {
       const g = useGame.getState();
       const span = g.frameAt - g.prevFrameAt;
       const alpha = g.prevFrame && span > 0 ? Math.min(1, Math.max(0, (performance.now() - g.frameAt) / span)) : 1;
-      r.draw(g.frame, g.prevFrame, alpha);
+      const now = performance.now();
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const floats = reduce ? [] : g.floats.filter((f) => now - f.at < FLOAT_MS).map((f) => ({ ...f, progress: (now - f.at) / FLOAT_MS }));
+      r.draw(g.frame, g.prevFrame, alpha, { debugLabels: g.debugLabels, floats });
       raf = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(raf);
   }, [floor]);
 
-  return <canvas ref={canvasRef} className="floor" aria-label="Shop floor" />;
+  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const { frame, floor: fl } = useGame.getState();
+    if (!frame || !fl) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const tx = (e.clientX - box.left) / TILE, ty = (e.clientY - box.top) / TILE;
+    // A token within half a tile wins over the fixture under the pointer.
+    let text: string | null = null;
+    let best = 0.5;
+    for (const cu of frame.customers) {
+      const d = Math.hypot(cu.x - tx, cu.y - ty);
+      if (d < best) { best = d; text = cu.tip; }
+    }
+    if (!text) {
+      const tile = Math.floor(ty) * fl.layout.w + Math.floor(tx);
+      const f = fl.layout.fixtures.find((x) => x.tiles.includes(tile));
+      text = f ? (frame.fixtures.find((x) => x.id === f.id)?.tip ?? null) : null;
+    }
+    setTip(text ? { x: e.clientX - box.left + 12, y: e.clientY - box.top + 12, text } : null);
+  };
+  return (
+    <div className="floorwrap">
+      <canvas ref={canvasRef} className="floor" aria-label="Shop floor" onMouseMove={onMove} onMouseLeave={() => setTip(null)} />
+      {tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
+    </div>
+  );
 }
 
 function TopBar() {
@@ -218,6 +246,30 @@ function DayReport() {
   );
 }
 
+function DevPanel() {
+  const snap = useGame((s) => s.snap);
+  const labels = useGame((s) => s.debugLabels);
+  const seed = Number(new URLSearchParams(location.search).get('seed') ?? 1);
+  const [next, setNext] = useState(String(seed + 1));
+  if (!snap) return null;
+  return (
+    <section className="panel">
+      <h2>Dev</h2>
+      <p className="muted">Seed {seed}</p>
+      <p>
+        <button disabled={snap.speed !== 0} title="Pause first" onClick={() => simClient.step(TICKS_PER_MINUTE)}>Step 1 min</button>{' '}
+        <button onClick={() => simClient.send({ t: 'debug', op: 'addCash', value: 100000 })}>+$1,000</button>{' '}
+        <button onClick={() => simClient.exportRepro()}>Export repro</button>
+      </p>
+      <p>
+        <input value={next} size={5} aria-label="New seed" onChange={(e) => setNext(e.target.value)} />{' '}
+        <button onClick={() => { location.search = `?seed=${Number(next) || 1}`; }}>Reseed</button>{' '}
+        <label><input type="checkbox" checked={labels} onChange={(e) => useGame.setState({ debugLabels: e.target.checked })} /> Token labels</label>
+      </p>
+    </section>
+  );
+}
+
 function ErrorPanel() {
   const error = useGame((s) => s.error);
   if (!error) return null;
@@ -245,6 +297,7 @@ export function App() {
           <StockPanel />
           <HitsPanel />
           <TodayPanel />
+          <DevPanel />
         </div>
       </main>
       <DayReport />

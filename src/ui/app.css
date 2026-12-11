@@ -18,3 +18,5 @@ button { font: inherit; padding: 0.2rem 0.6rem; border: 1px solid #b9b5ad; borde
 .card { background: #fff; padding: 1.25rem 1.5rem; border-radius: 8px; min-width: 300px; }
 .error { position: fixed; bottom: 1rem; right: 1rem; max-width: 480px; background: #fff3f2; border: 1px solid #c8453c; padding: 0.75rem 1rem; border-radius: 6px; }
 .warn { color: #b3261e; font-size: 0.85rem; margin: 6px 0; }
+.floorwrap { position: relative; }
+.tip { position: absolute; pointer-events: none; background: #1d1d1f; color: #fff; font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; max-width: 260px; z-index: 5; }

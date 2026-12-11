@@ -31,12 +31,14 @@ export interface CustomerToken {
   segment: string;
   marker: Customer['marker'];
   phase: Customer['phase'];
+  /** Debug tooltip text: segment, want, phase, mood. */
+  tip: string;
 }
 
 /** Per-frame data for the floor renderer. Week 5 may pack customers into a Float32Array. */
 export interface RenderFrame {
   tick: number;
-  fixtures: { id: number; fill: number }[];
+  fixtures: { id: number; fill: number; tip: string }[];
   staff: { id: number; x: number; y: number; isOwner: boolean }[];
   customers: CustomerToken[];
 }
@@ -92,11 +94,32 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
   };
 }
 
-export function renderFrame(s: SimState): RenderFrame {
+const PHASE_LABEL: Record<Customer['phase'], string> = {
+  enter: 'entering', seek: 'walking to a shelf', browse: 'browsing', decide: 'deciding', impulse: 'impulse look',
+  queue: 'in the queue', pay: 'paying', leave: 'leaving',
+};
+
+export function renderFrame(s: SimState, c: Content): RenderFrame {
+  const catName = (id: string) => c.categories.find((x) => x.id === id)?.name ?? id;
+  const wantLabel = (cu: Customer): string => {
+    const w = cu.want;
+    if (w.kind === 'category') return `wants ${catName(w.category)}`;
+    if (w.kind === 'hit') return `wants "${s.store.hits.find((h) => h.id === w.hitId)?.title ?? 'a hit'}"`;
+    return 'just browsing';
+  };
+  const fixtureTip = (f: SimState['store']['fixtures'][number]): string => {
+    if (f.kind === 'till') return `Till · ${s.store.tillQueue.length} waiting`;
+    if (f.kind === 'shelf') return `${catName(f.category)} shelf · ${f.units}/${f.capacity} · ${(shelfPrice(c.categories.find((x) => x.id === f.category)?.rrp ?? 0, s.store.markup[f.category] ?? 0) / 100).toFixed(2)}`;
+    const hit = s.store.hits.find((h) => h.id === f.hitId);
+    return hit ? `Feature table · "${hit.title}" · ${f.units}/${f.capacity} · ${(shelfPrice(hit.rrp, hit.markup) / 100).toFixed(2)}` : `Feature table · empty`;
+  };
   return {
     tick: s.tick,
-    fixtures: s.store.fixtures.map((f) => ({ id: f.id, fill: f.kind === 'till' ? 1 : f.capacity > 0 ? f.units / f.capacity : 0 })),
+    fixtures: s.store.fixtures.map((f) => ({ id: f.id, fill: f.kind === 'till' ? 1 : f.capacity > 0 ? f.units / f.capacity : 0, tip: fixtureTip(f) })),
     staff: s.staff.map((x) => ({ id: x.id, x: x.x, y: x.y, isOwner: x.isOwner })),
-    customers: s.customers.map((cu) => ({ id: cu.id, x: cu.x, y: cu.y, segment: cu.segment, marker: cu.marker, phase: cu.phase })),
+    customers: s.customers.map((cu) => ({
+      id: cu.id, x: cu.x, y: cu.y, segment: cu.segment, marker: cu.marker, phase: cu.phase,
+      tip: `${c.segments.find((x) => x.id === cu.segment)?.name ?? cu.segment} · ${wantLabel(cu)} · ${PHASE_LABEL[cu.phase]} · mood ${cu.mood.toFixed(2)}`,
+    })),
   };
 }

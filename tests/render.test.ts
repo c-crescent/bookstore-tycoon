@@ -4,7 +4,7 @@ import type { RenderFrame } from '../src/sim/snapshot';
 
 const frame = (x: number, id = 1): RenderFrame => ({
   tick: 0, fixtures: [], staff: [{ id: 99, x, y: 1, isOwner: false }],
-  customers: [{ id, x, y: 2, segment: 's', marker: 'none', phase: 'seek' }],
+  customers: [{ id, x, y: 2, segment: 's', marker: 'none', phase: 'seek', tip: '' }],
 });
 
 describe('blend', () => {

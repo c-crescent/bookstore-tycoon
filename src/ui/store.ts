@@ -10,7 +10,11 @@ interface GameStore {
   prevFrame: RenderFrame | null;
   frameAt: number;
   prevFrameAt: number;
+  /** Draw a debug label on every token. */
+  debugLabels: boolean;
+  /** Floating "+$" texts: x, y in tile units, the time they appeared (ms). */
+  floats: { id: number; cents: number; x: number; y: number; at: number }[];
   error: { message: string; problems?: string[] } | null;
 }
 
-export const useGame = create<GameStore>(() => ({ snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, error: null }));
+export const useGame = create<GameStore>(() => ({ snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [], error: null }));

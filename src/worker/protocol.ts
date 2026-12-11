@@ -4,10 +4,16 @@ import type { SimState } from '../sim/state';
 
 export type ToWorker =
   | { t: 'init'; seed: number }
-  | { t: 'command'; cmd: Command };
+  | { t: 'command'; cmd: Command }
+  /** Run n ticks (used by "Step 1 min" while paused). */
+  | { t: 'step'; ticks: number }
+  | { t: 'exportRepro' };
 
 export type FromWorker =
   | { t: 'ready'; layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures'>; categoryColors: Record<string, [string, string]>; segmentColors: Record<string, string> }
   | { t: 'ui'; snap: UiSnapshot }
   | { t: 'frame'; frame: RenderFrame }
+  /** A till sale, for the floating "+$" (x, y in tile units). Sales within one loop are summed. */
+  | { t: 'sale'; cents: number; x: number; y: number }
+  | { t: 'repro'; seed: number; contentHash: string; log: { tick: number; cmd: Command }[] }
   | { t: 'error'; message: string; problems?: string[] };
