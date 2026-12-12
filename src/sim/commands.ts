@@ -7,7 +7,7 @@ import { newStaff } from './init';
 import { CANDIDATES_PER_DAY, rollCandidate } from './hiring';
 import { MARKUP_MAX, MARKUP_MIN, NAME_MAX, ORDER_MAX } from './limits';
 import { cleanName, nameLength } from './sanitize';
-import { hasTier, lineCost, lineId, tierLevel } from './lines';
+import { hasTier, lineCost, lineId, tierLevel, lineLicensed } from './lines';
 import { shopLevel } from './level';
 import { applyExpansion, expansionBlock } from './store';
 import type { GenreId, Grade, SimState, Speed, Rot } from './state';
@@ -166,11 +166,9 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (!s.awaitingContinue) return null;
       const blockers = openBlockers(s);
       if (blockers.length > 0) return blockers.join(' ');
-      if (s.tick === 0) {
-        // The first morning: the opening order arrives and the owner fills the shelves before the doors open.
-        deliveries(s);
-        fillShelves(s);
-      }
+      // Before the doors open: anything waiting is taken in, and empty shelves are filled from storage.
+      deliveries(s);
+      fillEmptyShelves(s);
       s.awaitingContinue = false;
       return null;
     }
@@ -188,10 +186,10 @@ function arrivalTick(s: SimState, c: Content): number {
   return s.awaitingContinue ? s.tick : s.tick + c.distributors[0]!.leadTimeMinutes * TICKS_PER_MINUTE;
 }
 
-/** Fills every shelf from its storage pool (the first morning only). */
-function fillShelves(s: SimState): void {
+/** Fills each empty, licensed shelf from its storage pool. Part-filled shelves are left to the staff. */
+function fillEmptyShelves(s: SimState): void {
   for (const f of s.store.fixtures) {
-    if (f.kind !== 'shelf') continue;
+    if (f.kind !== 'shelf' || f.units > 0 || !lineLicensed(s, f.genre)) continue;
     const pool = s.store.pools[lineId(f.genre, f.grade)];
     if (!pool) continue;
     const n = Math.min(f.capacity - f.units, pool.units);

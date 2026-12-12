@@ -70,6 +70,20 @@ describe('the empty start', () => {
     expect(sim.state.orders).toEqual([]);
     expect(sim.state.store.pools['crime']!.units).toBe(120 - 2 * 40); // two crime shelves
   });
+
+  it('empty shelves are filled from storage as each later day opens; part-filled ones are left', () => {
+    const sim = createStarterSim(content, 2);
+    const [empty, part] = sim.state.store.fixtures.filter((f) => f.kind === 'shelf' && f.genre === 'crime');
+    if (empty?.kind !== 'shelf' || part?.kind !== 'shelf') throw new Error('expected two crime shelves');
+    step(sim, ticksPerDay(content.balance));
+    empty.units = 0;
+    part.units = 1;
+    sim.state.store.pools['crime']!.units = 100;
+    expect(send(sim, { t: 'continueDay' })).toBeNull();
+    expect(empty.units).toBe(empty.capacity);
+    expect(part.units).toBe(1);
+    expect(sim.state.store.pools['crime']!.units).toBe(100 - empty.capacity);
+  });
 });
 
 /** Sales that put a new shop at the given level. */

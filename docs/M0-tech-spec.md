@@ -215,7 +215,7 @@ Arrivals use a Poisson process. Each tick the spawn chance is `rate / ticksPerHo
 ### 5.2 Want, finding, price
 
 - **Want:** category 60%, hit 25% (only while a hit is active, weighted by hype), browse 15%. A category want is picked from the segment's favourite-category weights.
-- **Found chance** for a category: `0.9 × min(1, shelfUnits / (0.3 × capacity))`. Full shelves almost always satisfy; a shelf under 30% full starts failing. For a hit: 0.95 if it has copies, otherwise 0.
+- **Found chance** for a category: `0.95 × min(1, units / (0.3 × capacity))`, where `units` counts every shelf of that genre and grade and `capacity` is one shelf's. A well-stocked genre almost always satisfies; under 30% of a shelf it starts failing. If the customer's shelf has sold out, they take a copy from another. For a hit: 0.95 if it has copies, otherwise 0.
 - **Price factor** (GDD §4.4): with `m = price / RRP − 1` and `tol` = the segment's tolerance:
 
 ```ts

@@ -166,3 +166,27 @@ describe('deliveries', () => {
   });
 });
 
+
+describe('two shelves of a genre', () => {
+  it('judge stock together, so a thin second shelf does not read as running low', () => {
+    let visitors = 0, outOfStock = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = createSim(content, seed);
+      // 50 copies over two 40-book shelves a genre: one gets 40, the other only 10.
+      const genres = ['crime', 'romance', 'thriller'];
+      for (const [i, genre] of genres.entries()) {
+        enqueue(sim, { t: 'buyLicense', genre, tier: 'genre' });
+        enqueue(sim, { t: 'place', type: 'shelf-2', x: 12 + i * 3, y: 6, genre });
+        enqueue(sim, { t: 'place', type: 'shelf-2', x: 12 + i * 3, y: 9, genre });
+        enqueue(sim, { t: 'placeOrder', genre, units: 50, distributorId: content.distributors[0]!.id });
+      }
+      enqueue(sim, { t: 'place', type: 'till', x: 20, y: 12 });
+      enqueue(sim, { t: 'continueDay' });
+      step(sim, perDay);
+      const day = sim.state.history[0]!;
+      visitors += day.visitors;
+      outOfStock += Object.values(day.lost.out_of_stock).reduce((a, n) => a + n, 0);
+    }
+    expect(outOfStock / visitors).toBeLessThan(0.05);
+  });
+});

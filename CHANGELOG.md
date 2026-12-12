@@ -4,6 +4,15 @@ All notable changes to Corners, Margins & Pages. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+
+- **Empty shelves are filled from storage as the shop opens**, every day, not only the first.
+- **Customers find books more often** (95% of the time on well-stocked shelves, was 90%).
+
+### Fixed
+
+- A second shelf of a genre with only a few books no longer loses sales as "out of stock": the genre's shelves now count together.
+
 ## [0.4.1-alpha] - 2026-12-12
 
 Saved games from earlier builds cannot be loaded.

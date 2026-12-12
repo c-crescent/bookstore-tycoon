@@ -171,6 +171,8 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   const f = s.store.fixtures.find((x) => x.id === cu.targetFixture);
   const seg = c.segments.find((x) => x.id === cu.segment)!;
   if (!f || f.kind === 'till') return;
+  /** The fixture the book comes off. */
+  let from: Fixture = f;
 
   if (cu.want.kind === 'browse') {
     if (f.units > 0 && chance(s.rng, b.browseBuyChance)) take(s, ctx, cu, f);
@@ -184,7 +186,16 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   const genre = wantGenre(s, cu.want)!;
   if (cu.want.kind === 'genre') {
     if (f.kind !== 'shelf') return;
-    found = foundChance(f.units, f.capacity, b);
+    // The genre's shelves of this grade count as one display: splitting stock over two does not make
+    // either look low, and if this one has sold out the customer takes a copy from the fullest other.
+    const row = s.store.fixtures.filter((x) => x.kind === 'shelf' && x.genre === f.genre && x.grade === f.grade);
+    let onShow = 0;
+    for (const x of row) {
+      if (x.kind !== 'shelf') continue;
+      onShow += x.units;
+      if (f.units === 0 && from.kind === 'shelf' && x.units > from.units) from = x;
+    }
+    found = foundChance(onShow, f.capacity, b);
     wellFilled = found >= b.foundChance;
     markup = s.store.markup[lineId(f.genre, f.grade)] ?? 0;
   } else {
@@ -208,7 +219,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   const solo = s.staff.every((x) => x.isOwner) ? b.staffingFactorSolo : 1;
   const fair = b.baseBuyChance * b.moodFactor * solo;
   const u = random(s.rng);
-  if (u < Math.min(1, fair * pf)) take(s, ctx, cu, f);
+  if (u < Math.min(1, fair * pf)) take(s, ctx, cu, from);
   else if (pf < 1 && u < fair) recordLost(s, b, cu, 'too_pricey', genre);
 }
 

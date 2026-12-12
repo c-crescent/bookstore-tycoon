@@ -31,7 +31,7 @@
     "browse": 0.15
   },
   "otherGenreShare": 0.1,
-  "foundChance": 0.9,
+  "foundChance": 0.95,
   "hitFoundChance": 0.95,
   "baseBuyChance": 0.85,
   "moodFactor": 0.95,
