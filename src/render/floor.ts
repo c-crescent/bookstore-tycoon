@@ -12,7 +12,7 @@ export interface DrawExtras {
   debugLabels?: boolean;
   floats?: { cents: number; x: number; y: number; progress: number }[];
   /** Build mode: the piece being placed (green if it fits, red if not) and the piece selected. */
-  ghost?: { tiles: number[]; ok: boolean; color?: string };
+  ghost?: { tiles: number[]; ok: boolean; color?: string; spots?: number[] };
   selected?: number[];
   /** The staff member whose panel is open: drawn with an extra ring. */
   selectedStaffId?: number | null;
@@ -199,17 +199,9 @@ export class FloorRenderer {
 
     const fill = new Map(frame?.fixtures.map((f) => [f.id, f.fill]));
     const { w } = this.floor.layout;
-    // The two work spots beside each till: stand the owner here to serve.
-    for (const tile of this.floor.tillSpots) {
-      const px = (tile % w) * TILE + 3 * k, py = Math.floor(tile / w) * TILE + 3 * k, sz = TILE - 6 * k;
-      g.fillStyle = 'rgba(31, 138, 138, 0.16)';
-      g.fillRect(px, py, sz, sz);
-      g.strokeStyle = palette.ownerOutline;
-      g.lineWidth = 2 * k;
-      g.setLineDash([6 * k, 4 * k]);
-      g.strokeRect(px, py, sz, sz);
-      g.setLineDash([]);
-    }
+    // The two work spots beside each till: stand the owner here to serve. While a till is in
+    // hand, the spots it would have are shown instead.
+    for (const tile of extras.ghost?.spots ?? this.floor.tillSpots) this.drawSpot(g, tile);
     for (const f of this.floor.layout.fixtures) {
       for (const tile of f.tiles) {
         const px = (tile % w) * TILE + 6 * k, py = Math.floor(tile / w) * TILE + 7 * k;
@@ -290,6 +282,19 @@ export class FloorRenderer {
       g.fillText(`+$${(f.cents / 100).toFixed(2)}`, f.x * TILE, f.y * TILE - f.progress * 40 * k);
       g.globalAlpha = 1;
     }
+  }
+
+  private drawSpot(g: CanvasRenderingContext2D, tile: number): void {
+    const { w } = this.floor.layout;
+    const TILE = this.tile, k = this.k;
+    const px = (tile % w) * TILE + 3 * k, py = Math.floor(tile / w) * TILE + 3 * k, sz = TILE - 6 * k;
+    g.fillStyle = 'rgba(31, 138, 138, 0.16)';
+    g.fillRect(px, py, sz, sz);
+    g.strokeStyle = palette.ownerOutline;
+    g.lineWidth = 2 * k;
+    g.setLineDash([6 * k, 4 * k]);
+    g.strokeRect(px, py, sz, sz);
+    g.setLineDash([]);
   }
 
   /** Outlines for build mode: the selected piece, and the ghost of the piece being placed. */

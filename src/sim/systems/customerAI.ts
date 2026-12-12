@@ -87,7 +87,16 @@ export function recordLost(s: SimState, cu: Customer, reason: LostReason, genre:
  */
 export function startSeeking(s: SimState, ctx: SimContext, cu: Customer): void {
   let list = candidates(s, cu.want).filter((f) => distance(ctx.nav, `f:${f.id}`, cu.tile) >= 0);
+  if (cu.want.kind === 'hit') {
+    // Go to a table that has the title; with none, the nearest table finds that out.
+    const hitId = cu.want.hitId;
+    const holding = list.filter((f) => f.kind === 'feature' && f.hitId === hitId && f.units > 0);
+    if (holding.length > 0) list = holding;
+  }
   if (cu.want.kind === 'genre') {
+    // An empty shelf is passed over when another shelf of the genre has copies.
+    const holding = list.filter((f) => f.kind === 'shelf' && f.units > 0);
+    if (holding.length > 0) list = holding;
     // With both used and new shelves for the genre, the segment's taste for used books decides which.
     const used = list.filter((f) => f.kind === 'shelf' && f.grade === 'used');
     if (used.length > 0 && used.length < list.length) {
@@ -155,11 +164,14 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   }
 
   let found: number;
+  // A missed find on a well-filled fixture is bad luck; below that the shop is running low.
+  let wellFilled = true;
   let markup: number;
   const genre = wantGenre(s, cu.want)!;
   if (cu.want.kind === 'genre') {
     if (f.kind !== 'shelf') return;
     found = foundChance(f.units, f.capacity, b);
+    wellFilled = found >= b.foundChance;
     markup = s.store.markup[lineId(f.genre, f.grade)] ?? 0;
   } else {
     const hitId = cu.want.hitId;
@@ -175,7 +187,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   }
 
   if (!chance(s.rng, found)) {
-    recordLost(s, cu, 'out_of_stock', genre);
+    recordLost(s, cu, wellFilled ? 'not_found' : 'out_of_stock', genre);
     return;
   }
   const pf = priceFactor(markup, seg.tolerance, b);

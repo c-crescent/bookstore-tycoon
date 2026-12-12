@@ -2,6 +2,19 @@
 
 All notable changes to Corners, Margins & Pages. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/), with `-alpha` while the game is still being shaped.
 
+## [Unreleased]
+
+### Changed
+
+- **Turn the till four ways.** R turns it so you work it from above, the right, below or the left, and its work spots show while you place or move it.
+- **Couldn't find it.** A customer who misses a book on a well-stocked shelf or table now has their own lost-sales column. Out of stock means the shelf was running low or empty.
+- **Wider lost-sales table**, so each column title fits on one line.
+
+### Fixed
+
+- Customers no longer go to an empty shelf when another shelf of the same genre has copies.
+- Customers after a hit go to a table that has it, not just the nearest feature table.
+
 ## [0.3.0-alpha] - 2026-12-12
 
 Saved games from earlier builds cannot be loaded.

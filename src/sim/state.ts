@@ -14,8 +14,10 @@ export interface Tile { kind: TileKind; fixtureId: number | null }
 /** New books, or second-hand ones (a genre license covers both). */
 export type Grade = 'new' | 'used';
 
-/** Every placed piece has its catalogue `type`, and `rot` 1 when turned a quarter (w and h swapped). */
-interface Placed { id: number; type: string; rot: 0 | 1; tiles: number[] }
+/** Quarter turns clockwise; an odd number swaps w and h. Only a till uses all four (see `workSpots`). */
+export type Rot = 0 | 1 | 2 | 3;
+/** Every placed piece has its catalogue `type` and `rot`. */
+interface Placed { id: number; type: string; rot: Rot; tiles: number[] }
 export type Fixture =
   | (Placed & { kind: 'shelf'; genre: GenreId; grade: Grade; units: number; capacity: number })
   | (Placed & { kind: 'feature'; hitId: number | null; /** The hit the player chose for it, or null to let the staff pick. */ pick: number | null; units: number; capacity: number; visibility: number })
@@ -62,8 +64,8 @@ export type Want =
   | { kind: 'hit'; hitId: number }
   | { kind: 'browse' };
 
-export type LostReason = 'out_of_stock' | 'too_pricey' | 'not_stocked' | 'queue';
-export const LOST_REASONS: readonly LostReason[] = ['out_of_stock', 'too_pricey', 'not_stocked', 'queue'];
+export type LostReason = 'out_of_stock' | 'not_found' | 'too_pricey' | 'not_stocked' | 'queue';
+export const LOST_REASONS: readonly LostReason[] = ['out_of_stock', 'not_found', 'too_pricey', 'not_stocked', 'queue'];
 
 export interface Customer {
   id: number;

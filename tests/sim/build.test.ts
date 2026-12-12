@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { createSim, createStarterSim, enqueue, flushCommands, step, type Sim } from '../../src/sim';
 import type { Command } from '../../src/sim';
+import { workSpots } from '../../src/sim/footprint';
 import { discountedUnitCost } from '../../src/sim/formulas';
+import type { Customer } from '../../src/sim/state';
+import { startSeeking } from '../../src/sim/systems/customerAI';
 import { uiSnapshot } from '../../src/sim/snapshot';
 import { ticksPerDay } from '../../src/sim/time';
 
@@ -363,6 +366,8 @@ describe('used books', () => {
       const seen = new Set<number>();
       for (let d = 0; d < 2; d++) {
         for (let i = 0; i < perDay; i += 10) {
+          // Keep every shelf full: an empty one is passed over whatever the segment's taste.
+          for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = f.capacity;
           step(sim, 10);
           for (const cu of sim.state.customers) {
             const f = sim.state.store.fixtures.find((x) => x.id === cu.targetFixture);
@@ -378,5 +383,74 @@ describe('used books', () => {
     expect(picks.students!.all).toBeGreaterThan(20);
     expect(picks.commuters!.all).toBeGreaterThan(20);
     expect(picks.students!.used / picks.students!.all).toBeGreaterThan(picks.commuters!.used / picks.commuters!.all);
+  });
+});
+
+describe('till facing', () => {
+  it('puts the work spots above, right, below or left of the till as it is turned', () => {
+    const sim = createStarterSim(content, 3);
+    const { w, h } = sim.state.store;
+    const floor = sim.state.store.grid.map(() => ({ kind: 'floor' as const, fixtureId: null }));
+    const at = (x: number, y: number) => y * w + x;
+    const flat = [at(10, 8), at(11, 8)], upright = [at(10, 8), at(10, 9)];
+    expect(workSpots({ w, h }, floor, flat, 0)).toEqual([at(10, 7), at(11, 7)]);
+    expect(workSpots({ w, h }, floor, upright, 1)).toEqual([at(11, 8), at(11, 9)]);
+    expect(workSpots({ w, h }, floor, flat, 2)).toEqual([at(10, 9), at(11, 9)]);
+    expect(workSpots({ w, h }, floor, upright, 3)).toEqual([at(9, 8), at(9, 9)]);
+  });
+
+  it('takes a turn to facing below and moves the spots there', () => {
+    const sim = createStarterSim(content, 3);
+    const till = sim.state.store.fixtures.find((f) => f.kind === 'till')!;
+    const { w } = sim.state.store;
+    expect(send(sim, { t: 'move', id: till.id, x: 15, y: 11, rot: 2 })).toBeNull();
+    expect(sim.nav.tillSpots.get(till.id)).toEqual([12 * w + 15, 12 * w + 16]);
+  });
+});
+
+describe('shelf choice and lost sales', () => {
+  it('passes over an empty shelf when another of the genre has copies', () => {
+    const sim = createStarterSim(content, 3);
+    send(sim, { t: 'place', type: 'shelf-2', x: 13, y: 11, genre: 'crime', grade: 'used' });
+    let seeks = 0;
+    for (let i = 0; i < perDay; i++) {
+      for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = f.grade === 'used' ? 0 : f.capacity;
+      step(sim, 1);
+      for (const cu of sim.state.customers) {
+        const f = sim.state.store.fixtures.find((x) => x.id === cu.targetFixture);
+        if (cu.phase !== 'seek' || cu.want.kind !== 'genre' || cu.want.genre !== 'crime' || f?.kind !== 'shelf') continue;
+        seeks++;
+        expect(f.grade).toBe('new');
+      }
+    }
+    expect(seeks).toBeGreaterThan(0);
+  });
+
+  it('sends a hit want to the table showing that title, not just the nearest table', () => {
+    const sim = createStarterSim(content, 3);
+    sim.state.store.salesCents = 100_000_00; // past every level
+    expect(send(sim, { t: 'place', type: 'feature-1', x: 13, y: 11 })).toBeNull();
+    const [wanted, other] = sim.state.store.hits;
+    const tables = sim.state.store.fixtures.filter((f) => f.kind === 'feature');
+    expect(tables).toHaveLength(2);
+    // The wanted title sits on each table in turn, so one of the two is the farther one.
+    for (const holder of tables) {
+      for (const t of tables) Object.assign(t, { hitId: t === holder ? wanted!.id : other!.id, units: 5 });
+      const customer = { tile: sim.state.store.entranceTiles[0]!, want: { kind: 'hit', hitId: wanted!.id }, segment: 'students' } as Customer;
+      startSeeking(sim.state, { content, nav: sim.nav }, customer);
+      expect(customer.targetFixture).toBe(holder.id);
+    }
+  });
+
+  it('counts a miss on a full shelf as not found, not as out of stock', () => {
+    const sim = createStarterSim(content, 3);
+    for (let i = 0; i < perDay; i++) {
+      for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = f.capacity;
+      step(sim, 1);
+    }
+    const total = (r: Record<string, number>) => Object.values(r).reduce((a, n) => a + n, 0);
+    const day = sim.state.history[0] ?? sim.state.dayStats;
+    expect(total(day.lost.not_found)).toBeGreaterThan(0);
+    expect(total(day.lost.out_of_stock)).toBe(0);
   });
 });

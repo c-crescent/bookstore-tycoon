@@ -244,7 +244,7 @@ function HitsPanel() {
   );
 }
 
-const REASON_LABEL: Record<LostReason, string> = { out_of_stock: 'Out of stock', too_pricey: 'Too pricey', not_stocked: 'Not stocked', queue: 'Queue' };
+const REASON_LABEL: Record<LostReason, string> = { out_of_stock: 'Out of stock', not_found: 'Couldn\'t find it', too_pricey: 'Too pricey', not_stocked: 'Not stocked', queue: 'Queue' };
 
 function LostTable({ lost, genres }: { lost: DayStats['lost']; genres: { id: string; name: string }[] }) {
   // One row per genre that lost a sale, the worst first.

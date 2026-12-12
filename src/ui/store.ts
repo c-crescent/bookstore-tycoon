@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
-import type { GenreId, Grade, Speed } from '../sim/state';
+import type { GenreId, Grade, Speed, Rot } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
 import { applyTheme, storedTheme } from './theme';
 import type { Progress } from '../sim/progress';
@@ -15,8 +15,8 @@ export interface WindowState { open: boolean; pos: { x: number; y: number } | nu
 /** What a click on the floor does in the Build tab. */
 export type BuildTool =
   | { mode: 'select' }
-  | { mode: 'place'; type: string; genre: GenreId; grade: Grade; rot: 0 | 1 }
-  | { mode: 'move'; id: number; rot: 0 | 1 };
+  | { mode: 'place'; type: string; genre: GenreId; grade: Grade; rot: Rot }
+  | { mode: 'move'; id: number; rot: Rot };
 
 interface GameStore {
   snap: UiSnapshot | null;

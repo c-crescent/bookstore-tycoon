@@ -10,7 +10,7 @@ import { cleanName, nameLength } from './sanitize';
 import { hasTier, lineCost, lineId, tierLevel } from './lines';
 import { shopLevel } from './level';
 import { applyExpansion, expansionBlock } from './store';
-import type { GenreId, Grade, SimState, Speed } from './state';
+import type { GenreId, Grade, SimState, Speed, Rot } from './state';
 import { deliveries } from './systems/deliveries';
 
 /** Everything the player (or a bot) can do. The UI never edits state directly. */
@@ -19,8 +19,8 @@ export type Command =
   | { t: 'setMarkup'; genre: GenreId; markup: number; grade?: Grade }
   | { t: 'placeOrder'; genre: GenreId; units: number; distributorId: string; grade?: Grade }
   | { t: 'buyLicense'; genre: GenreId; tier: TierId }
-  | { t: 'place'; type: string; x: number; y: number; rot?: 0 | 1; genre?: GenreId; grade?: Grade }
-  | { t: 'move'; id: number; x: number; y: number; rot: 0 | 1 }
+  | { t: 'place'; type: string; x: number; y: number; rot?: Rot; genre?: GenreId; grade?: Grade }
+  | { t: 'move'; id: number; x: number; y: number; rot: Rot }
   | { t: 'sell'; id: number }
   | { t: 'setShelf'; id: number; genre: GenreId; grade: Grade }
   /** Chooses the hit a feature table shows; null lets the staff pick. */

@@ -139,7 +139,7 @@ type Want =
   | { kind: 'hit'; hitId: number }
   | { kind: 'browse' };
 
-type LostReason = 'out_of_stock' | 'too_pricey' | 'not_stocked' | 'queue';
+type LostReason = 'out_of_stock' | 'not_found' | 'too_pricey' | 'not_stocked' | 'queue';
 
 interface Customer {
   id: number; segment: SegmentId;
@@ -227,12 +227,12 @@ function priceFactor(m: number, tol: number): number {
 ```
 
 - **Buy chance** = found × **baseBuyChance (0.55)** × priceFactor × staffHelp (1.0 in M0) × moodFactor (≈ 0.95). Rolled once per want. Browsers buy one book with a chance of 0.30. Together with impulse buys, that comes to about **0.5 books per visitor**.
-- **Lost-sale reason**, in order: no shelf for that category → `not_stocked`; found roll failed → `out_of_stock`; price roll failed → `too_pricey` (only if priceFactor < 1, otherwise it counts as out of stock); left the queue → `queue`. Each lost sale goes into `DayStats.lost[reason][category]`, and the token shows a red "!" marker as it leaves.
+- **Lost-sale reason**, in order: no shelf for that category → `not_stocked`; found roll failed → `not_found` ("couldn't find it") if the shelf is at least 30% full or the hit is on the table, else `out_of_stock`; price roll failed → `too_pricey` (only if priceFactor < 1, otherwise it counts as out of stock); left the queue → `queue`. Each lost sale goes into `DayStats.lost[reason][category]`, and the token shows a red "!" marker as it leaves.
 
 As built (week 3), in `src/sim/systems/customerAI.ts`:
 
 - The decision happens when browsing ends. One uniform roll `u` after the found roll: buy if `u < min(1, fair × pf)` with `fair = baseBuyChance × moodFactor`; `too_pricey` if `pf < 1` and `u < fair` (the customer would have bought at a fair price); otherwise **no lost sale**. Failing the base chance at a fair price is "just looking", not a lost sale, so the "otherwise it counts as out of stock" wording above no longer applies.
-- **Hits:** a hit want goes to the nearest feature table. If its copies aren't there, the sale is `out_of_stock` when the hit was ever stocked (sold, in storage or on a table), and `not_stocked` otherwise. Hits sell at `RRP × (1 + hit markup)`; the markup is set per hit with `setHitMarkup` (−30% to +50%). Hit orders (`orderHit`) arrive like other orders (one game hour, or at opening). Demand is flat across active hits until week 7.
+- **Hits:** a hit want goes to the nearest feature table with copies of it, else the nearest feature table. If its copies aren't there, the sale is `out_of_stock` when the hit was ever stocked (sold, in storage or on a table), and `not_stocked` otherwise. Hits sell at `RRP × (1 + hit markup)`; the markup is set per hit with `setHitMarkup` (−30% to +50%). Hit orders (`orderHit`) arrive like other orders (one game hour, or at opening). Demand is flat across active hits until week 7.
 - **Basket lines** carry the price and unit cost at the moment of taking, so a later price change doesn't touch them. A basket that is put back (queue abandoned, or nobody on the till at closing) returns each copy to its fixture, or to storage when the table now shows another hit.
 - **Stand-in restock** (until staff restock in week 4): before opening, shelves are topped up from the storage pools, and each feature table puts its copies back and then shows the hit with the most storage copies, active hits first.
 - **Closing time** (GDD decision 48): customers holding books pay on the way out, at no queue cost; anyone still searching leaves empty-handed. Customers arriving in the last ~25 minutes rarely reach a shelf, which costs about 2–3% of sales against the workbook.

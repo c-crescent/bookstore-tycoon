@@ -31,6 +31,10 @@ th:first-child { width: 28%; }
 .t-hire th:nth-child(1) { width: 28%; } .t-hire th:nth-child(2) { width: 18%; } .t-hire th:nth-child(3) { width: 18%; } .t-hire th:nth-child(4) { width: 20%; } .t-hire th:nth-child(5) { width: 16%; }
 .t-staff th:nth-child(1) { width: 22%; } .t-staff th:nth-child(2) { width: 13%; } .t-staff th:nth-child(3) { width: 13%; } .t-staff th:nth-child(4) { width: 17%; } .t-staff th:nth-child(5) { width: 35%; }
 .t-licenses th:nth-child(1) { width: 24%; }
+.t-lost th { white-space: nowrap; }
+.t-lost th:first-child { width: 25%; }
+.t-lost th:nth-child(3) { width: 17%; }
+.card:has(.t-lost) { width: min(720px, calc(100% - 2rem)); box-sizing: border-box; }
 td button { max-width: 100%; white-space: nowrap; }
 td { font-variant-numeric: tabular-nums; }
 /* Numbers and order buttons never wrap, so a changing value cannot make a row taller. */

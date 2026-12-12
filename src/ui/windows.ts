@@ -19,7 +19,7 @@ export const WINDOWS: WindowSpec[] = [
   { id: 'hits', title: 'Hit titles', key: 'h', width: 880 },
   { id: 'staff', title: 'Staff', key: 't', width: 720 },
   { id: 'store', title: 'Store', key: 'o', width: 720 },
-  { id: 'today', title: 'Today', key: 'd', width: 560 },
+  { id: 'today', title: 'Today', key: 'd', width: 720 },
   { id: 'dev', title: 'Dev', key: '`', width: 560, devOnly: true },
 ];
 

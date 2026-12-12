@@ -1,3 +1,4 @@
+import { workSpots } from './footprint';
 import type { SimState } from './state';
 
 /**
@@ -79,7 +80,7 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
   // "exit" leads out the door and along the street to where customers disappear.
   nav.fields.set('exit', bfs(nav, store.streetTiles));
 
-  for (const f of store.fixtures) if (f.kind === 'till') nav.tillSpots.set(f.id, workSpots(nav, grid, f.tiles));
+  for (const f of store.fixtures) if (f.kind === 'till') nav.tillSpots.set(f.id, workSpots(nav, grid, f.tiles, f.rot));
   const spotTiles = new Set([...nav.tillSpots.values()].flat());
   nav.patrol = patrolStops(nav, store.fixtures, grid, spotTiles);
 
@@ -94,24 +95,6 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
       .slice(0, MAX_QUEUE_SLOTS);
   }
   return nav;
-}
-
-/**
- * The two floor tiles to work a till from: the free side of the till (behind it first, then
- * in front, then left, then right) whose tiles all lie on open floor. With no such side, the
- * first two open tiles beside it.
- */
-function workSpots(nav: Pick<Nav, 'w' | 'h'>, grid: SimState['store']['grid'], tiles: number[]): number[] {
-  const { w } = nav;
-  const xs = tiles.map((t) => t % w), ys = tiles.map((t) => Math.floor(t / w));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const open = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < nav.h && grid[y * w + x]!.kind === 'floor';
-  const row = (y: number) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y] as const);
-  const col = (x: number) => Array.from({ length: y1 - y0 + 1 }, (_, i) => [x, y0 + i] as const);
-  const sides = [row(y0 - 1), row(y1 + 1), col(x0 - 1), col(x1 + 1)];
-  const side = sides.find((s) => s.length === 2 && s.every(([x, y]) => open(x, y)));
-  const pick = side ?? sides.flat().filter(([x, y]) => open(x, y)).slice(0, 2);
-  return pick.map(([x, y]) => y * w + x);
 }
 
 /**

@@ -4,7 +4,7 @@ import type { SimContext } from './context';
 import { shopLevel } from './level';
 import { lineId, lineLicensed } from './lines';
 import { buildNav, type Nav } from './nav';
-import type { GenreId, Decor, Fixture, Grade, SimState, Tile } from './state';
+import type { GenreId, Decor, Fixture, Grade, SimState, Tile, Rot } from './state';
 import { leave, returnBasket, startSeeking } from './systems/customerAI';
 
 type Store = SimState['store'];
@@ -68,7 +68,7 @@ function setTiles(grid: Tile[], tiles: number[], tile: Tile): void {
   for (const t of tiles) grid[t] = tile;
 }
 
-function makePiece(def: FurnitureItem, id: number, rot: 0 | 1, tiles: number[], opts: { genre?: GenreId; grade?: Grade }): Fixture | Decor {
+function makePiece(def: FurnitureItem, id: number, rot: Rot, tiles: number[], opts: { genre?: GenreId; grade?: Grade }): Fixture | Decor {
   const base = { id, type: def.id, rot, tiles };
   const capacity = def.capacityPerTile * tiles.length;
   if (def.kind === 'shelf') return { ...base, kind: 'shelf', genre: opts.genre!, grade: opts.grade ?? 'new', units: 0, capacity };
@@ -77,7 +77,7 @@ function makePiece(def: FurnitureItem, id: number, rot: 0 | 1, tiles: number[], 
   return base;
 }
 
-export interface PlaceArgs { type: string; x: number; y: number; rot: 0 | 1; genre?: GenreId; grade?: Grade }
+export interface PlaceArgs { type: string; x: number; y: number; rot: Rot; genre?: GenreId; grade?: Grade }
 
 /** Buys and places a piece. Returns an error message or null. */
 export function placeFurniture(s: SimState, c: Content, a: PlaceArgs): string | null {
@@ -105,7 +105,7 @@ export function placeFurniture(s: SimState, c: Content, a: PlaceArgs): string | 
 }
 
 /** Moves (and/or turns) a placed piece for free; its stock goes with it. */
-export function moveFurniture(s: SimState, c: Content, id: number, x: number, y: number, rot: 0 | 1): string | null {
+export function moveFurniture(s: SimState, c: Content, id: number, x: number, y: number, rot: Rot): string | null {
   const piece = findPiece(s.store, id);
   if (!piece) return 'Unknown furniture';
   const cur = piece.kind === 'fixture' ? piece.f : piece.d;
