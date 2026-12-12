@@ -1,5 +1,6 @@
 import { ContentError, loadContent } from '../content/load';
 import { createSim, enqueue, flushCommands, replaySave, saveOf, step, type Sim } from '../sim';
+import { parseSave } from '../sim/sanitize';
 import { renderFrame, uiSnapshot } from '../sim/snapshot';
 import { TICKS_PER_SECOND_AT_1X } from '../sim/time';
 import type { FromWorker, ToWorker } from './protocol';
@@ -77,6 +78,7 @@ ctx.onmessage = (e) => {
   if (msg.t === 'init') {
     try {
       const content = loadContent();
+      if (msg.save && !parseSave(msg.save)) throw new Error('That saved game is damaged, so a new game was started.');
       if (msg.save && msg.save.contentHash !== content.hash) throw new Error('That saved game is from an older version of the shop, so a new game was started.');
       sim = msg.save ? replaySave(content, msg.save) : createSim(content, msg.seed);
       carry = 0;

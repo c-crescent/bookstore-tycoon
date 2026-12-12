@@ -106,3 +106,12 @@ a { color: var(--accent); }
 .gamemenu .confirm { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 button.danger { border-color: var(--warn); color: var(--warn); }
 @media (max-width: 1150px) { .topleft .wide { display: none; } .topleft { gap: 0.75rem; } }
+/* Naming the player and the shop */
+.namecard { width: min(420px, calc(100% - 2rem)); display: flex; flex-direction: column; gap: 0.75rem; }
+.namecard h2 { margin: 0; }
+.namecard label, .namesection label { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: 0.85rem; }
+.namecard input, .namesection input { font: inherit; font-size: 1rem; color: var(--text); background: var(--page); border: 1px solid var(--border); border-radius: 4px; padding: 0.4rem 0.5rem; }
+.namecard input:focus, .namesection input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.namebtns { display: flex; justify-content: space-between; gap: 0.5rem; }
+.namesection { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem; }
+.storename { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }

@@ -32,6 +32,10 @@ export interface UiSnapshot {
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
   canHire: boolean;
+  playerName: string;
+  storeName: string;
+  /** False until the player has named themselves and the shop (a new game asks first). */
+  named: boolean;
   /** Smallest category order the distributor accepts. */
   minOrder: number;
   /** Today's applicants, with what each would cost a day. */
@@ -116,9 +120,12 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       const doing = x.role === 'till' ? (x.duty ? (s.store.tillQueue.length > 0 ? 'serving the till' : 'at the till') : x.dest === null ? 'no till spot free' : 'heading to the till')
         : x.dest !== null ? 'walking over'
         : !x.task ? 'idle' : `${x.task.phase === 'walk' ? 'walking to' : 'restocking'} ${where}`;
-      return { id: x.id, name: x.isOwner ? 'You (owner)' : x.name, isOwner: x.isOwner, role: x.role, checkout: x.checkout, restock: x.restock, doing };
+      return { id: x.id, name: x.isOwner ? `${x.name} (owner)` : x.name, isOwner: x.isOwner, role: x.role, checkout: x.checkout, restock: x.restock, doing };
     }),
     canHire: s.staff.length < 2,
+    playerName: s.playerName,
+    storeName: s.storeName,
+    named: s.named,
     minOrder: c.distributors.find((d) => d.id === 'harbour-books')?.minOrder ?? 1,
     candidates: s.candidates.map((x) => ({ id: x.id, name: x.name, checkout: x.checkout, restock: x.restock, wage: dailyWage(c, x.checkout, x.restock) })),
     expansions: c.store.expansions.map((e) => ({

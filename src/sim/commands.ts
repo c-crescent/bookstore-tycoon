@@ -4,7 +4,8 @@ import { moveFurniture, openBlockers, placeFurniture, sellFurniture, setShelf, t
 import { discountedUnitCost } from './formulas';
 import { newStaff } from './init';
 import { CANDIDATES_PER_DAY, rollCandidate } from './hiring';
-import { MARKUP_MAX, MARKUP_MIN } from './limits';
+import { MARKUP_MAX, MARKUP_MIN, NAME_MAX, ORDER_MAX } from './limits';
+import { cleanName, nameLength } from './sanitize';
 import { gradeTier, hasTier, lineCost, lineId, tierLevel } from './lines';
 import { starterCommands, untouched } from './starter';
 import { applyExpansion, expansionBlock } from './store';
@@ -31,6 +32,7 @@ export type Command =
   | { t: 'hire'; candidateId?: number }
   | { t: 'assignStaff'; staffId: number; role: 'till' | 'stock' }
   | { t: 'expand'; id: string }
+  | { t: 'setNames'; owner: string; store: string }
   | { t: 'continueDay' }
   | { t: 'debug'; op: 'addCash' | 'stepTicks'; value: number };
 
@@ -40,11 +42,24 @@ export { MARKUP_MAX, MARKUP_MIN };
 export function applyCommand(s: SimState, c: Content, cmd: Command): string | null {
   switch (cmd.t) {
     case 'setSpeed':
+      if (![0, 0.5, 1, 2, 4].includes(cmd.speed)) return 'That is not a game speed';
       s.speed = cmd.speed;
       return null;
+    case 'setNames': {
+      const owner = cleanName(cmd.owner), store = cleanName(cmd.store);
+      if (!owner || !store) return 'Give both a name (with at least one letter or number)';
+      if (nameLength(owner) > NAME_MAX || nameLength(store) > NAME_MAX) return `Names can be at most ${NAME_MAX} characters`;
+      s.playerName = owner;
+      s.storeName = store;
+      s.named = true;
+      const me = s.staff.find((x) => x.isOwner);
+      if (me) me.name = owner;
+      return null;
+    }
     case 'setMarkup': {
       const line = lineId(cmd.category, cmd.grade ?? 'new');
       if (!(line in s.store.markup)) return `Unknown category ${cmd.category}`;
+      if (typeof cmd.markup !== 'number' || !Number.isFinite(cmd.markup)) return 'Markup must be a number';
       s.store.markup[line] = Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, cmd.markup));
       return null;
     }
@@ -55,6 +70,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       const grade = cmd.grade ?? 'new';
       if (!hasTier(s, cat.id, gradeTier(grade))) return `You need the ${cat.name} ${grade === 'used' ? 'used books' : 'basic'} license first`;
       if (!Number.isInteger(cmd.units) || cmd.units < dist.minOrder) return `Minimum order is ${dist.minOrder}`;
+      if (cmd.units > ORDER_MAX) return `One order can be at most ${ORDER_MAX} copies`;
       const unitCost = discountedUnitCost(lineCost(c, cat.id, grade), cmd.units, dist.discountTiers);
       const total = unitCost * cmd.units;
       if (total > s.cash) return 'Not enough cash';
@@ -70,6 +86,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (!hit) return 'Unknown title';
       if (!hasTier(s, hit.category, hit.tier)) return `You need the ${c.categories.find((x) => x.id === hit.category)?.name} ${hit.tier} license first`;
       if (!Number.isInteger(cmd.units) || cmd.units <= 0) return 'Order at least one copy';
+      if (cmd.units > ORDER_MAX) return `One order can be at most ${ORDER_MAX} copies`;
       const total = hit.cost * cmd.units;
       if (total > s.cash) return 'Not enough cash';
       s.cash -= total;
@@ -80,6 +97,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
     case 'setHitMarkup': {
       const hit = s.store.hits.find((h) => h.id === cmd.hitId);
       if (!hit) return 'Unknown title';
+      if (typeof cmd.markup !== 'number' || !Number.isFinite(cmd.markup)) return 'Markup must be a number';
       hit.markup = Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, cmd.markup));
       return null;
     }
@@ -154,7 +172,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
     }
     case 'debug':
       // stepTicks is run by the worker (it needs the sim); it is logged here so a repro replays it.
-      if (cmd.op === 'addCash') s.cash += Math.round(cmd.value);
+      if (cmd.op === 'addCash') { if (!Number.isFinite(cmd.value)) return 'Not a number'; s.cash += Math.round(cmd.value); }
       return null;
   }
 }

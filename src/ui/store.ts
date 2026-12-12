@@ -55,7 +55,16 @@ applyTheme(initialTheme);
 const POS_KEY = 'bookstore-tycoon.windows';
 
 function storedPositions(): Partial<Record<WindowId, { x: number; y: number }>> {
-  try { return JSON.parse(localStorage.getItem(POS_KEY) ?? '{}') as Partial<Record<WindowId, { x: number; y: number }>>; } catch { return {}; }
+  const out: Partial<Record<WindowId, { x: number; y: number }>> = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(POS_KEY) ?? '{}') as Record<string, { x?: unknown; y?: unknown } | null>;
+    // Only trust finite numbers, in a sane range: anything else (hand-edited storage) is dropped.
+    for (const w of WINDOWS) {
+      const p = raw?.[w.id];
+      if (p && typeof p.x === 'number' && typeof p.y === 'number' && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) < 20000 && Math.abs(p.y) < 20000) out[w.id] = { x: p.x, y: p.y };
+    }
+  } catch { /* unreadable: use the default spots */ }
+  return out;
 }
 
 /** Every window closed except Build: the shop starts closed and empty, so the game opens there. */

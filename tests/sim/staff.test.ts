@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { applyCommand } from '../../src/sim/commands';
-import { createStarterSim, enqueue, step } from '../../src/sim';
+import { createSim, createStarterSim, enqueue, step } from '../../src/sim';
 import type { SimState } from '../../src/sim/state';
 import { ticksPerDay } from '../../src/sim/time';
 
@@ -169,6 +169,23 @@ describe('staff restocking (M0 week 4)', () => {
     expect(sim.state.staff).toHaveLength(2);
     expect(sim.state.staff[1]).toMatchObject({ name: pick.name, checkout: pick.checkout, restock: pick.restock });
     expect(sim.state.candidates).toEqual([]);
+  });
+
+  it('names the owner and the shop, tidies them, refuses empty or long ones, and can rename later', () => {
+    const sim = createSim(content, 16);
+    expect(sim.state.named).toBe(false);
+    expect(applyCommand(sim.state, content, { t: 'setNames', owner: '  ', store: 'X' })).toMatch(/both/);
+    expect(applyCommand(sim.state, content, { t: 'setNames', owner: 'A', store: 'x'.repeat(31) })).toMatch(/at most/);
+    expect(sim.state.named).toBe(false);
+    expect(applyCommand(sim.state, content, { t: 'setNames', owner: '  Mira   Lane ', store: 'The Quiet Nook' })).toBeNull();
+    expect(sim.state).toMatchObject({ named: true, playerName: 'Mira Lane', storeName: 'The Quiet Nook' });
+    expect(sim.state.staff[0]!.name).toBe('Mira Lane');
+    expect(applyCommand(sim.state, content, { t: 'setNames', owner: 'Mira', store: 'Spine & Co' })).toBeNull();
+    expect(sim.state.staff[0]!.name).toBe('Mira');
+    // An applicant never shares the owner's name.
+    enqueue(sim, { t: 'rollCandidates' });
+    step(sim, 0);
+    expect(sim.state.candidates.every((x) => x.name !== 'Mira')).toBe(true);
   });
 
   it('a new set of applicants turns up each day', () => {

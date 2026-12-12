@@ -199,6 +199,10 @@ export interface SimState {
   };
   customers: Customer[];
   staff: Staff[];
+  /** The player's name and the shop's (set when a game starts, changeable any time). `named` is false until the player has chosen. */
+  playerName: string;
+  storeName: string;
+  named: boolean;
   /** Today's applicants (empty until the player looks; cleared at closing time and when one is hired). */
   candidates: StaffCandidate[];
   orders: PendingOrder[];

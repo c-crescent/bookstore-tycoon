@@ -122,10 +122,10 @@ export function replaySave(content: Content, save: SaveGame): Sim {
     if (cmd.t === 'debug' && cmd.op === 'stepTicks') {
       // Stepping is done by the worker, not by applyCommand: do it here and log it the same way.
       sim.log.push({ tick: sim.state.tick, cmd });
-      step(sim, Math.max(0, Math.floor(cmd.value)));
+      step(sim, Number.isFinite(cmd.value) ? Math.max(0, Math.min(6000, Math.floor(cmd.value))) : 0);
     } else {
       enqueue(sim, cmd);
-      flushCommands(sim);
+      try { flushCommands(sim); } catch { sim.queue.length = 0; /* a damaged command: skip it */ }
     }
   }
   if (sim.state.tick < save.tick) step(sim, save.tick - sim.state.tick);

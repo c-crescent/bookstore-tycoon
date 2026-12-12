@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MARKUP_MAX, MARKUP_MIN } from '../sim/limits';
+import { MARKUP_MAX, MARKUP_MIN, ORDER_MAX } from '../sim/limits';
 import { money } from './money';
 
 /** A number box you can type in freely: it only applies on Enter or when you leave it, and snaps back to the real value. */
@@ -60,7 +60,7 @@ export function OrderCell({ name, unitCost, initial = 50, min = 1, disabled, onO
   return (
     <div className="ordercell">
       <NumberBox className="numbox qtybox" label={`${name} copies to order`} value={qty} step={10} min={min}
-        show={String} onCommit={(v) => setQty(Math.max(0, Math.floor(v)))} />
+        show={String} onCommit={(v) => setQty(Math.min(ORDER_MAX, Math.max(0, Math.floor(v))))} />
       <button disabled={disabled || bad}
         title={bad ? `Order at least ${min}` : `${qty} × ${money(unitCost)} before discounts`}
         onClick={() => onOrder(qty)}>Order</button>

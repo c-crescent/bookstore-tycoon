@@ -12,7 +12,9 @@ import { MarkupCell, OrderCell, PriceCell } from './StockControls';
 import { WINDOW_ICONS } from './icons';
 import { closeWindow, frontWindow, toggleWindow, useGame } from './store';
 import { SHOWN_WINDOWS, windowForKey, type WindowId } from './windows';
+import { parseSeed } from '../sim/sanitize';
 import { Window } from './Window';
+import { NamePrompt, NamesSection } from './NamePrompt';
 
 const SPEEDS: Speed[] = [0, 0.5, 1, 2, 4];
 
@@ -29,6 +31,7 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="topleft">
+        <strong className="storename" title={`${snap.storeName}, run by ${snap.playerName}`}>{snap.storeName}</strong>
         <strong>Day {snap.day} · {snap.weekday} · {snap.clock}</strong>
         <span>Cash {money0(snap.cash)}</span>
         <span title="Reputation"><span className="wide">Reputation </span>★ {snap.reputation.toFixed(2)}</span>
@@ -69,6 +72,7 @@ function StorePanel() {
   if (!snap) return null;
   return (
     <section className="panel">
+      <NamesSection />
       <p>
         Open floor {snap.floorTiles} tiles · Footfall {snap.footfallBonus > 0 ? `+${Math.round(snap.footfallBonus * 100)}%` : 'as at the start'}
       </p>
@@ -316,7 +320,7 @@ function DayReport() {
 function DevPanel() {
   const snap = useGame((s) => s.snap);
   const labels = useGame((s) => s.debugLabels);
-  const seed = Number(new URLSearchParams(location.search).get('seed') ?? 1);
+  const seed = parseSeed(new URLSearchParams(location.search).get('seed'));
   const [next, setNext] = useState(String(seed + 1));
   if (!snap) return null;
   return (
@@ -329,7 +333,7 @@ function DevPanel() {
       </p>
       <p>
         <input value={next} size={5} aria-label="New seed" onChange={(e) => setNext(e.target.value)} />{' '}
-        <button onClick={() => { location.search = `?seed=${Number(next) || 1}`; }}>Reseed</button>{' '}
+        <button onClick={() => { location.search = `?seed=${parseSeed(next)}`; }}>Reseed</button>{' '}
         <label><input type="checkbox" checked={labels} onChange={(e) => useGame.setState({ debugLabels: e.target.checked })} /> Token labels</label>
       </p>
     </section>
@@ -390,7 +394,7 @@ function WindowLayer() {
 
 export function App() {
   useEffect(() => {
-    const seed = Number(new URLSearchParams(location.search).get('seed') ?? 1);
+    const seed = parseSeed(new URLSearchParams(location.search).get('seed'));
     // An explicit ?seed= is a fresh, repeatable game; otherwise pick up the saved one, if there is one.
     const params = new URLSearchParams(location.search);
     simClient.start(seed, !params.has('seed'));
@@ -439,6 +443,7 @@ export function App() {
         <Floor />
         <WindowLayer />
       </main>
+      <NamePrompt />
       <DayReport />
       <ErrorPanel />
     </div>

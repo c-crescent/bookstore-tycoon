@@ -1,5 +1,6 @@
 import type { Command } from '../sim/commands';
 import type { SaveGame } from '../sim';
+import { parseSave } from '../sim/sanitize';
 import type { FromWorker, ToWorker } from '../worker/protocol';
 import { closeWindow, resetForNewGame, useGame } from './store';
 
@@ -12,8 +13,7 @@ const SAVE_KEY = 'bookstore-tycoon.save';
 function readSave(): SaveGame | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    const save = raw ? (JSON.parse(raw) as SaveGame) : null;
-    return save && save.v === 1 && Array.isArray(save.log) ? save : null;
+    return raw ? parseSave(JSON.parse(raw)) : null;
   } catch { return null; }
 }
 
