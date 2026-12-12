@@ -27,11 +27,22 @@ export function foundChance(units: number, capacity: number, b: Pick<Balance, 'f
   return b.foundChance * Math.min(1, units / (0.3 * capacity));
 }
 
+/** The reputation score after a sale or a missed sale, held to 0–100. */
+export function moveReputation(score: number, delta: number): number {
+  return Math.min(100, Math.max(0, score + delta));
+}
+
+/** What a reputation score (0–100) multiplies foot traffic by. */
+export function reputationFootfall(score: number, b: Pick<Balance, 'reputation'>): number {
+  const { footfallAtZero, footfallAtFull } = b.reputation;
+  return footfallAtZero + (footfallAtFull - footfallAtZero) * (score / 100);
+}
+
 /** Expected customers in one game hour. hourIndex counts from opening time. */
-export function arrivalsPerHour(footfall: number, reputation: number, b: Pick<Balance, 'hourCurve' | 'weekdayFactor'>, hourIndex: number, day: number): number {
+export function arrivalsPerHour(footfall: number, reputationFactor: number, b: Pick<Balance, 'hourCurve' | 'weekdayFactor'>, hourIndex: number, day: number): number {
   const curve = b.hourCurve[hourIndex] ?? 0;
   const wd = b.weekdayFactor[(day - 1) % 7] ?? 1;
-  return footfall * reputation * curve * wd;
+  return footfall * reputationFactor * curve * wd;
 }
 
 /** Shelf price in cents from RRP and a genre markup. */

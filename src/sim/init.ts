@@ -12,7 +12,7 @@ export function newDayStats(day: number, c: Content): DayStats {
     day, visitors: 0, visitorsBySegment: {}, visitorsByHour: Array(c.balance.closeHour - c.balance.openHour).fill(0),
     departed: 0, visitTicks: 0, peakInStore: 0, served: 0, queueTicks: 0,
     unitsByGenre: Object.fromEntries(c.genres.map((x) => [x.id, 0])),
-    buyers: 0, unitsSold: 0, impulseUnits: 0, revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, lost,
+    buyers: 0, unitsSold: 0, impulseUnits: 0, revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, purchases: 0, furniture: 0, licenses: 0, expansions: 0, lost,
   };
 }
 

@@ -101,6 +101,7 @@ export function placeFurniture(s: SimState, c: Content, a: PlaceArgs): string | 
   if ('kind' in piece) s.store.fixtures.push(piece); else s.store.decor.push(piece);
   s.cash -= def.price;
   s.ledger.furniture += def.price;
+  s.dayStats.furniture += def.price;
   return null;
 }
 
@@ -157,6 +158,7 @@ export function sellFurniture(s: SimState, c: Content, id: number): string | nul
   const refund = Math.round(def.price * c.furniture.sellBackShare);
   s.cash += refund;
   s.ledger.furniture -= refund;
+  s.dayStats.furniture -= refund;
   return null;
 }
 

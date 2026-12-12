@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
 import { TICKS_PER_MINUTE } from '../sim/time';
 import { money, money0 } from './money';
+import { dayProfit, daySpent } from '../sim/goals';
 import { BuildPanel } from './BuildPanel';
 import { rotateTool } from './build';
 import { Floor } from './Floor';
@@ -48,7 +49,7 @@ function TopBar() {
           Level {snap.shop.level}{' '}
           <progress className="xpbar" aria-label="XP to the next level" max={snap.shop.xpNext === null ? 1 : snap.shop.xpNext - snap.shop.xpFrom} value={snap.shop.xpNext === null ? 1 : snap.shop.xp - snap.shop.xpFrom} />
         </span>
-        <span title="Reputation"><span className="wide">Reputation </span>★ {snap.reputation.toFixed(2)}</span>
+        <span title={`Reputation ${snap.reputation.toFixed(1)} of 100. Sales raise it and missed sales lower it. Foot traffic: ${snap.reputationTraffic < 0 ? '−' : '+'}${Math.abs(Math.round(snap.reputationTraffic * 100))}% compared with a new shop.`}><span className="wide">Reputation </span>★ {Math.round(snap.reputation)}</span>
       </div>
       <span className="speeds">
         {SPEEDS.map((sp) => sp === 0 ? (
@@ -266,7 +267,7 @@ function LostTable({ lost, genres }: { lost: DayStats['lost']; genres: { id: str
 const STAR_FULL = '★', STAR_EMPTY = '☆';
 export const starsText = (n: number) => STAR_FULL.repeat(n) + STAR_EMPTY.repeat(3 - n);
 
-/** The scenario's goal: how much profit so far against the three star targets, and how long is left. */
+/** The scenario's goal: how much has sold so far against the three star targets, and how long is left. */
 function GoalSection() {
   const snap = useGame((s) => s.snap);
   if (!snap?.goal) return null;
@@ -278,13 +279,13 @@ function GoalSection() {
     <div className="goal">
       <p>
         <strong>{snap.scenario.name}</strong> · {result ? <>Judged: <strong>{starsText(result.stars)}</strong></> : <>Week {week} of {goal.weeks}</>}
-        {' '}· Profit so far <strong>{money0(goal.profit)}</strong>
+        {' '}· Sales so far <strong>{money0(goal.sales)}</strong>
       </p>
-      <div className="goalbar" role="img" aria-label={`Profit ${money0(goal.profit)} of ${money0(top)} for three stars`}>
-        <i style={{ width: pctOf(goal.profit) }} />
+      <div className="goalbar" role="img" aria-label={`Sales ${money0(goal.sales)} of ${money0(top)} for three stars`}>
+        <i style={{ width: pctOf(goal.sales) }} />
         {goal.targetsCents.map((c, i) => <b key={c} style={{ left: pctOf(c) }} title={`${i + 1}★: ${money0(c)}`}>{i + 1}★</b>)}
       </div>
-      <p className="muted">{snap.scenario.stars.map((t, i) => `${i + 1}★ ${t}`).join(' · ')}. Setup spending is not counted, only trading profit.</p>
+      <p className="muted">{snap.scenario.stars.map((t, i) => `${i + 1}★ ${t}`).join(' · ')}. Sales are all the money taken at the till.</p>
     </div>
   );
 }
@@ -298,7 +299,7 @@ function TodayPanel() {
       <GoalSection />
       <p>
         Visitors {t.visitors} · Buyers {t.buyers} ({t.visitors ? Math.round((t.buyers / t.visitors) * 100) : 0}%) · Books {t.unitsSold} (impulse {t.impulseUnits}) ·
-        Revenue {money0(t.revenue)} · Gross profit {money0(t.revenue - t.cogs)}
+        Revenue {money0(t.revenue)} · Spent {money0(daySpent(t))} · Profit {money0(dayProfit(t))}
       </p>
       <p className="muted">
         In the shop {snap.inStore} (peak {t.peakInStore}) · In the queue {snap.queueLength} ·
@@ -323,10 +324,10 @@ function ResultModal() {
       <div className="card resultcard">
         <h2>{result.stars > 0 ? `${scenario.name}: cleared` : `${scenario.name}: not quite`}</h2>
         <p className="bigstars" aria-label={`${result.stars} of 3 stars`}>{starsText(result.stars)}</p>
-        <p>Your profit over {goal.weeks} weeks: <strong>{money0(result.profit)}</strong></p>
+        <p>Your sales over {goal.weeks} weeks: <strong>{money0(result.sales)}</strong></p>
         <ul className="targets">
           {goal.targetsCents.map((c, i) => (
-            <li key={c} className={result.profit >= c ? 'met' : ''}>{result.profit >= c ? '✓' : '✗'} {i + 1}★ · {money0(c)}</li>
+            <li key={c} className={result.sales >= c ? 'met' : ''}>{result.sales >= c ? '✓' : '✗'} {i + 1}★ · {money0(c)}</li>
           ))}
         </ul>
         {result.stars === 0 && <p className="muted">One star needs {money0(goal.targetsCents[0])}. Try a different mix of stock, prices and staff.</p>}
@@ -382,7 +383,6 @@ function DayReport() {
   const reportOpen = useGame((s) => s.reportOpen);
   if (!snap?.awaitingContinue || !snap.yesterday || !reportOpen) return null;
   const y = snap.yesterday;
-  const profit = y.revenue - y.cogs - y.wages - y.rent - y.utilities;
   return (
     <div className="modal" role="dialog" aria-label="Day report">
       <div className="card">
@@ -395,9 +395,10 @@ function DayReport() {
         )}
         <p>Visitors {y.visitors} · Buyers {y.buyers} · Books {y.unitsSold} (impulse {y.impulseUnits})</p>
         {snap.hits.some((h) => h.active) && <p className="muted">Hits: {snap.hits.filter((h) => h.active).map((h) => `${h.title} ${h.sold} sold, hype ${h.hype.toFixed(2)}`).join(' · ')}</p>}
-        <p>Revenue {money0(y.revenue)} · Cost of books {money0(y.cogs)}</p>
+        <p>Revenue {money0(y.revenue)}</p>
+        <p>Books bought {money0(y.purchases)} · Furniture {money0(y.furniture)} · Licenses {money0(y.licenses)} · Bays {money0(y.expansions)}</p>
         <p>Wages {money0(y.wages)} · Rent {money0(y.rent)} · Utilities {money0(y.utilities)}</p>
-        <p><strong>Profit {money0(profit)}</strong></p>
+        <p><strong>Profit {money0(dayProfit(y))}</strong></p>
         <LostTable lost={y.lost} genres={snap.genres} />
         <p>
           <OpenButton label={`Open day ${snap.day}`} />{' '}

@@ -49,11 +49,13 @@
   "wagePerHourCents": 1400,
   "rentPerWeekCents": 60000,
   "utilitiesPerDayCents": 1000,
-  "startingCashCents": 1151500,
+  "startingCashCents": 500000,
   "reputation": {
-    "start": 0.8,
-    "gainPerDay": 0.015,
-    "cap": 1.2
+    "start": 50,
+    "gainPerSale": 0.2,
+    "lossPerMissed": 0.15,
+    "footfallAtZero": 0.4,
+    "footfallAtFull": 1.2
   },
   "till": {
     "baseSec": 20,
@@ -73,5 +75,5 @@
     "min": 6,
     "max": 18
   },
-  "$startingCash": "Set when the shop had four categories: 8,000 (old start) + 1,315 furniture + 2,200 licenses. Not yet retuned for genre licenses."
+  "$startingCash": "Enough to open a small shop and grow it by shelving each genre as it opens."
 }

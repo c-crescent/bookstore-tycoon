@@ -1,6 +1,6 @@
-import type { Content, SegmentId } from '../../content/schemas';
+import type { Balance, Content, SegmentId } from '../../content/schemas';
 import type { SimContext } from '../context';
-import { foundChance, hypeOn, priceFactor, shelfPrice } from '../formulas';
+import { foundChance, hypeOn, moveReputation, priceFactor, shelfPrice } from '../formulas';
 import { shopLevel } from '../level';
 import { hasTier, lineCost, lineId, lineLicensed, lineRrp } from '../lines';
 import { distance, pathTiles } from '../nav';
@@ -74,10 +74,12 @@ function wantGenre(s: SimState, want: Want): GenreId | null {
   return null;
 }
 
-export function recordLost(s: SimState, cu: Customer, reason: LostReason, genre: GenreId | null): void {
+/** Counts a missed sale in the day report; each one costs the shop some reputation. */
+export function recordLost(s: SimState, b: Balance, cu: Customer, reason: LostReason, genre: GenreId | null): void {
   if (genre === null) return;
   const row = s.dayStats.lost[reason];
   row[genre] = (row[genre] ?? 0) + 1;
+  s.reputation = moveReputation(s.reputation, -b.reputation.lossPerMissed);
   cu.marker = 'unmet';
 }
 
@@ -105,7 +107,7 @@ export function startSeeking(s: SimState, ctx: SimContext, cu: Customer): void {
     }
   }
   if (list.length === 0) {
-    recordLost(s, cu, 'not_stocked', wantGenre(s, cu.want));
+    recordLost(s, ctx.content.balance, cu, 'not_stocked', wantGenre(s, cu.want));
     leave(cu);
     return;
   }
@@ -179,7 +181,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
     const onTable = f.kind === 'feature' && f.hitId === hitId && f.units > 0;
     if (!onTable) {
       const everStocked = hit.sold > 0 || hit.storage > 0 || s.store.fixtures.some((x) => x.kind === 'feature' && x.hitId === hitId);
-      recordLost(s, cu, everStocked ? 'out_of_stock' : 'not_stocked', genre);
+      recordLost(s, b, cu, everStocked ? 'out_of_stock' : 'not_stocked', genre);
       return;
     }
     found = b.hitFoundChance;
@@ -187,7 +189,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   }
 
   if (!chance(s.rng, found)) {
-    recordLost(s, cu, wellFilled ? 'not_found' : 'out_of_stock', genre);
+    recordLost(s, b, cu, wellFilled ? 'not_found' : 'out_of_stock', genre);
     return;
   }
   const pf = priceFactor(markup, seg.tolerance, b);
@@ -195,7 +197,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   const fair = b.baseBuyChance * b.moodFactor * solo;
   const u = random(s.rng);
   if (u < Math.min(1, fair * pf)) take(s, ctx, cu, f);
-  else if (pf < 1 && u < fair) recordLost(s, cu, 'too_pricey', genre);
+  else if (pf < 1 && u < fair) recordLost(s, b, cu, 'too_pricey', genre);
 }
 
 /** Takes one copy off a fixture into the basket, at today's price and the current average cost. */

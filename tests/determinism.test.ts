@@ -5,13 +5,14 @@ import { ticksPerDay } from '../src/sim/time';
 
 const content = loadContent();
 
-function run(seed: number, days: number, extra: Command[] = []): Sim {
+function run(seed: number, days: number, extra: Command[] = [], eachDay?: (sim: Sim, day: number) => void): Sim {
   const sim = createStarterSim(content, seed);
   // A small scripted command log, so commands are part of what is checked.
   enqueue(sim, { t: 'setMarkup', genre: 'crime', markup: 0.1 });
   enqueue(sim, { t: 'placeOrder', genre: 'childrens', units: 50, distributorId: 'harbour-books' });
   for (const cmd of extra) enqueue(sim, cmd);
   for (let d = 0; d < days; d++) {
+    eachDay?.(sim, d);
     step(sim, ticksPerDay(content.balance));
     enqueue(sim, { t: 'continueDay' });
   }
@@ -33,7 +34,11 @@ describe('determinism (M0 spec §10)', () => {
 
   it('lands near the balance model\'s visitor count over 28 days', () => {
     // Model (balance/scenario1-balance.xlsx, Summary): ~2,627 visitors in 28 days at footfall 9/h.
-    const sims = [1, 2].map((s) => run(s, 28));
+    // The model has reputation multiplying footfall by 0.80, +0.015 a day, up to 1.2. In the game it follows
+    // sales, so hold it on the model's ramp here: this checks arrivals, not how well the shop is run.
+    const { footfallAtZero: lo, footfallAtFull: hi } = content.balance.reputation;
+    const onRamp = (sim: Sim, d: number) => { sim.state.reputation = ((Math.min(1.2, 0.8 + 0.015 * d) - lo) / (hi - lo)) * 100; };
+    const sims = [1, 2].map((s) => run(s, 28, [], onRamp));
     const mean = sims.reduce((a, s) => a + s.state.history.reduce((x, d) => x + d.visitors, 0), 0) / sims.length;
     expect(mean).toBeGreaterThan(2627 * 0.9);
     expect(mean).toBeLessThan(2627 * 1.1);

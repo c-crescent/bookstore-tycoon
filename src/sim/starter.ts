@@ -4,6 +4,9 @@ import type { Command } from './commands';
 /** Books of each genre in the opening order. */
 const STOCK_PER_GENRE = 120;
 
+/** What the ready-made shop has to spend. It is a fixture for tests and the bot, so it does not follow the player's starting cash. */
+export const STARTER_CASH_CENTS = 1_151_500;
+
 const PLACEMENTS: { type: string; x: number; y: number; genre?: string }[] = [
   { type: 'shelf-2', x: 12, y: 6, genre: 'crime' },
   { type: 'shelf-2', x: 15, y: 6, genre: 'romance' },

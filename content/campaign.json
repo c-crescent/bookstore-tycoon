@@ -3,10 +3,10 @@
     {
       "id": "london", "name": "Grand Opening", "city": "London", "country": "United Kingdom", "lat": 51.51, "lon": -0.13, "pin": { "dx": -34, "dy": -14 }, "labelSide": "w",
       "teaches": "Ordering, pricing, tills, hiring",
-      "blurb": "A corner shop on a busy high street, and an empty shelf to fill. Learn the basics, hire your first helper, and turn a profit in four weeks.",
-      "stars": ["Profit $3,000 in 4 weeks", "Profit $4,500 in 4 weeks", "Profit $6,500 in 4 weeks"],
+      "blurb": "A corner shop on a busy high street, and an empty shelf to fill. Learn the basics, hire your first helper, and grow your sales over four weeks.",
+      "stars": ["Sales of $15,000 in 4 weeks", "Sales of $18,000 in 4 weeks", "Sales of $21,000 in 4 weeks"],
       "unlocks": [],
-      "goal": { "kind": "profit", "weeks": 4, "targetsCents": [300000, 450000, 650000] },
+      "goal": { "kind": "sales", "weeks": 4, "targetsCents": [1500000, 1800000, 2100000] },
       "store": "m0-shop", "release": "launch", "freeWeb": true
     },
     {

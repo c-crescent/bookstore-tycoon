@@ -1,6 +1,6 @@
 import { SegmentId } from '../../content/schemas';
 import type { SimContext } from '../context';
-import { arrivalsPerHour } from '../formulas';
+import { arrivalsPerHour, reputationFootfall } from '../formulas';
 import { expansionTotals } from '../store';
 import { chance, pickWeighted, randInt } from '../rng';
 import type { SimState } from '../state';
@@ -16,7 +16,7 @@ const SEGMENT_ORDER = SegmentId.options;
 export function arrivals(s: SimState, ctx: SimContext): void {
   const c = ctx.content;
   const hourIndex = Math.floor(s.tickOfDay / TICKS_PER_HOUR);
-  const rate = arrivalsPerHour(c.store.footfallPerHour * (1 + expansionTotals(s, c).footfallBonus), s.reputation, c.balance, hourIndex, s.day);
+  const rate = arrivalsPerHour(c.store.footfallPerHour * (1 + expansionTotals(s, c).footfallBonus), reputationFootfall(s.reputation, c.balance), c.balance, hourIndex, s.day);
   if (!chance(s.rng, rate / TICKS_PER_HOUR)) return;
 
   const segment = pickWeighted(s.rng, SEGMENT_ORDER, c.store.segmentMix);

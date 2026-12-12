@@ -30,7 +30,7 @@ export function dayEnd(s: SimState, c: Content): void {
   // out, and anyone still searching leaves empty-handed. Runs before costs so the
   // day report includes these sales.
   for (const cu of s.customers) {
-    if (cu.basket.length > 0 && s.staff.some((x) => x.duty)) pay(s, cu);
+    if (cu.basket.length > 0 && s.staff.some((x) => x.duty)) pay(s, b, cu);
     returnBasket(s, cu);
     st.departed++;
     st.visitTicks += s.tick - cu.enteredTick;
@@ -40,7 +40,6 @@ export function dayEnd(s: SimState, c: Content): void {
   for (const o of s.orders) o.arrivesTick = Math.min(o.arrivesTick, s.tick);
   s.customers = [];
   s.store.tillQueue = [];
-  s.reputation = Math.min(b.reputation.cap, s.reputation + b.reputation.gainPerDay);
   s.day += 1;
   s.tickOfDay = 0;
   s.dayStats = newDayStats(s.day, c);

@@ -192,6 +192,7 @@ Most customers are anonymous tokens. Each store also has **5–10 named regulars
 ### 5.4 Reputation
 
 - A per-store score from 0 to 100, moved by a rolling average of satisfaction.
+- *As built so far:* there is no satisfaction score yet, so each book sold raises reputation and each missed sale lowers it.
 - Reputation affects traffic and unlocks things: some publisher deals and location permits require a minimum reputation.
 - A chain-wide **brand** score is the weighted average across stores and affects how fast new stores ramp up.
 
@@ -433,7 +434,7 @@ Events are data-driven (JSON) and weighted by season, district and scenario.
 
 ### 13.2 Starting values (scenario 1, to be tuned)
 
-- Starting cash $8,000. Starting store: corner shop, 12×8, High Street, rent $600/week.
+- Starting cash $5,000. Starting store: an empty shop on the High Street, rent $600/week.
 - Average genre book: wholesale $7, RRP $13. Hit titles: wholesale $9–14, RRP $18–28.
 - Cashier wage: $90–140/day depending on stats.
 
@@ -472,7 +473,7 @@ All numbers below are starting values: each scenario gets a balance model and bo
 
 | # | City | Scenario | Teaches | 1★ | 2★ | 3★ | Unlocks | Release |
 |---|---|---|---|---|---|---|---|---|
-| 1 | London | **Grand Opening** (tutorial) | Ordering, pricing, tills, hiring | Profit $3,000 in 4 weeks | $4,500 | $6,500 | — | Launch (free web) |
+| 1 | London | **Grand Opening** (tutorial) | Ordering, pricing, tills, hiring | Sales $15,000 in 4 weeks | $18,000 | $21,000 | — | Launch (free web) |
 | 2 | Paris | **The Team** | More than one assistant, traits, morale, shifts | Reputation 60 with 3+ staff by week 6 | Wages under 35% of revenue in the last week | Done by week 5 | Recruitment agency | Launch (free web) |
 | 3 | New York | **Release Day** | Hit titles, preorders, feature tables | Sell 500 copies of the launch title within 2 weeks of release | Never out of stock on release day | 700 copies | Publisher deals | Launch (free web) |
 | 4 | Berlin | **Back to School** | Genre licenses, seasonality | Net worth $40k by week 8 | Textbooks at least 25% of sales | By week 7 | Textbooks license, Campus store | Launch |
@@ -812,6 +813,10 @@ There is **no telemetry** in any build. Balancing relies on playtests, the headl
 | 54 | Names | **Player name once, shop name per scenario** (§14.5) | Ask both every time |
 | 55 | Unbuilt scenarios | **Shown as "Coming soon" and not playable**, even once the city before is cleared (§14.5) | Playable placeholder scenarios; hide them until built |
 | 56 | Saves and the map | **One save slot per scenario; leaving for the map saves a started game; "Restart scenario" deletes that slot** (§14.5) | One save for the whole campaign; timed autosave |
+| 57 | Scenario 1 stars, retuned | **$2,000, $4,000, $6,000**: set from simulated games that start with an empty shop (§14.1). Replaces 52 | Keep $3,000 for 1★ |
+| 58 | Starting cash, scenario 1 | **$4,000**, so a big shop cannot be stocked on day 1 and has to be earned (§13.2) | $11,515; cap shelves by shop level |
+| 59 | Profit | **Money taken less money spent that day**, books counted when ordered (§14.1). Stars moved to sales (60) | Trading profit: revenue less cost of books sold and running costs |
+| 60 | Scenario 1 goal and starting cash | **Stars for 4-week sales: $15,000, $18,000, $21,000; start with $5,000.** The tutorial should give a competent player 3★ easily. Replaces 57 and 58 | Stars for profit; $20,000 to start |
 
 ### Scenario 1 balance model (after round 12)
 

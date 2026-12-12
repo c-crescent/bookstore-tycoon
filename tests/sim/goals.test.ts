@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { createStarterSim, enqueue, flushCommands, step } from '../../src/sim';
-import { dayProfit, evaluateGoal, starsFor, totalProfit } from '../../src/sim/goals';
+import { dayProfit, evaluateGoal, starsFor, totalSales } from '../../src/sim/goals';
 import { canEnter, cityState, emptyProgress, isUnlocked, nextScenario, parseProgress, recordResult, skipScenario } from '../../src/sim/progress';
 import { ticksPerDay } from '../../src/sim/time';
 import { uiSnapshot } from '../../src/sim/snapshot';
@@ -11,13 +11,25 @@ const content = loadContent();
 const goal = content.scenario.goal!;
 
 const blankDay = createStarterSim(content, 1).state.dayStats;
-const fakeDay = (profit: number): DayStats => ({ ...blankDay, revenue: profit, cogs: 0, wages: 0, rent: 0, utilities: 0 });
+const fakeDay = (revenue: number): DayStats => ({ ...blankDay, revenue, wages: 0, rent: 0, utilities: 0, purchases: 0, furniture: 0, licenses: 0, expansions: 0 });
 
-describe('London goal: profit in four weeks', () => {
+describe('London goal: sales in four weeks', () => {
+  it('is money taken less money spent that day', () => {
+    const d: DayStats = { ...fakeDay(100_000), cogs: 7_000, purchases: 30_000, furniture: 15_000, licenses: 20_000, expansions: 5_000, wages: 1_000, rent: 2_000, utilities: 3_000 };
+    expect(dayProfit(d)).toBe(24_000);
+  });
+
+  it('records what the player spends on the day they spend it', () => {
+    const sim = createStarterSim(content, 1);
+    const { dayStats: d, ledger: L } = sim.state;
+    expect(d.purchases).toBeGreaterThan(0);
+    expect([d.purchases, d.furniture, d.licenses]).toEqual([L.purchases, L.furniture, L.licenses]);
+  });
+
   it('counts stars by targets reached, including exactly on a target', () => {
     const t = goal.targetsCents;
-    expect([-5, 0, 299999].map((p) => starsFor(p, t))).toEqual([0, 0, 0]);
-    expect([300000, 449999, 450000, 649999, 650000, 9e9].map((p) => starsFor(p, t))).toEqual([1, 1, 2, 2, 3, 3]);
+    expect([0, 1, 1499999].map((p) => starsFor(p, t))).toEqual([0, 0, 0]);
+    expect([1500000, 1799999, 1800000, 2099999, 2100000, 9e9].map((p) => starsFor(p, t))).toEqual([1, 1, 2, 2, 3, 3]);
   });
 
   it('is judged once the 28th day closes, not before, and never again', () => {
@@ -32,8 +44,8 @@ describe('London goal: profit in four weeks', () => {
     expect(sim.state.history).toHaveLength(28);
     const r = sim.state.result!;
     expect(r).not.toBeNull();
-    expect(r.profit).toBe(totalProfit(sim.state));
-    expect(r.stars).toBe(starsFor(r.profit, goal.targetsCents));
+    expect(r.sales).toBe(totalSales(sim.state));
+    expect(r.stars).toBe(starsFor(r.sales, goal.targetsCents));
     expect(r.day).toBe(28);
     // Playing on does not change the verdict.
     enqueue(sim, { t: 'continueDay' }); flushCommands(sim);
@@ -47,9 +59,8 @@ describe('London goal: profit in four weeks', () => {
 
   it('judges from the history, so a rich shop gets 3 stars and a broke one none', () => {
     const rich = createStarterSim(content, 6);
-    rich.state.history = Array.from({ length: 28 }, () => fakeDay(25000));
-    expect(dayProfit(rich.state.history[0]!)).toBe(25000);
-    expect(evaluateGoal(rich.state, content)).toMatchObject({ stars: 3, profit: 700000 });
+    rich.state.history = Array.from({ length: 28 }, () => fakeDay(80_000));
+        expect(evaluateGoal(rich.state, content)).toMatchObject({ stars: 3, sales: 2_240_000 });
     const poor = createStarterSim(content, 6);
     poor.state.history = Array.from({ length: 28 }, () => fakeDay(1000));
     expect(evaluateGoal(poor.state, content)).toMatchObject({ stars: 0 });

@@ -203,7 +203,8 @@ All numbers live in `content/*.json`, not in code. The values here come from the
 ```
 customersPerHour = footfall × reputation × hourCurve[h]
 footfall (m0-shop)       = 9/h  (≈ 92 visitors on an average day; ~150 on a busy Saturday)
-reputation               = 0.80 on day 1, +0.015/day, capped at 1.2 (a stand-in until satisfaction drives it)
+reputation               = 0.4 + 0.8 × score / 100; the score starts at 50 (×0.80), +0.2 per book sold,
+                           −0.15 per missed sale, held to 0–100 (the workbook still has +0.015/day up to 1.2)
 weekday factor           = Mon 0.8, Tue 0.8, Wed 0.9, Thu 0.95, Fri 1.1, Sat 1.4, Sun 1.15
 hourCurve                = 0.5 at 09–10, rising to 1.3 at 12–14 and 17–19, 0.6 at 20–21 (mean ≈ 0.85)
 segment on arrival       = weighted pick from the district mix (Students 0.25, Families 0.2, Commuters 0.25, Bookworms 0.25, Collectors 0.05)

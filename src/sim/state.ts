@@ -160,13 +160,18 @@ export interface DayStats {
   wages: Cents;
   rent: Cents;
   utilities: Cents;
+  /** Money spent that day on stock, furniture (less anything sold back), licenses and bays. */
+  purchases: Cents;
+  furniture: Cents;
+  licenses: Cents;
+  expansions: Cents;
   lost: Record<LostReason, Record<GenreId, number>>;
 }
 
 export interface Ledger { revenue: Cents; cogs: Cents; wages: Cents; rent: Cents; utilities: Cents; purchases: Cents; expansions: Cents; furniture: Cents; licenses: Cents }
 
 /** How a scenario ended up: judged once, when its goal's time is up. 0 stars means the goal was missed. */
-export interface ScenarioResult { stars: 0 | 1 | 2 | 3; profit: Cents; day: number }
+export interface ScenarioResult { stars: 0 | 1 | 2 | 3; sales: Cents; day: number }
 
 export interface SimState {
   version: 1;

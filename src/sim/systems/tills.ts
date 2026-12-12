@@ -1,4 +1,6 @@
+import type { Balance } from '../../content/schemas';
 import type { SimContext } from '../context';
+import { moveReputation } from '../formulas';
 import type { Customer, SimState } from '../state';
 import { TICKS_PER_MINUTE } from '../time';
 import { leave, recordLost, returnBasket } from './customerAI';
@@ -27,7 +29,7 @@ export function tills(s: SimState, ctx: SimContext): void {
     if (cu.phase !== 'queue') continue;
     cu.patience--;
     if (cu.patience <= 0) {
-      for (const line of cu.basket) recordLost(s, cu, 'queue', line.genre);
+      for (const line of cu.basket) recordLost(s, b, cu, 'queue', line.genre);
       returnBasket(s, cu);
       q.splice(q.indexOf(id), 1);
       leave(cu);
@@ -54,7 +56,7 @@ export function tills(s: SimState, ctx: SimContext): void {
     // The fastest person on duty serves; a second person on the other spot adds nothing.
     head.serveLeft -= SECONDS_PER_TICK * Math.max(...s.staff.filter((x) => x.duty).map((x) => x.checkout));
     if (head.serveLeft > 0) return;
-    pay(s, head);
+    pay(s, b, head);
     q.shift();
     head.marker = 'happy';
     leave(head);
@@ -74,8 +76,8 @@ function stepTowards(cu: Customer, tile: number, w: number, speed: number): void
   }
 }
 
-/** Ring up a customer's basket: revenue, cost of books and units go to the day stats and the ledger. */
-export function pay(s: SimState, cu: Customer): void {
+/** Ring up a customer's basket: revenue, cost of books and units go to the day stats and the ledger, and each book sold adds reputation. */
+export function pay(s: SimState, b: Balance, cu: Customer): void {
   const st = s.dayStats;
   let revenue = 0, cogs = 0;
   for (const line of cu.basket) {
@@ -90,6 +92,7 @@ export function pay(s: SimState, cu: Customer): void {
   st.revenue += revenue;
   st.cogs += cogs;
   st.unitsSold += cu.basket.length;
+  s.reputation = moveReputation(s.reputation, b.reputation.gainPerSale * cu.basket.length);
   st.buyers++;
   st.served++;
   s.cash += revenue;

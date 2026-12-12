@@ -5,7 +5,7 @@ import { applyCommand, type Command } from './commands';
 import type { SimContext } from './context';
 import { createState } from './init';
 import { buildNav, type Nav } from './nav';
-import { starterCommands } from './starter';
+import { STARTER_CASH_CENTS, starterCommands } from './starter';
 import type { SimState } from './state';
 import { arrivals } from './systems/arrivals';
 import { customerAI } from './systems/customerAI';
@@ -42,6 +42,7 @@ export function createSim(content: Content, seed: number): Sim {
 /** A sim that starts with a furnished, stocked shop, with the shop open at the start of day 1 (tests, bot, headless runs). */
 export function createStarterSim(content: Content, seed: number): Sim {
   const sim = createSim(content, seed);
+  sim.state.cash = STARTER_CASH_CENTS;
   for (const cmd of starterCommands(content)) enqueue(sim, cmd);
   enqueue(sim, { t: 'continueDay' });
   const errors = flushCommands(sim);

@@ -1,13 +1,13 @@
 import { occupied } from './build';
 import { dailyWage } from './hiring';
 import type { Content, TierId } from '../content/schemas';
-import { hypeOn, shelfPrice } from './formulas';
+import { hypeOn, reputationFootfall, shelfPrice } from './formulas';
 import { openBlockers } from './build';
 import { GRADES, hasTier, lineCost, lineId, lineLicensed, lineRrp } from './lines';
 import { expansionBlock, expansionTotals } from './store';
 import { levelFor, shopLevel, xpFor } from './level';
 import type { Customer, DayStats, Grade, ScenarioResult, SimState, Speed } from './state';
-import { goalDays, totalProfit } from './goals';
+import { goalDays, totalSales } from './goals';
 import { clock, ticksPerDay, weekday } from './time';
 
 /** Panel data, sent to the UI at about 4 Hz (M0 spec §6.2). */
@@ -19,6 +19,8 @@ export interface UiSnapshot {
   awaitingContinue: boolean;
   cash: number;
   reputation: number;
+  /** Foot traffic from reputation compared with a new shop's, as a fraction (0.1 = +10%). */
+  reputationTraffic: number;
   genres: { id: string; name: string; color: string; level: number }[];
   /** The shop's level and XP (sales in dollars). `xpFrom` and `xpNext` bound the current level; `xpNext` is null at the top. */
   shop: { level: number; xp: number; xpFrom: number; xpNext: number | null; levelledUpYesterday: boolean; unlocks: string[] };
@@ -56,7 +58,7 @@ export interface UiSnapshot {
   yesterday: DayStats | null;
   /** The scenario being played, and how far along its goal is (null if it has none). */
   scenario: { id: string; name: string; city: string; stars: [string, string, string] };
-  goal: { weeks: number; targetsCents: [number, number, number]; profit: number; daysDone: number; daysTotal: number } | null;
+  goal: { weeks: number; targetsCents: [number, number, number]; sales: number; daysDone: number; daysTotal: number } | null;
   /** Set once the goal has been judged. */
   result: ScenarioResult | null;
 }
@@ -91,6 +93,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     awaitingContinue: s.awaitingContinue,
     cash: s.cash,
     reputation: s.reputation,
+    reputationTraffic: reputationFootfall(s.reputation, c.balance) / reputationFootfall(c.balance.reputation.start, c.balance) - 1,
     genres: c.genres.map((cat) => ({ id: cat.id, name: cat.name, color: cat.color, level: cat.level })),
     shop: shopProgress(s, c),
     orderedToday: s.orderedToday,
@@ -170,7 +173,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     today: s.dayStats,
     yesterday: s.history[s.history.length - 1] ?? null,
     scenario: { id: c.scenario.id, name: c.scenario.name, city: c.scenario.city, stars: c.scenario.stars },
-    goal: c.scenario.goal ? { weeks: c.scenario.goal.weeks, targetsCents: c.scenario.goal.targetsCents, profit: totalProfit(s), daysDone: s.history.length, daysTotal: goalDays(c) } : null,
+    goal: c.scenario.goal ? { weeks: c.scenario.goal.weeks, targetsCents: c.scenario.goal.targetsCents, sales: totalSales(s), daysDone: s.history.length, daysTotal: goalDays(c) } : null,
     result: s.result,
   };
 }

@@ -59,7 +59,14 @@ export const Balance = z.object({
   rentPerWeekCents: cents,
   utilitiesPerDayCents: cents,
   startingCashCents: cents,
-  reputation: z.object({ start: z.number().positive(), gainPerDay: z.number(), cap: z.number().positive() }),
+  /** A 0–100 score moved by sales and missed sales; arrivals scale linearly between the two footfall factors. */
+  reputation: z.object({
+    start: z.number().min(0).max(100),
+    gainPerSale: z.number().nonnegative(),
+    lossPerMissed: z.number().nonnegative(),
+    footfallAtZero: z.number().positive(),
+    footfallAtFull: z.number().positive(),
+  }),
   till: z.object({ baseSec: z.number().nonnegative(), perItemSec: z.number().nonnegative() }),
   /** Walking speed in tiles per game minute. 0.4 ≈ 1.2 tiles per real second at 1×, readable on screen. */
   walkTilesPerMinute: z.number().positive(),
@@ -196,12 +203,12 @@ export const Scenario = z.object({
   /** What earns 1, 2 and 3 stars, as shown on the briefing card. */
   stars: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
   unlocks: z.array(z.string().min(1)),
-  /** How the stars are earned, for the sim to check; null while the scenario is not built. Only profit goals exist so far. */
+  /** How the stars are earned, for the sim to check; null while the scenario is not built. Only sales goals exist so far. */
   goal: z.object({
-    kind: z.literal('profit'),
+    kind: z.literal('sales'),
     /** Judged when this many weeks of trading have closed. */
     weeks: z.number().int().positive(),
-    /** Total profit (revenue less cost of books, wages, rent and utilities) for 1, 2 and 3 stars. */
+    /** Total sales (money taken at the till) for 1, 2 and 3 stars. */
     targetsCents: z.tuple([z.number().int().positive(), z.number().int().positive(), z.number().int().positive()]),
   }).nullable().default(null),
   /** The store layout file it is played in (see load.ts), or null while the scenario is not built yet ("Coming soon"). */

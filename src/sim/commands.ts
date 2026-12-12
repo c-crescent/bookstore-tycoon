@@ -78,6 +78,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (total > s.cash) return 'Not enough cash';
       s.cash -= total;
       s.ledger.purchases += total;
+      s.dayStats.purchases += total;
       s.orderedToday += cmd.units;
       s.orders.push({ id: s.nextId++, kind: 'genre', target: lineId(cat.id, grade), units: cmd.units, unitCost, arrivesTick: arrivalTick(s, c) });
       return null;
@@ -92,6 +93,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (total > s.cash) return 'Not enough cash';
       s.cash -= total;
       s.ledger.purchases += total;
+      s.dayStats.purchases += total;
       s.orders.push({ id: s.nextId++, kind: 'hit', target: hit.id, units: cmd.units, unitCost: hit.cost, arrivesTick: arrivalTick(s, c) });
       return null;
     }
@@ -132,6 +134,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (block) return block;
       s.cash -= exp.cost;
       s.ledger.expansions += exp.cost;
+      s.dayStats.expansions += exp.cost;
       applyExpansion(s.store, c, exp);
       return null;
     }
@@ -150,6 +153,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (cost > s.cash) return 'Not enough cash';
       s.cash -= cost;
       s.ledger.licenses += cost;
+      s.dayStats.licenses += cost;
       s.licenses[cat.id] = want;
       return null;
     }

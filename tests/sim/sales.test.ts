@@ -1,3 +1,4 @@
+import { STARTER_CASH_CENTS } from '../../src/sim/starter';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { createSim, createStarterSim, enqueue, step, type Sim } from '../../src/sim';
@@ -31,12 +32,11 @@ function runDays(sim: Sim, days: number): void {
 describe('buying and the till (M0 week 3)', () => {
   it('cash always equals the ledger', () => {
     const sim = createStarterSim(content, 3);
-    const b = content.balance;
     for (let d = 0; d < 3; d++) {
       for (let i = 0; i < perDay; i += TICKS_PER_HOUR) {
         step(sim, TICKS_PER_HOUR);
         const L = sim.state.ledger;
-        expect(sim.state.cash).toBe(b.startingCashCents + L.revenue - L.purchases - L.wages - L.rent - L.utilities - L.expansions - L.furniture - L.licenses);
+        expect(sim.state.cash).toBe(STARTER_CASH_CENTS + L.revenue - L.purchases - L.wages - L.rent - L.utilities - L.expansions - L.furniture - L.licenses);
       }
       enqueue(sim, { t: 'placeOrder', genre: 'crime', units: 20, distributorId: content.distributors[0]!.id });
       if (d === 0) {

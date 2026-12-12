@@ -4,12 +4,20 @@ All notable changes to Corners, Margins & Pages. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.4.0-alpha] - 2026-12-12
+
+Saved games from earlier builds cannot be loaded.
+
 ### Added
 
+- **Reputation.** A score from 0 to 100, starting at 50. Each book sold raises it, each missed sale lowers it, and a higher score brings more customers. It replaces the old rating that rose by itself each day.
 - **Sound effects.** A till ka-ching plays when a sale is made, and a chime when you place an order. Turn them off under Options.
 
 ### Changed
 
+- **Stars are for sales.** Grand Opening gives one, two and three stars for $15,000, $18,000 and $21,000 of sales in 4 weeks (was $3,000, $4,500 and $6,500 of profit).
+- **Simpler profit.** Each day's profit is now the money you took less the money you spent, including books ordered, furniture, licenses and bays. The day report lists each.
+- **Less starting money.** A new shop starts with $5,000 (was $11,515), so you grow it as you earn.
 - **Turn the till four ways.** R turns it so you work it from above, the right, below or the left, and its work spots show while you place or move it.
 - **Couldn't find it.** A customer who misses a book on a well-stocked shelf or table now has their own lost-sales column. Out of stock means the shelf was running low or empty.
 - **Wider lost-sales table**, so each column title fits on one line.
