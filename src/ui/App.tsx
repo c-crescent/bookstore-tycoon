@@ -8,7 +8,7 @@ import { rotateTool } from './build';
 import { Floor } from './Floor';
 import { LicensesPanel } from './LicensesPanel';
 import { simClient } from './simClient';
-import { MarkupCell, OrderCell, PriceCell } from './StockControls';
+import { OrderCell, PricingCells } from './StockControls';
 import { WINDOW_ICONS } from './icons';
 import { closeWindow, frontWindow, toggleWindow, useGame } from './store';
 import { SHOWN_WINDOWS, windowForKey, type WindowId } from './windows';
@@ -36,7 +36,7 @@ function TopBar() {
   if (!snap) return null;
   const paused = snap.speed === 0;
   const tillCovered = snap.staff.some((x) => x.role === 'till');
-  const newHit = snap.hits.some((h) => h.licensed && h.active && h.backroom + h.onTable === 0);
+  const newHit = snap.hits.some((h) => h.licensed && h.active && h.storage + h.onTable === 0);
   const badge = (id: WindowId) => (id === 'staff' && !tillCovered ? 'Nobody is on the till' : id === 'hits' && newHit ? 'A hit title is out and you hold no copies' : null);
   return (
     <header className="topbar">
@@ -121,16 +121,16 @@ function StockPanel() {
         <p className="warn">You have no licenses yet, so there is nothing you may sell. Buy one in the Licenses tab.</p>
       ) : (
         <table className="t-stock">
-          <thead><tr><th>Line</th><th>Shelf</th><th>Backroom</th><th>Avg cost</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
+          <thead><tr><th>Line</th><th>Shelf</th><th>Storage</th><th>Avg cost</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
           <tbody>
             {lines.map((c) => (
               <tr key={c.id}>
                 <td><span className="swatch" style={{ background: c.color }} />{c.name}</td>
                 <td>{c.shelf}/{c.capacity}</td>
-                <td>{c.backroom}</td>
+                <td>{c.storage}</td>
                 <td>{money(c.avgCost)}</td>
-                <td><MarkupCell name={c.name} markup={c.markup} onChange={(m) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: m })} /></td>
-                <td><PriceCell name={c.name} price={c.price} rrp={c.rrp} onMarkup={(m) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: m })} /></td>
+                <PricingCells name={c.name} markup={c.markup} price={c.price} rrp={c.rrp} onMarkup={(m) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: m })}
+                  syncTitle="Use this markup on all stock" onSync={(m) => lines.forEach((l) => simClient.send({ t: 'setMarkup', category: l.category, grade: l.grade, markup: m }))} />
                 <td><OrderCell name={c.name} unitCost={c.unitCost} min={snap.minOrder} onOrder={(n) => simClient.send({ t: 'placeOrder', category: c.category, grade: c.grade, units: n, distributorId: 'harbour-books' })} /></td>
               </tr>
             ))}
@@ -138,9 +138,9 @@ function StockPanel() {
         </table>
       )}
       {snap.orders.length > 0 && (
-        <p className="muted">On order: {snap.orders.map((o) => `${o.units} ${o.label} (day ${o.arrivesDay})`).join(', ')}</p>
+        <p className="muted">On order: {snap.orders.map((o) => `${o.units} ${o.label} (${o.arrives})`).join(', ')}</p>
       )}
-      <p className="muted">Books on a shelf come from the backroom. A shelf only gets stocked if it holds a line you have a license for. Orders placed before the first opening arrive as the shop opens.</p>
+      <p className="muted">Books on a shelf come from storage. A shelf only gets stocked if it holds a line you have a license for. Orders placed before the first opening arrive as the shop opens.</p>
     </section>
   );
 }
@@ -206,7 +206,7 @@ function HitsPanel() {
   return (
     <section className="panel">
       <table className="t-hits">
-        <thead><tr><th>Title</th><th>Hype now</th><th>Table</th><th>Backroom</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
+        <thead><tr><th>Title</th><th>Hype now</th><th>Table</th><th>Storage</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
         <tbody>
           {snap.hits.map((h) => (
             <tr key={h.id}>
@@ -217,16 +217,16 @@ function HitsPanel() {
               </td>
               <td>{h.active ? <><progress max={1} value={Math.min(1, h.hype)} /> {h.hype.toFixed(2)}</> : h.licensed ? `from day ${h.activeFromDay}` : '—'}</td>
               <td>{h.onTable}</td>
-              <td>{h.backroom}</td>
+              <td>{h.storage}</td>
               <td>{h.sold}</td>
-              <td><MarkupCell name={h.title} markup={h.markup} onChange={(m) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: m })} /></td>
-              <td><PriceCell name={h.title} price={h.price} rrp={h.rrp} onMarkup={(m) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: m })} /></td>
+              <PricingCells name={h.title} markup={h.markup} price={h.price} rrp={h.rrp} onMarkup={(m) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: m })}
+                syncTitle="Use this markup on all hit titles" onSync={(m) => snap.hits.forEach((x) => simClient.send({ t: 'setHitMarkup', hitId: x.id, markup: m }))} />
               <td><OrderCell name={h.title} unitCost={h.cost} initial={10} disabled={!h.licensed} onOrder={(n) => simClient.send({ t: 'orderHit', hitId: h.id, units: n })} /></td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="muted">Orders arrive the next morning. Staff put the active hit with the most copies on an empty feature table, so you need a feature table. Hits need the category's Hits license; collector editions need Premium.</p>
+      <p className="muted">Orders arrive an hour later, or as the shop opens if it is closed. Staff put the active hit with the most copies on an empty feature table, so you need a feature table. Hits need the category's Hits license; collector editions need Premium.</p>
     </section>
   );
 }

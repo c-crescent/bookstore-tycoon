@@ -118,7 +118,7 @@ export function BuildPanel() {
       {tool.mode === 'place' && floor.catalogue.items.find((x) => x.id === tool.type)?.kind === 'shelf' && (
         noLicenses ? <NoLicensesWarning /> : <p>Next shelf holds: <ShelfChoice category={shelfChoice.category} grade={shelfChoice.grade} onChange={setChoice} /></p>
       )}
-      <p className="muted">Click a piece on the floor to move, turn, sell it back or change what a shelf holds. Selling gives back {Math.round(floor.catalogue.sellBackShare * 100)}% of the price. Moving is free.</p>
+      <p className="muted">Click a piece on the floor to move, sell it back or change what a shelf holds. Selling gives back {Math.round(floor.catalogue.sellBackShare * 100)}% of the price. Moving is free.</p>
     </section>
   );
 }

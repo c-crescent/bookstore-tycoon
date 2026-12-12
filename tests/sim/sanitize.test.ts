@@ -27,7 +27,12 @@ describe('names', () => {
     expect(send(sim, { t: 'setNames', owner: 'A', store: '𝒜'.repeat(31) })).toMatch(/at most/);
     expect(send(sim, { t: 'setNames', owner: 'A', store: '𝒜'.repeat(30) })).toBeNull();
     expect(send(sim, { t: 'setNames', owner: ' <i>Ann</i> ', store: 'Shop' })).toBeNull();
-    expect(sim.state.playerName).toBe('Ann');
+    expect(sim.state).toMatchObject({ named: true, playerName: 'Ann', storeName: 'Shop' });
+    // Renaming later updates the owner, and no applicant shares their name.
+    expect(send(sim, { t: 'setNames', owner: 'Mira', store: 'Spine & Co' })).toBeNull();
+    expect(sim.state.staff[0]!.name).toBe('Mira');
+    send(sim, { t: 'rollCandidates' });
+    expect(sim.state.candidates.every((x) => x.name !== 'Mira')).toBe(true);
   });
 });
 

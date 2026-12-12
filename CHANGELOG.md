@@ -2,6 +2,26 @@
 
 All notable changes to Corners, Margins & Pages. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/), with `-alpha` while the game is still being shaped.
 
+## [0.2.1-alpha] - 2026-12-12
+
+### Changed
+
+- **Faster deliveries.** Orders arrive one game hour after you place them instead of the next morning. Saved games from before this change cannot be loaded.
+- **Storage.** The backroom is now called storage.
+- **Pricing.** The markup slider is gone. Type a markup percentage or a shelf price, and the other updates as you type.
+- **Copy a markup.** The `%` beside a markup is a button that copies it to every line in that table (all stock, or all hit titles).
+- **Moving furniture.** A piece's panel is hidden while you move it, and its Turn button is gone: press `R`.
+
+### Fixed
+
+- Moving a piece while the shop is running now shows the same placement preview as in the Build window, including when you turn it.
+- The placement preview is red where a customer or member of staff is in the way. A click there keeps the piece in hand.
+- `Esc` in a number box now discards what you typed; before, it applied it.
+
+### Under the hood
+
+- Duplicate tests removed or merged (102 tests, including new ones for delivery timing), and the suite made faster.
+
 ## [0.2.0-alpha] - 2026-12-12
 
 ### Added

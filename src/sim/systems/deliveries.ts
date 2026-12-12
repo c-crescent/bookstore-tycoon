@@ -1,10 +1,10 @@
 import type { SimState } from '../state';
 
-/** Orders due today arrive at opening time. Genre stock updates the pool's average cost. */
+/** Orders that are due go into storage. Genre stock updates the pool's average cost. */
 export function deliveries(s: SimState): void {
-  if (s.tickOfDay !== 0) return;
-  const due = s.orders.filter((o) => o.arrivesDay <= s.day);
-  s.orders = s.orders.filter((o) => o.arrivesDay > s.day);
+  const due = s.orders.filter((o) => o.arrivesTick <= s.tick);
+  if (due.length === 0) return;
+  s.orders = s.orders.filter((o) => o.arrivesTick > s.tick);
   for (const o of due) {
     if (o.kind === 'category') {
       const pool = s.store.pools[o.target as string];
@@ -14,7 +14,7 @@ export function deliveries(s: SimState): void {
       pool.units = units;
     } else {
       const hit = s.store.hits.find((h) => h.id === o.target);
-      if (hit) hit.backroom += o.units;
+      if (hit) hit.storage += o.units;
     }
   }
 }

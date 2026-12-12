@@ -29,7 +29,9 @@ export const buildActive = () => {
 /** What the ghost under the pointer covers, and whether it looks placeable (the sim has the final say). */
 export function ghostFor(): { tiles: number[]; ok: boolean; color?: string } | null {
   const g = useGame.getState();
-  if (!g.floor || !g.hover || !buildActive() || g.tool.mode === 'select') return null;
+  if (!g.floor || !g.hover || g.tool.mode === 'select') return null;
+  // Placing new pieces belongs to the Build window; a selected piece can be moved at any time.
+  if (g.tool.mode === 'place' && !buildActive()) return null;
   const { w, h, grid } = g.floor.layout;
   const tool = g.tool;
   let type: string, own: number[] = [];
@@ -47,7 +49,8 @@ export function ghostFor(): { tiles: number[]; ok: boolean; color?: string } | n
     // Partly outside: show what is inside, in red.
     return { tiles: footprint({ w: 1, h: 1 }, 0, g.hover.x, g.hover.y, w, h) ?? [], ok: false };
   }
-  const ok = tiles.every((t) => own.includes(t) || grid[t]?.kind === 'floor');
+  const busy = g.frame?.busy ?? [];
+  const ok = tiles.every((t) => own.includes(t) || (grid[t]?.kind === 'floor' && !busy.includes(t)));
   return { tiles, ok, color: tool.mode === 'place' ? g.floor.categoryColors[tool.category]?.[0] : undefined };
 }
 

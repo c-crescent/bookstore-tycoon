@@ -26,28 +26,26 @@ table { border-collapse: collapse; width: 100%; font-size: 0.875rem; table-layou
 th:first-child { width: 28%; }
 .t-build th:nth-child(1) { width: 29%; } .t-build th:nth-child(2) { width: 9%; } .t-build th:nth-child(3) { width: 16%; } .t-build th:nth-child(4) { width: 11%; } .t-build th:nth-child(5) { width: 9%; } .t-build th:nth-child(6) { width: 26%; }
 .t-store th:nth-child(1) { width: 36%; } .t-store th:nth-child(2) { width: 12%; } .t-store th:nth-child(3) { width: 12%; } .t-store th:nth-child(4) { width: 14%; } .t-store th:nth-child(5) { width: 26%; }
-.t-stock th:nth-child(1) { width: 18%; } .t-stock th:nth-child(2) { width: 8%; } .t-stock th:nth-child(3) { width: 9%; } .t-stock th:nth-child(4) { width: 9%; } .t-stock th:nth-child(5) { width: 24%; } .t-stock th:nth-child(6) { width: 13%; } .t-stock th:nth-child(7) { width: 19%; }
-.t-hits th:nth-child(1) { width: 20%; } .t-hits th:nth-child(2) { width: 11%; } .t-hits th:nth-child(3) { width: 6%; } .t-hits th:nth-child(4) { width: 8%; } .t-hits th:nth-child(5) { width: 6%; } .t-hits th:nth-child(6) { width: 20%; } .t-hits th:nth-child(7) { width: 12%; } .t-hits th:nth-child(8) { width: 17%; }
+.t-stock th:nth-child(1) { width: 24%; } .t-stock th:nth-child(2) { width: 9%; } .t-stock th:nth-child(3) { width: 11%; } .t-stock th:nth-child(4) { width: 11%; } .t-stock th:nth-child(5) { width: 13%; } .t-stock th:nth-child(6) { width: 13%; } .t-stock th:nth-child(7) { width: 19%; }
+.t-hits th:nth-child(1) { width: 26%; } .t-hits th:nth-child(2) { width: 13%; } .t-hits th:nth-child(3) { width: 6%; } .t-hits th:nth-child(4) { width: 9%; } .t-hits th:nth-child(5) { width: 6%; } .t-hits th:nth-child(6) { width: 11%; } .t-hits th:nth-child(7) { width: 12%; } .t-hits th:nth-child(8) { width: 17%; }
 .t-hire th:nth-child(1) { width: 28%; } .t-hire th:nth-child(2) { width: 18%; } .t-hire th:nth-child(3) { width: 18%; } .t-hire th:nth-child(4) { width: 20%; } .t-hire th:nth-child(5) { width: 16%; }
 .t-staff th:nth-child(1) { width: 22%; } .t-staff th:nth-child(2) { width: 13%; } .t-staff th:nth-child(3) { width: 13%; } .t-staff th:nth-child(4) { width: 17%; } .t-staff th:nth-child(5) { width: 35%; }
 .t-licenses th:nth-child(1) { width: 24%; }
 td button { max-width: 100%; white-space: nowrap; }
 td { font-variant-numeric: tabular-nums; }
-/* Numbers, sliders and order buttons never wrap, so a changing value cannot make a row taller. */
+/* Numbers and order buttons never wrap, so a changing value cannot make a row taller. */
 .t-stock td:nth-child(n+2), .t-hits td:nth-child(n+2) { white-space: nowrap; }
-.markup { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
-.markup input[type='range'] { flex: 1; width: auto; min-width: 50px; margin: 0; }
 .unit { color: var(--muted); }
 input.numbox:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 input.numbox { width: 4.2em; padding: 0.2rem 0.3rem; text-align: right; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; font: inherit; }
 input.pctbox { width: 3.6em; }
 input.pricebox { width: 4.8em; }
+button.syncbtn { padding: 0.2rem 0.4rem; color: var(--muted); }
 input.qtybox { width: 4em; }
 .pricecell, .ordercell { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
 td progress { width: 100%; max-width: 70px; }
 th, td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 500; }
-input[type='range'] { width: 80px; vertical-align: middle; accent-color: var(--accent); }
 input[type='radio'] { accent-color: var(--accent); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 .muted { color: var(--muted); font-size: 0.85rem; }

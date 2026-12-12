@@ -1,3 +1,4 @@
+import { TICKS_PER_MINUTE } from './time';
 import type { Content, TierId } from '../content/schemas';
 import { TIER_IDS } from '../content/schemas';
 import { moveFurniture, openBlockers, placeFurniture, sellFurniture, setShelf, type PlaceArgs } from './build';
@@ -76,9 +77,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (total > s.cash) return 'Not enough cash';
       s.cash -= total;
       s.ledger.purchases += total;
-      // Before the shop has ever opened, the opening order is delivered the moment it opens.
-      const arrives = s.tick === 0 ? s.day : s.day + Math.max(1, dist.leadTimeDays);
-      s.orders.push({ id: s.nextId++, kind: 'category', target: lineId(cat.id, grade), units: cmd.units, unitCost, arrivesDay: arrives });
+      s.orders.push({ id: s.nextId++, kind: 'category', target: lineId(cat.id, grade), units: cmd.units, unitCost, arrivesTick: arrivalTick(s, c) });
       return null;
     }
     case 'orderHit': {
@@ -91,7 +90,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (total > s.cash) return 'Not enough cash';
       s.cash -= total;
       s.ledger.purchases += total;
-      s.orders.push({ id: s.nextId++, kind: 'hit', target: hit.id, units: cmd.units, unitCost: hit.cost, arrivesDay: s.tick === 0 ? s.day : s.day + 1 });
+      s.orders.push({ id: s.nextId++, kind: 'hit', target: hit.id, units: cmd.units, unitCost: hit.cost, arrivesTick: arrivalTick(s, c) });
       return null;
     }
     case 'setHitMarkup': {
@@ -177,7 +176,13 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
   }
 }
 
-/** Fills every shelf from its backroom pool (the first morning only). */
+/** When an order placed now is delivered: after a short delay, or as the shop opens if it is closed. */
+function arrivalTick(s: SimState, c: Content): number {
+  // M0 has one distributor, which hit titles come from too.
+  return s.awaitingContinue ? s.tick : s.tick + c.distributors[0]!.leadTimeMinutes * TICKS_PER_MINUTE;
+}
+
+/** Fills every shelf from its storage pool (the first morning only). */
 function fillShelves(s: SimState): void {
   for (const f of s.store.fixtures) {
     if (f.kind !== 'shelf') continue;

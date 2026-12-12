@@ -69,7 +69,8 @@ export type Balance = z.infer<typeof Balance>;
 export const Distributor = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  leadTimeDays: z.number().int().nonnegative(),
+  /** Game minutes from ordering to delivery while the shop is open. */
+  leadTimeMinutes: z.number().int().nonnegative(),
   minOrder: z.number().int().positive(),
   discountTiers: z.array(z.object({ fromUnits: z.number().int().nonnegative(), discount: share })).min(1),
 });

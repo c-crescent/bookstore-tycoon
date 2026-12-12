@@ -108,7 +108,7 @@ export function returnBasket(s: SimState, cu: Customer): void {
     if (f && f.kind !== 'till' && (line.hitId === null || (f.kind === 'feature' && f.hitId === line.hitId))) f.units++;
     else if (line.hitId !== null) {
       const hit = s.store.hits.find((h) => h.id === line.hitId);
-      if (hit) hit.backroom++;
+      if (hit) hit.storage++;
     } else {
       const pool = s.store.pools[line.stock];
       if (pool) pool.units++;
@@ -149,7 +149,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
     const hit = s.store.hits.find((h) => h.id === hitId)!;
     const onTable = f.kind === 'feature' && f.hitId === hitId && f.units > 0;
     if (!onTable) {
-      const everStocked = hit.sold > 0 || hit.backroom > 0 || s.store.fixtures.some((x) => x.kind === 'feature' && x.hitId === hitId);
+      const everStocked = hit.sold > 0 || hit.storage > 0 || s.store.fixtures.some((x) => x.kind === 'feature' && x.hitId === hitId);
       recordLost(s, cu, everStocked ? 'out_of_stock' : 'not_stocked', category);
       return;
     }

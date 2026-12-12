@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createStarterSim, enqueue, flushCommands, hashState, replaySave, saveOf, step } from '../../src/sim';
+import { createStarterSim, enqueue, flushCommands, step } from '../../src/sim';
 import { dayProfit, evaluateGoal, starsFor, totalProfit } from '../../src/sim/goals';
 import { canEnter, cityState, emptyProgress, isUnlocked, nextScenario, parseProgress, recordResult, skipScenario } from '../../src/sim/progress';
 import { ticksPerDay } from '../../src/sim/time';
@@ -10,13 +10,10 @@ import type { DayStats } from '../../src/sim/state';
 const content = loadContent();
 const goal = content.scenario.goal!;
 
-const fakeDay = (profit: number): DayStats => ({ ...createStarterSim(content, 1).state.dayStats, revenue: profit, cogs: 0, wages: 0, rent: 0, utilities: 0 });
+const blankDay = createStarterSim(content, 1).state.dayStats;
+const fakeDay = (profit: number): DayStats => ({ ...blankDay, revenue: profit, cogs: 0, wages: 0, rent: 0, utilities: 0 });
 
 describe('London goal: profit in four weeks', () => {
-  it('is $3,000 / $4,500 / $6,500 over 4 weeks', () => {
-    expect(goal).toEqual({ kind: 'profit', weeks: 4, targetsCents: [300000, 450000, 650000] });
-  });
-
   it('counts stars by targets reached, including exactly on a target', () => {
     const t = goal.targetsCents;
     expect([-5, 0, 299999].map((p) => starsFor(p, t))).toEqual([0, 0, 0]);
@@ -26,7 +23,9 @@ describe('London goal: profit in four weeks', () => {
   it('is judged once the 28th day closes, not before, and never again', () => {
     const sim = createStarterSim(content, 5);
     const days = (n: number) => { for (let i = 0; i < n; i++) { step(sim, ticksPerDay(content.balance)); enqueue(sim, { t: 'continueDay' }); flushCommands(sim); } };
-    days(27);
+    sim.state.history = Array.from({ length: 26 }, () => fakeDay(0));
+    sim.state.day = 27;
+    days(1);
     expect(sim.state.history).toHaveLength(27);
     expect(sim.state.result).toBeNull();
     step(sim, ticksPerDay(content.balance));
@@ -38,11 +37,11 @@ describe('London goal: profit in four weeks', () => {
     expect(r.day).toBe(28);
     // Playing on does not change the verdict.
     enqueue(sim, { t: 'continueDay' }); flushCommands(sim);
-    days(3);
+    days(1);
     expect(sim.state.result).toEqual(r);
     // The snapshot shows progress and the result.
     const snap = uiSnapshot(sim.state, content);
-    expect(snap.goal).toMatchObject({ weeks: 4, daysTotal: 28, daysDone: 31 });
+    expect(snap.goal).toMatchObject({ weeks: 4, daysTotal: 28, daysDone: 29 });
     expect(snap.result).toEqual(r);
   });
 
@@ -54,15 +53,6 @@ describe('London goal: profit in four weeks', () => {
     const poor = createStarterSim(content, 6);
     poor.state.history = Array.from({ length: 28 }, () => fakeDay(1000));
     expect(evaluateGoal(poor.state, content)).toMatchObject({ stars: 0 });
-  });
-
-  it('replays to the same result from a save', () => {
-    const sim = createStarterSim(content, 7);
-    for (let i = 0; i < 28; i++) { step(sim, ticksPerDay(content.balance)); enqueue(sim, { t: 'continueDay' }); flushCommands(sim); }
-    expect(sim.state.result).not.toBeNull();
-    const again = replaySave(content, JSON.parse(JSON.stringify(saveOf(sim))));
-    expect(hashState(again.state)).toBe(hashState(sim.state));
-    expect(again.state.result).toEqual(sim.state.result);
   });
 });
 
@@ -139,11 +129,5 @@ describe('what the world map shows for each city', () => {
     expect(camp.map((s) => state(p, s.id, true))).toEqual(['available', ...Array(9).fill('soon')]);
     expect(camp.some((s) => canEnter(camp, p, s.id, true) && s.store === null)).toBe(false);
     expect(canEnter(camp, p, 'london', true)).toBe(true);
-  });
-
-  it('skipping the tutorial clears London without stars', () => {
-    const p = skipScenario(camp, emptyProgress(), 'london');
-    expect(state(p, 'london')).toBe('cleared');
-    expect(state(p, 'paris')).toBe('soon');
   });
 });

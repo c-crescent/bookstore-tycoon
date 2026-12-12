@@ -24,7 +24,7 @@ export type Fixture =
 /** Furniture that only decorates and blocks the way (a plant): its tiles are `plant` tiles. */
 export type Decor = Placed;
 
-/** Pooled backroom stock for one category, at a moving average unit cost. */
+/** Pooled storage stock for one category, at a moving average unit cost. */
 export interface StockPool { units: number; avgCost: Cents }
 
 export interface HitTitleState {
@@ -42,13 +42,13 @@ export interface HitTitleState {
   activeFromDay: number;
   hype: { startDay: number; peakDay: number; peak: number; decayPerDay: number; tail: number };
   markup: number;
-  backroom: number;
+  storage: number;
   sold: number;
 }
 
 export interface BasketLine {
   category: CategoryId;
-  /** The stock line the copy came from (see lines.ts), so it goes back to the right backroom pool. */
+  /** The stock line the copy came from (see lines.ts), so it goes back to the right storage pool. */
   stock: string;
   hitId: number | null;
   price: Cents;
@@ -130,7 +130,8 @@ export interface PendingOrder {
   target: CategoryId | number;
   units: number;
   unitCost: Cents;
-  arrivesDay: number;
+  /** The sim tick it is delivered at. */
+  arrivesTick: Tick;
 }
 
 export interface DayStats {
@@ -194,7 +195,7 @@ export interface SimState {
     streetTiles: number[];
     /** Ids of the expansions bought, in order. */
     expansions: string[];
-    /** Backroom stock by stock line id (`fiction`, `fiction:used`). */
+    /** Storage stock by stock line id (`fiction`, `fiction:used`). */
     pools: Record<string, StockPool>;
     hits: HitTitleState[];
     markup: Record<string, number>;

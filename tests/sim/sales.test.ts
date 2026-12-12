@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createStarterSim, enqueue, step, type Sim } from '../../src/sim';
-import { LOST_REASONS, type LostReason, type SimState } from '../../src/sim/state';
+import { createSim, createStarterSim, enqueue, step, type Sim } from '../../src/sim';
+import { type LostReason, type SimState } from '../../src/sim/state';
 import { TICKS_PER_HOUR, ticksPerDay } from '../../src/sim/time';
 
 const content = loadContent();
@@ -10,12 +10,12 @@ const perDay = ticksPerDay(content.balance);
 const lost = (s: SimState, r: LostReason) => Object.values(s.dayStats.lost[r]).reduce((a, n) => a + n, 0);
 const lostHist = (s: SimState, r: LostReason) => s.history.reduce((a, d) => a + Object.values(d.lost[r]).reduce((x, y) => x + y, 0), 0);
 
-/** Every copy in the shop: shelves, feature tables, backrooms and customers' baskets. */
+/** Every copy in the shop: shelves, feature tables, storage and customers' baskets. */
 function stockCount(s: SimState): number {
   let n = 0;
   for (const f of s.store.fixtures) if (f.kind !== 'till') n += f.units;
   for (const p of Object.values(s.store.pools)) n += p.units;
-  for (const h of s.store.hits) n += h.backroom;
+  for (const h of s.store.hits) n += h.storage;
   for (const cu of s.customers) n += cu.basket.length;
   return n;
 }
@@ -39,8 +39,13 @@ describe('buying and the till (M0 week 3)', () => {
         expect(sim.state.cash).toBe(b.startingCashCents + L.revenue - L.purchases - L.wages - L.rent - L.utilities - L.expansions - L.furniture - L.licenses);
       }
       enqueue(sim, { t: 'placeOrder', category: 'fiction', units: 20, distributorId: content.distributors[0]!.id });
+      if (d === 0) {
+        enqueue(sim, { t: 'place', type: 'plant', x: 18, y: 10 });
+        enqueue(sim, { t: 'buyLicense', category: 'fiction', tier: 'hits' });
+      }
       enqueue(sim, { t: 'continueDay' });
     }
+    expect(sim.state.ledger.furniture).toBeGreaterThan(0);
     expect(sim.state.ledger.revenue).toBeGreaterThan(0);
   });
 
@@ -61,7 +66,7 @@ describe('buying and the till (M0 week 3)', () => {
 
   it('empty shelves lose sales as out of stock', () => {
     const sim = createStarterSim(content, 6);
-    // Empty the backroom too, so nobody can refill the shelves.
+    // Empty storage too, so nobody can refill the shelves.
     for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = 0;
     for (const p of Object.values(sim.state.store.pools)) p.units = 0;
     step(sim, perDay);
@@ -126,10 +131,34 @@ describe('buying and the till (M0 week 3)', () => {
     expect(Object.values(st.lost.queue).reduce((a, n) => a + n, 0)).toBeGreaterThan(5);
     expect(stockCount(sim.state)).toBe(before);
   });
+});
 
-  it('every lost-sale reason is a known one', () => {
-    const sim = createStarterSim(content, 11);
-    runDays(sim, 1);
-    expect(Object.keys(sim.state.history[0]!.lost).sort()).toEqual([...LOST_REASONS].sort());
+describe('deliveries', () => {
+  const order = (sim: ReturnType<typeof createSim>) => enqueue(sim, { t: 'placeOrder', category: 'fiction', units: 10, distributorId: 'harbour-books' });
+
+  it('arrives one game hour after an order placed while open', () => {
+    const sim = createSim(content, 1);
+    enqueue(sim, { t: 'starterShop' });
+    enqueue(sim, { t: 'continueDay' });
+    step(sim, 100);
+    order(sim);
+    step(sim, 600);
+    expect(sim.state.orders).toHaveLength(1);
+    step(sim, 1);
+    expect(sim.state.orders).toEqual([]);
+  });
+
+  it('arrives at the next opening when the shop closes first', () => {
+    const sim = createSim(content, 1);
+    enqueue(sim, { t: 'starterShop' });
+    enqueue(sim, { t: 'continueDay' });
+    step(sim, ticksPerDay(content.balance) - 10);
+    order(sim);
+    step(sim, 10);
+    expect(sim.state.orders).toHaveLength(1);
+    enqueue(sim, { t: 'continueDay' });
+    step(sim, 1);
+    expect(sim.state.orders).toEqual([]);
   });
 });
+

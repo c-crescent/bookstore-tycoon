@@ -1,53 +1,79 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { shelfPrice } from '../sim/formulas';
 import { MARKUP_MAX, MARKUP_MIN, ORDER_MAX } from '../sim/limits';
 import { money } from './money';
 
 /** A number box you can type in freely: it only applies on Enter or when you leave it, and snaps back to the real value. */
-function NumberBox({ value, show, onCommit, label, className, step, min, max }: {
-  value: number; show: (v: number) => string; onCommit: (v: number) => void; label: string; className?: string; step?: number; min?: number; max?: number;
+function NumberBox({ value, show, onCommit, onDraft, label, className, step, min, max }: {
+  value: number; show: (v: number) => string; onCommit: (v: number) => void; onDraft?: (v: number | null) => void; label: string; className?: string; step?: number; min?: number; max?: number;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // Escape blurs at once, before React re-renders, so the blur handler has to read the draft from a ref.
+  const latest = useRef<string | null>(null);
+  const parse = (text: string | null) => (text === null || text.trim() === '' || !Number.isFinite(Number(text)) ? null : Number(text));
+  const edit = (text: string | null) => {
+    latest.current = text;
+    setDraft(text);
+    onDraft?.(parse(text));
+  };
   const commit = () => {
-    if (draft !== null) {
-      const v = Number(draft);
-      if (draft.trim() !== '' && Number.isFinite(v)) onCommit(v);
-    }
-    setDraft(null);
+    const v = parse(latest.current);
+    if (v !== null) onCommit(v);
+    edit(null);
   };
   return (
     <input type="number" className={className} aria-label={label} step={step} min={min} max={max}
       value={draft ?? show(value)}
       onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => edit(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { setDraft(null); e.currentTarget.blur(); } }} />
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { edit(null); e.currentTarget.blur(); } }} />
   );
 }
 
-/** Markup: a slider, plus a box to type an exact percentage. Out-of-range values are clamped to what the shop allows. */
-export function MarkupCell({ name, markup, onChange }: { name: string; markup: number; onChange: (m: number) => void }) {
-  return (
-    <div className="markup">
-      <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={markup} aria-label={`${name} markup`}
-        onChange={(e) => onChange(Number(e.target.value))} />
-      <NumberBox className="numbox pctbox" label={`${name} markup percent`} value={markup} step={1}
-        min={MARKUP_MIN * 100} max={MARKUP_MAX * 100}
-        show={(m) => String(Math.round(m * 100))}
-        onCommit={(v) => onChange(Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, v / 100)))} />
-      <span className="unit">%</span>
-    </div>
-  );
-}
+const clampMarkup = (m: number) => Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, m));
 
-/** Shelf price in dollars: typing one sets the markup that gives (about) it, within the allowed range. */
-export function PriceCell({ name, price, rrp, onMarkup }: { name: string; price: number; rrp: number; onMarkup: (m: number) => void }) {
+/**
+ * The Markup and Price cells of a stock row: two ways to type the same setting. While you type in one, the other shows
+ * what you would get; it applies on Enter or on leaving the box. Out-of-range values are clamped to what the shop allows.
+ */
+export function PricingCells({ name, markup, price, rrp, onMarkup, syncTitle, onSync }: {
+  name: string; markup: number; price: number; rrp: number; onMarkup: (m: number) => void; syncTitle: string; onSync: (m: number) => void;
+}) {
+  const [preview, setPreview] = useState<number | null>(null);
+  const shownMarkup = preview ?? markup;
+  const shownPrice = preview === null ? price : shelfPrice(rrp, preview);
+  const fromPercent = (percent: number) => clampMarkup(percent / 100);
+  const fromDollars = (dollars: number) => (rrp > 0 ? clampMarkup((dollars * 100) / rrp - 1) : markup);
   return (
-    <div className="pricecell">
-      <span className="unit">$</span>
-      <NumberBox className="numbox pricebox" label={`${name} price`} value={price} step={0.01} min={0}
-        show={(c) => (c / 100).toFixed(2)}
-        onCommit={(dollars) => { if (rrp > 0) onMarkup(Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, (dollars * 100) / rrp - 1))); }} />
-    </div>
+    <>
+      <td>
+        <div className="pricecell">
+          <NumberBox className="numbox pctbox" label={`${name} markup percent`} value={shownMarkup} step={1}
+            min={MARKUP_MIN * 100} max={MARKUP_MAX * 100}
+            show={(m) => String(Math.round(m * 100))}
+            onDraft={(v) => setPreview(v === null ? null : fromPercent(v))}
+            onCommit={(v) => onMarkup(fromPercent(v))} />
+          {/* Keeping focus in the box until the click means a half-typed value is the one that gets copied. */}
+          <button className="syncbtn" title={syncTitle} aria-label={`${syncTitle}: ${name}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              // Apply whatever is being typed first, so it cannot overwrite the copied markup later.
+              if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+              onSync(shownMarkup);
+            }}>%</button>
+        </div>
+      </td>
+      <td>
+        <div className="pricecell">
+          <span className="unit">$</span>
+          <NumberBox className="numbox pricebox" label={`${name} price`} value={shownPrice} step={0.01} min={0}
+            show={(c) => (c / 100).toFixed(2)}
+            onDraft={(v) => setPreview(v === null ? null : fromDollars(v))}
+            onCommit={(v) => onMarkup(fromDollars(v))} />
+        </div>
+      </td>
+    </>
   );
 }
 

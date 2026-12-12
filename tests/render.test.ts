@@ -3,7 +3,7 @@ import { blend } from '../src/render/blend';
 import type { RenderFrame } from '../src/sim/snapshot';
 
 const frame = (x: number, id = 1): RenderFrame => ({
-  tick: 0, fixtures: [], staff: [{ id: 99, x, y: 1, isOwner: false, role: 'stock' as const }],
+  tick: 0, busy: [], fixtures: [], staff: [{ id: 99, x, y: 1, isOwner: false, role: 'stock' as const }],
   customers: [{ id, x, y: 2, segment: 's', marker: 'none', phase: 'seek', tip: '' }],
 });
 

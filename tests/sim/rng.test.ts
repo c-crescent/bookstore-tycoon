@@ -15,13 +15,15 @@ describe('rng', () => {
 
   it('stays in [0, 1) with a mean near 0.5', () => {
     const st = seedRng(7);
-    let sum = 0;
+    let sum = 0, min = 1, max = 0;
     for (let i = 0; i < 100_000; i++) {
       const r = random(st);
-      expect(r).toBeGreaterThanOrEqual(0);
-      expect(r).toBeLessThan(1);
+      min = Math.min(min, r);
+      max = Math.max(max, r);
       sum += r;
     }
+    expect(min).toBeGreaterThanOrEqual(0);
+    expect(max).toBeLessThan(1);
     expect(sum / 100_000).toBeCloseTo(0.5, 2);
   });
 

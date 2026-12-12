@@ -39,7 +39,7 @@ function layoutProblem(s: SimState, store: Pick<Store, 'w' | 'h' | 'grid' | 'fix
 }
 
 /** Tiles someone is standing on or about to step onto. */
-function occupied(s: SimState): Set<number> {
+export function occupied(s: SimState): Set<number> {
   const t = new Set<number>();
   for (const cu of s.customers) { t.add(cu.tile); if (cu.next >= 0) t.add(cu.next); }
   for (const st of s.staff) { t.add(st.tile); if (st.next >= 0) t.add(st.next); }
@@ -125,7 +125,7 @@ export function moveFurniture(s: SimState, c: Content, id: number, x: number, y:
   return null;
 }
 
-/** Puts a shelf's books back in the backroom pool of its line. */
+/** Puts a shelf's books back in the storage pool of its line. */
 function unloadShelf(s: SimState, f: Fixture): void {
   if (f.kind === 'shelf') {
     const pool = s.store.pools[lineId(f.category, f.grade)];
@@ -133,13 +133,13 @@ function unloadShelf(s: SimState, f: Fixture): void {
     f.units = 0;
   } else if (f.kind === 'feature') {
     const hit = s.store.hits.find((h) => h.id === f.hitId);
-    if (hit) hit.backroom += f.units;
+    if (hit) hit.storage += f.units;
     f.units = 0;
     f.hitId = null;
   }
 }
 
-/** Sells a piece back for part of its price. Stock on it returns to the backroom. */
+/** Sells a piece back for part of its price. Stock on it returns to storage. */
 export function sellFurniture(s: SimState, c: Content, id: number): string | null {
   const piece = findPiece(s.store, id);
   if (!piece) return 'Unknown furniture';
@@ -158,7 +158,7 @@ export function sellFurniture(s: SimState, c: Content, id: number): string | nul
   return null;
 }
 
-/** Changes what a shelf holds. Its books go back to the backroom first. */
+/** Changes what a shelf holds. Its books go back to storage first. */
 export function setShelf(s: SimState, c: Content, id: number, category: CategoryId, grade: Grade): string | null {
   const f = s.store.fixtures.find((x) => x.id === id);
   if (!f || f.kind !== 'shelf') return 'That is not a shelf';

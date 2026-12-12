@@ -1,4 +1,4 @@
-import { anchorOf, pieceById, rotateTool } from './build';
+import { anchorOf, pieceById } from './build';
 import { LicenseWarning, NoLicensesWarning, ShelfChoice, useNoLicenses } from './BuildPanel';
 import { money } from './money';
 import { simClient } from './simClient';
@@ -7,7 +7,7 @@ import { useGame } from './store';
 const WIDTH = 260;
 
 /**
- * The selected piece, as a small panel next to it on the floor: move, turn, sell it back, and for a
+ * The selected piece, as a small panel next to it on the floor: move, sell it back, and for a
  * shelf change what it holds. `tile` is the floor's tile size in pixels (the panel sits in the same box as the canvas).
  */
 export function PiecePopup({ tile }: { tile: number }) {
@@ -16,7 +16,8 @@ export function PiecePopup({ tile }: { tile: number }) {
   const tool = useGame((s) => s.tool);
   const noLicenses = useNoLicenses();
   const p = pieceById(selectedId);
-  if (!floor || !p) return null;
+  // Out of the way while the piece is being moved; it comes back once the piece is put down.
+  if (!floor || !p || tool.mode === 'move') return null;
 
   const { w, h } = floor.layout;
   const def = floor.catalogue.items.find((x) => x.id === p.type);
@@ -44,19 +45,18 @@ export function PiecePopup({ tile }: { tile: number }) {
               Holds:{' '}
               <ShelfChoice category={shelf.category} grade={shelf.grade} onChange={(category, grade) => simClient.send({ t: 'setShelf', id: p.id, category, grade })} />
             </p>
-            <p className="muted">Changing it sends the shelf's books back to the backroom.</p>
+            <p className="muted">Changing it sends the shelf's books back to storage.</p>
             <LicenseWarning category={shelf.category} grade={shelf.grade} />
           </>
         )
       )}
       <p className="popbtns">
-        <button aria-pressed={tool.mode === 'move'} onClick={() => useGame.setState({ tool: tool.mode === 'move' ? { mode: 'select' } : { mode: 'move', id: p.id, rot: p.rot } })}>Move</button>
-        <button onClick={rotateTool} aria-keyshortcuts="R">Turn (R)</button>
+        <button onClick={() => useGame.setState({ tool: { mode: 'move', id: p.id, rot: p.rot } })}>Move</button>
         <button onClick={() => { simClient.send({ t: 'sell', id: p.id }); useGame.setState({ selectedId: null, tool: { mode: 'select' } }); }} aria-keyshortcuts="Delete">
           Sell for {money(refund)}
         </button>
       </p>
-      {tool.mode === 'move' && <p className="muted">Click a spot on the floor to move it there. R turns it, right-click cancels.</p>}
+      <p className="muted">While moving, R turns it and right-click cancels.</p>
     </div>
   );
 }

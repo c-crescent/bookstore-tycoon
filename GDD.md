@@ -48,7 +48,7 @@
 | Loop | Length | What the player does |
 |---|---|---|
 | **Moment** | seconds | Watch the floor, react to alerts (empty shelf, long queue, upset customer), drag a staff member to a task, adjust a price |
-| **Day** | ~2 min at 1× | Open the shop, sell, close. Overnight: deliveries arrive, wages and costs are paid, the day report appears |
+| **Day** | ~2 min at 1× | Open the shop, sell, close. Overnight: wages and costs are paid, the day report appears |
 | **Week** | ~15 min | Place bulk orders, hire and fire, buy upgrades, run marketing, react to the weekly trend report, pay rent |
 | **Scenario** | 1–2 h | Grow from one shop to the goal: profit, reputation, number of stores, or a scenario-specific target |
 | **Campaign** | 10–20 h | Clear scenarios, earn stars, unlock content that changes how later scenarios play |
@@ -90,7 +90,7 @@ Locked categories show as a hatched grey shelf (see the canvas mock-up).
 **Stock is a hybrid of pooled and per-title tracking:**
 
 - **Genre stock is pooled.** Each category is one pool of countable "copies" with a running **average unit cost** (each delivery updates the average). A shelf holds N copies of one category; customers "find a book they like" with a chance based on how full the shelf is (and, later, how varied the store's range is).
-- **Hit titles are tracked one by one.** Each has its own stock on shelves and in the backroom, its own price, hype and preorders. This is what makes goals like "sell 500 copies of a launch title" possible.
+- **Hit titles are tracked one by one.** Each has its own stock on shelves and in storage, its own price, hype and preorders. This is what makes goals like "sell 500 copies of a launch title" possible.
 
 This keeps ordering, the simulation and the UI light while hits still feel special.
 
@@ -119,12 +119,12 @@ A used-name list per save prevents repeats within one scenario.
 - **Publishers** sell hit titles: preorders before release, restocks after. Preorders get the best price; restocks after launch cost more and take longer.
 - **Express delivery** costs +30% and arrives at noon the same day.
 - **Returns:** as in the real book trade, unsold stock can be sent back for a partial credit (default 50%, better with publisher deals). This is the overstock safety valve.
-- **Storage:** stock that doesn't fit on the shelves goes to the **backroom**, which has a capacity. Stockers move it from there to the shelves.
+- **Storage:** stock that doesn't fit on the shelves goes into **storage**, which has a capacity. Stockers move it from there to the shelves.
 - **Markdowns:** stock that has sat on a shelf for more than 8 weeks is flagged, and the player can discount it or send it back.
 
 ### 4.4 Pricing
 
-- **Per-category markup** slider: −30% to +50% of RRP.
+- **Per-category markup**, typed as a percentage or a shelf price: −30% to +50% of RRP.
 - **Per-title price** for hit titles, which overrides the category markup.
 - **Promotions:** "3 for 2", "20% off Comics this weekend" and similar, scheduled from the Marketing panel.
 - Customers judge price with a **reference price and a tolerance**. The reference is the RRP. Each segment accepts a markup up to its **tolerance** with no penalty. Above it, the chance to buy falls off smoothly to zero, and below RRP there is a small bonus (capped).
@@ -303,7 +303,7 @@ Some districts need a permit before you can open there: **Mall** (requires brand
 | Plant / lamp / rug | 1×1 | Ambience + |
 | Kids' corner | 3×3 | Families' satisfaction ++ |
 | Event stage | 3×2 | Events permit |
-| Backroom door / storage | — | Backroom capacity upgrades |
+| Storage door | — | Storage capacity upgrades |
 
 Fixtures come in **tiers** (Basic → Oak → Designer). Higher tiers hold more stock, add ambience and cost more.
 
@@ -318,7 +318,7 @@ Fixtures come in **tiers** (Basic → Oak → Designer). Higher tiers hold more 
 
 - **Expand into the neighbouring unit:** knock through a wall to add floor space. This is a big cost and closes the store for a day.
 - **Upper floor:** a second grid joined by stairs. Floors are shown one at a time with **floor tabs** above the canvas. Stair tiles show how many tokens are on their way up or down, and alerts on the hidden floor put a badge on its tab. This keeps the grid large and readable at 1280×720.
-- **Backroom extension, staff room** (morale), **air conditioning** (summer comfort).
+- **Storage extension, staff room** (morale), **air conditioning** (summer comfort).
 
 The layout editor works while paused or live. Moving a stocked shelf costs a small restocking fee.
 
@@ -352,7 +352,7 @@ Example districts: High Street, University Quarter, Suburbs, Mall, Station, Old 
 
 - **Chain dashboard:** every store's revenue, profit, reputation and alerts on one screen.
 - **Central purchasing** (an upgrade): pools orders across stores to reach higher discount tiers.
-- **Warehouse** (an upgrade): shared backroom stock and transfers between stores.
+- **Warehouse** (an upgrade): shared storage stock and transfers between stores.
 - **Regional office** (an upgrade): unlocks chain-wide policies and reduces managers' wages.
 
 ### 9.4 Simulating more than one store

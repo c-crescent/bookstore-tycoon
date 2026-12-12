@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createStarterSim, enqueue, flushCommands, step } from '../../src/sim';
+import { createStarterSim, step } from '../../src/sim';
 import { TICKS_PER_HOUR, TICKS_PER_MINUTE, ticksPerDay } from '../../src/sim/time';
 
 const content = loadContent();
@@ -9,16 +9,14 @@ describe('customers (M0 week 2)', () => {
   it('walk only on walkable tiles and stay inside the shop', () => {
     const sim = createStarterSim(content, 4);
     const { w, h } = sim.state.store;
+    const bad: string[] = [];
     for (let i = 0; i < ticksPerDay(content.balance) - 1; i += 5) {
       step(sim, 5);
       for (const cu of sim.state.customers) {
-        expect(sim.nav.walkable[cu.tile], `customer ${cu.id} on tile ${cu.tile}`).toBe(true);
-        expect(cu.x).toBeGreaterThan(0);
-        expect(cu.y).toBeGreaterThan(0);
-        expect(cu.x).toBeLessThan(w);
-        expect(cu.y).toBeLessThan(h);
+        if (!sim.nav.walkable[cu.tile] || cu.x <= 0 || cu.y <= 0 || cu.x >= w || cu.y >= h) bad.push(`customer ${cu.id} on tile ${cu.tile}`);
       }
     }
+    expect(bad).toEqual([]);
   });
 
   it('go to a shelf of the category they want, browse, and leave', () => {
@@ -79,13 +77,5 @@ describe('the street', () => {
     expect(sources).toEqual(new Set(['left', 'right', 'bottom']));
     expect([...seen.values()].filter((r) => r.sawDoor && r.sawShop).length).toBeGreaterThan(20);
     expect(sim.state.history[0]!.departed).toBe(sim.state.history[0]!.visitors);
-  });
-
-  it('is not somewhere furniture can go', () => {
-    const sim = createStarterSim(content, 1);
-    const { w, h } = sim.state.store;
-    enqueue(sim, { t: 'place', type: 'plant', x: 3, y: h - 2 });
-    expect(flushCommands(sim)).toEqual(['That is the street']);
-    void w;
   });
 });

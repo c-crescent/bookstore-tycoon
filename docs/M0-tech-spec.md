@@ -112,7 +112,7 @@ interface StoreState {
   grid: Tile[];               // w × h, row-major
   w: number; h: number;
   fixtures: Fixture[];
-  pools: Record<CategoryId, StockPool>;   // backroom genre stock
+  pools: Record<CategoryId, StockPool>;   // storage genre stock
   hits: HitTitleState[];
   markup: Record<CategoryId, number>;     // −0.30 … +0.50
   tillQueue: number[];        // customer ids, FIFO
@@ -129,7 +129,7 @@ type Fixture =
 interface HitTitleState {
   id: number; title: string; author: string; category: CategoryId;
   rrp: Cents; cost: Cents;
-  backroom: number;           // shelf copies live on the feature fixture
+  storage: number;           // shelf copies live on the feature fixture
   hype: HypeCurve;            // simple piecewise curve in M0
   sold: number;
 }
@@ -180,8 +180,8 @@ Each system is a function `(state, ctx) => void` that mutates the state in place
 5. **movement**: move customers and staff along paths (fixed speed in tiles per tick).
 6. **decisions**: resolve finished browse actions and impulse checks (§5.2, §5.3).
 7. **tills**: serve the queue head when a till is staffed; take payment, write to the ledger.
-8. **staffAI**: stockers move units from the backroom pools to the emptiest shelf of each category.
-9. **deliveries**: due orders arrive at 09:00 (overnight) or at their due tick.
+8. **staffAI**: stockers move units from the storage pools to the emptiest shelf of each category.
+9. **deliveries**: orders arrive at their due tick, one game hour after ordering; anything ordered while closed or still pending at closing arrives at opening.
 10. **dayEnd** (at 21:00): remaining customers leave, wages and rent are charged, `DayStats` is archived, and the sim pauses on the day report.
 
 ### 4.3 Navigation
@@ -232,9 +232,9 @@ function priceFactor(m: number, tol: number): number {
 As built (week 3), in `src/sim/systems/customerAI.ts`:
 
 - The decision happens when browsing ends. One uniform roll `u` after the found roll: buy if `u < min(1, fair × pf)` with `fair = baseBuyChance × moodFactor`; `too_pricey` if `pf < 1` and `u < fair` (the customer would have bought at a fair price); otherwise **no lost sale**. Failing the base chance at a fair price is "just looking", not a lost sale, so the "otherwise it counts as out of stock" wording above no longer applies.
-- **Hits:** a hit want goes to the nearest feature table. If its copies aren't there, the sale is `out_of_stock` when the hit was ever stocked (sold, in the backroom or on a table), and `not_stocked` otherwise. Hits sell at `RRP × (1 + hit markup)`; the markup is set per hit with `setHitMarkup` (−30% to +50%). Hit orders (`orderHit`) arrive the next morning. Demand is flat across active hits until week 7.
-- **Basket lines** carry the price and unit cost at the moment of taking, so a later price change doesn't touch them. A basket that is put back (queue abandoned, or nobody on the till at closing) returns each copy to its fixture, or to the backroom when the table now shows another hit.
-- **Stand-in restock** (until staff restock in week 4): before opening, shelves are topped up from the backroom pools, and each feature table puts its copies back and then shows the hit with the most backroom copies, active hits first.
+- **Hits:** a hit want goes to the nearest feature table. If its copies aren't there, the sale is `out_of_stock` when the hit was ever stocked (sold, in storage or on a table), and `not_stocked` otherwise. Hits sell at `RRP × (1 + hit markup)`; the markup is set per hit with `setHitMarkup` (−30% to +50%). Hit orders (`orderHit`) arrive like other orders (one game hour, or at opening). Demand is flat across active hits until week 7.
+- **Basket lines** carry the price and unit cost at the moment of taking, so a later price change doesn't touch them. A basket that is put back (queue abandoned, or nobody on the till at closing) returns each copy to its fixture, or to storage when the table now shows another hit.
+- **Stand-in restock** (until staff restock in week 4): before opening, shelves are topped up from the storage pools, and each feature table puts its copies back and then shows the hit with the most storage copies, active hits first.
 - **Closing time** (GDD decision 48): customers holding books pay on the way out, at no queue cost; anyone still searching leaves empty-handed. Customers arriving in the last ~25 minutes rarely reach a shelf, which costs about 2–3% of sales against the workbook.
 - **Measured** (20 seeds, scripted average play, `npm run sim -- --seeds 20`): 0.424 books per visitor before hits (workbook 0.445 without impulse buys), out-of-stock losses 0.084 per visitor (the designed 10% miss on 85% category wants). 28-day profit $1,892 against the workbook's $3,646; the gap is impulse buys (week 7, ≈ $1,000), wages from day 1 (≈ $200 net), two hits sharing one feature table from day 22 (≈ $300) and the closing cut-off (≈ $330).
 
@@ -306,7 +306,7 @@ The worker also sends **one-off events** (`sale`, `lostSale`, `delivery`, `dayEn
 ## 8. Debug panels (React)
 
 - **Top bar:** day and time, cash, speed buttons, "Step 1 min".
-- **Stock:** each category's backroom units, shelf units, average cost, markup slider (with the live price), "Order 50 / 200" buttons.
+- **Stock:** each category's storage units, shelf units, average cost, markup slider (with the live price), "Order 50 / 200" buttons.
 - **Hits:** title, hype now, copies, sold, "Order 20".
 - **Today:** visitors, conversion, revenue, profit, and a **lost-sales table by reason × category**. This is the panel testers should learn from.
 - **Day report** modal at 21:00 with the same numbers plus yesterday's for comparison.

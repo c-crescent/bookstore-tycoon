@@ -1,3 +1,4 @@
+import { occupied } from './build';
 import { dailyWage } from './hiring';
 import type { Content } from '../content/schemas';
 import { hypeOn, shelfPrice } from './formulas';
@@ -7,7 +8,7 @@ import { GRADES, hasTier, lineCost, lineId, lineLicensed, lineRrp } from './line
 import { expansionBlock, expansionTotals } from './store';
 import type { Customer, DayStats, Grade, ScenarioResult, SimState, Speed } from './state';
 import { goalDays, totalProfit } from './goals';
-import { clock, weekday } from './time';
+import { clock, ticksPerDay, weekday } from './time';
 
 /** Panel data, sent to the UI at about 4 Hz (M0 spec §6.2). */
 export interface UiSnapshot {
@@ -20,7 +21,7 @@ export interface UiSnapshot {
   reputation: number;
   categories: { id: string; name: string; color: string }[];
   /** One row per category and grade (new, used). */
-  lines: { id: string; category: string; grade: Grade; name: string; color: string; licensed: boolean; backroom: number; shelf: number; capacity: number; avgCost: number; unitCost: number; rrp: number; markup: number; price: number }[];
+  lines: { id: string; category: string; grade: Grade; name: string; color: string; licensed: boolean; storage: number; shelf: number; capacity: number; avgCost: number; unitCost: number; rrp: number; markup: number; price: number }[];
   /** Per category: how many tiers are owned, and each tier's state. */
   licenses: { category: string; name: string; color: string; level: number; tiers: { id: string; name: string; description: string; cost: number; state: 'owned' | 'next' | 'later' }[] }[];
   /** Why the shop can't open yet (only while it is closed). */
@@ -29,8 +30,8 @@ export interface UiSnapshot {
   suggestedCost: number;
   /** False once anything has been bought: the suggested shop is for a fresh start only. */
   suggestedAvailable: boolean;
-  hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; rrp: number; cost: number }[];
-  orders: { id: number; label: string; units: number; arrivesDay: number }[];
+  hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; storage: number; onTable: number; sold: number; markup: number; price: number; rrp: number; cost: number }[];
+  orders: { id: number; label: string; units: number; arrives: string }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
   canHire: boolean;
   playerName: string;
@@ -74,6 +75,8 @@ export interface RenderFrame {
   fixtures: { id: number; fill: number; tip: string }[];
   staff: { id: number; x: number; y: number; isOwner: boolean; role: 'till' | 'stock' }[];
   customers: CustomerToken[];
+  /** Tiles someone is on or stepping onto: nothing can be put there. */
+  busy: number[];
 }
 
 export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
@@ -93,7 +96,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       return {
         id, category: cat.id, grade: g, name: g === 'used' ? `${cat.name} (used)` : cat.name, color: cat.color,
         licensed: lineLicensed(s, cat.id, g),
-        backroom: s.store.pools[id]?.units ?? 0,
+        storage: s.store.pools[id]?.units ?? 0,
         shelf: shelves.reduce((a, f) => a + (f.kind === 'shelf' ? f.units : 0), 0),
         capacity: shelves.reduce((a, f) => a + (f.kind === 'shelf' ? f.capacity : 0), 0),
         avgCost: s.store.pools[id]?.avgCost ?? lineCost(c, cat.id, g),
@@ -116,7 +119,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     hits: s.store.hits.map((h) => ({
       id: h.id, title: h.title, author: h.author, category: h.category, tier: h.tier, licensed: hasTier(s, h.category, h.tier),
       activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day && hasTier(s, h.category, h.tier), hype: hypeOn(h.hype, s.day),
-      backroom: h.backroom,
+      storage: h.storage,
       onTable: s.store.fixtures.reduce((a, f) => a + (f.kind === 'feature' && f.hitId === h.id ? f.units : 0), 0),
       sold: h.sold, markup: h.markup, price: shelfPrice(h.rrp, h.markup), rrp: h.rrp, cost: h.cost,
     })),
@@ -146,7 +149,9 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       id: o.id,
       label: o.kind === 'category' ? (c.categories.find((x) => x.id === String(o.target).split(':')[0])?.name ?? String(o.target)) + (String(o.target).endsWith(':used') ? ' (used)' : '') : (s.store.hits.find((h) => h.id === o.target)?.title ?? 'Hit'),
       units: o.units,
-      arrivesDay: o.arrivesDay,
+      // A time today, or "at opening" when it cannot get here before closing.
+      arrives: !s.awaitingContinue && s.tickOfDay + o.arrivesTick - s.tick < ticksPerDay(c.balance)
+        ? `at ${clock(c.balance, s.tickOfDay + o.arrivesTick - s.tick).label}` : 'at opening',
     })),
     inStore: s.customers.length,
     today: s.dayStats,
@@ -182,6 +187,7 @@ export function renderFrame(s: SimState, c: Content): RenderFrame {
   };
   return {
     tick: s.tick,
+    busy: [...occupied(s)],
     fixtures: s.store.fixtures.map((f) => ({ id: f.id, fill: f.kind === 'till' ? 1 : f.capacity > 0 ? f.units / f.capacity : 0, tip: fixtureTip(f) })),
     staff: s.staff.map((x) => ({ id: x.id, x: x.x, y: x.y, isOwner: x.isOwner, role: x.role })),
     customers: s.customers.map((cu) => ({

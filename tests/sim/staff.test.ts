@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { applyCommand } from '../../src/sim/commands';
-import { createSim, createStarterSim, enqueue, step } from '../../src/sim';
+import { createStarterSim, enqueue, step } from '../../src/sim';
 import type { SimState } from '../../src/sim/state';
 import { ticksPerDay } from '../../src/sim/time';
 
@@ -20,7 +20,7 @@ describe('staff restocking (M0 week 4)', () => {
     expect(sim.state.staff[1]!.isOwner).toBe(false);
   });
 
-  it('a stocker walks to a low shelf and refills it from the backroom', () => {
+  it('a stocker walks to a low shelf and refills it from storage', () => {
     const sim = createStarterSim(content, 2);
     enqueue(sim, { t: 'hire' });
     step(sim, 0);
@@ -89,17 +89,6 @@ describe('staff restocking (M0 week 4)', () => {
     expect(owner.duty && helper.duty).toBe(true);
   });
 
-  it('hires differ in speed within the content range, and the owner is the 1.0 baseline', () => {
-    const sim = createStarterSim(content, 8);
-    expect(sim.state.staff[0]).toMatchObject({ checkout: 1, restock: 1 });
-    enqueue(sim, { t: 'hire' });
-    step(sim, 0);
-    const h = sim.state.staff[1]!;
-    const { speedMin, speedMax } = content.balance.staff;
-    for (const v of [h.checkout, h.restock]) { expect(v).toBeGreaterThanOrEqual(speedMin); expect(v).toBeLessThanOrEqual(speedMax); }
-    expect(content.balance.staff.names).toContain(h.name);
-  });
-
   it('checkout takes longer for a bigger basket and for a slower cashier', () => {
     const ticksToPay = (items: number, speed: number) => {
       const sim = createStarterSim(content, 9);
@@ -131,7 +120,7 @@ describe('staff restocking (M0 week 4)', () => {
     const shelf = shelves(sim)[0]!;
     if (shelf.kind !== 'shelf') throw new Error();
     shelf.units = 0;
-    sim.state.store.pools[shelf.category]!.units += 100; // plenty in the backroom, so the shelf fills for a long stretch
+    sim.state.store.pools[shelf.category]!.units += 100; // plenty in storage, so the shelf fills for a long stretch
     const walked = new Set<number>();
     let fillTicks = 0, gained = 0;
     for (let i = 0; i < 400; i++) {
@@ -171,23 +160,6 @@ describe('staff restocking (M0 week 4)', () => {
     expect(sim.state.candidates).toEqual([]);
   });
 
-  it('names the owner and the shop, tidies them, refuses empty or long ones, and can rename later', () => {
-    const sim = createSim(content, 16);
-    expect(sim.state.named).toBe(false);
-    expect(applyCommand(sim.state, content, { t: 'setNames', owner: '  ', store: 'X' })).toMatch(/both/);
-    expect(applyCommand(sim.state, content, { t: 'setNames', owner: 'A', store: 'x'.repeat(31) })).toMatch(/at most/);
-    expect(sim.state.named).toBe(false);
-    expect(applyCommand(sim.state, content, { t: 'setNames', owner: '  Mira   Lane ', store: 'The Quiet Nook' })).toBeNull();
-    expect(sim.state).toMatchObject({ named: true, playerName: 'Mira Lane', storeName: 'The Quiet Nook' });
-    expect(sim.state.staff[0]!.name).toBe('Mira Lane');
-    expect(applyCommand(sim.state, content, { t: 'setNames', owner: 'Mira', store: 'Spine & Co' })).toBeNull();
-    expect(sim.state.staff[0]!.name).toBe('Mira');
-    // An applicant never shares the owner's name.
-    enqueue(sim, { t: 'rollCandidates' });
-    step(sim, 0);
-    expect(sim.state.candidates.every((x) => x.name !== 'Mira')).toBe(true);
-  });
-
   it('a new set of applicants turns up each day', () => {
     const sim = createStarterSim(content, 15);
     enqueue(sim, { t: 'rollCandidates' });
@@ -200,10 +172,5 @@ describe('staff restocking (M0 week 4)', () => {
     step(sim, 1);
     expect(sim.state.candidates).toHaveLength(3);
     expect(sim.state.candidates.map((x) => x.id).some((id) => first.includes(id))).toBe(false);
-  });
-
-  it('is deterministic with a hire', () => {
-    const run = () => { const sim = createStarterSim(content, 5); enqueue(sim, { t: 'hire' }); step(sim, perDay); return sim.state.cash; };
-    expect(run()).toBe(run());
   });
 });

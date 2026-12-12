@@ -16,21 +16,21 @@ describe('navigation (M0 spec §4.3)', () => {
   });
 
   it('never steps onto a wall, plant or fixture, and always arrives', () => {
+    const bad: string[] = [];
     for (const goal of nav.fields.keys()) {
       for (let tile = 0; tile < nav.walkable.length; tile++) {
         if (!nav.walkable[tile] || distance(nav, goal, tile) < 0) continue;
         for (let spread = 0; spread < 4; spread++) {
           let t = tile, steps = 0;
           for (let n = nextStep(nav, goal, t, spread); n !== -1; n = nextStep(nav, goal, t, spread)) {
-            expect(nav.walkable[n]).toBe(true);
-            expect(distance(nav, goal, n)).toBe(distance(nav, goal, t) - 1);
+            if (!nav.walkable[n] || distance(nav, goal, n) !== distance(nav, goal, t) - 1) bad.push(`${goal}: ${t} to ${n}`);
             t = n;
             steps++;
           }
-          expect(distance(nav, goal, t)).toBe(0);
-          expect(steps).toBe(distance(nav, goal, tile));
+          if (distance(nav, goal, t) !== 0 || steps !== distance(nav, goal, tile)) bad.push(`${goal}: from ${tile} stopped at ${t}`);
         }
       }
     }
+    expect(bad).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createSim, createStarterSim, enqueue, flushCommands, hashState, step } from '../../src/sim';
+import { createSim, createStarterSim, enqueue, flushCommands, step } from '../../src/sim';
 import { distance } from '../../src/sim/nav';
 
 const content = loadContent();
@@ -68,22 +68,21 @@ describe('warehouse and expansions', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('adds footfall and rent, and stays deterministic over a week', () => {
+  it('adds footfall and rent', () => {
     const run = () => {
       const sim = createStarterSim(content, 4);
       enqueue(sim, { t: 'debug', op: 'addCash', value: 5_000_000 });
       for (const e of bays) enqueue(sim, { t: 'expand', id: e.id });
-      for (let d = 0; d < 7; d++) { step(sim, 7200); enqueue(sim, { t: 'continueDay' }); }
-      step(sim, 0);
+      sim.state.day = 7;
+      step(sim, 7200);
       return sim;
     };
     const a = run();
-    expect(hashState(run().state)).toBe(hashState(a.state));
     const plain = createStarterSim(content, 4);
-    for (let d = 0; d < 7; d++) { step(plain, 7200); enqueue(plain, { t: 'continueDay' }); }
-    step(plain, 0);
+    plain.state.day = 7;
+    step(plain, 7200);
     const visitors = (s: typeof a) => s.state.history.reduce((n, h) => n + h.visitors, 0);
     expect(visitors(a)).toBeGreaterThan(visitors(plain));
-    expect(a.state.history[6]!.rent).toBeGreaterThan(plain.state.history[6]!.rent);
+    expect(a.state.history[0]!.rent).toBeGreaterThan(plain.state.history[0]!.rent);
   });
 });

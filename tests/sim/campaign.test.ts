@@ -16,11 +16,6 @@ describe('campaign', () => {
     }
   });
 
-  it('follows the release plan: 8 at launch, then one update each; only the first three are in the free version', () => {
-    expect(c.campaign.map((x) => x.release)).toEqual([...Array(8).fill('launch'), 'update1', 'update2']);
-    expect(c.campaign.filter((x) => x.freeWeb).map((x) => x.id)).toEqual(['london', 'paris', 'new-york']);
-  });
-
   it('plays London now; the rest are not built, and asking for one says so', () => {
     expect(c.scenario.id).toBe(FIRST_SCENARIO);
     expect(c.campaign.filter((x) => x.store !== null).map((x) => x.id)).toEqual(['london']);

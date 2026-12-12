@@ -2,7 +2,7 @@
   {
     "id": "harbour-books",
     "name": "Harbour Book Distribution",
-    "leadTimeDays": 1,
+    "leadTimeMinutes": 60,
     "minOrder": 10,
     "discountTiers": [
       { "fromUnits": 0, "discount": 0 },

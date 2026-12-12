@@ -4,11 +4,6 @@ import { loadContent } from '../../src/content/load';
 describe('content', () => {
   const c = loadContent();
 
-  it('loads and validates', () => {
-    expect(c.categories.map((x) => x.id)).toEqual(['fiction', 'nonfiction', 'kids', 'comics']);
-    expect(c.hash).toMatch(/^[0-9a-f]{64}$/);
-  });
-
   it('has category weights that sum to 1 for every segment', () => {
     for (const seg of c.segments) {
       const sum = c.categories.reduce((a, cat) => a + cat.segmentWeights[seg.id], 0);

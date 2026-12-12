@@ -26,7 +26,7 @@ export function createState(c: Content, seed: number): SimState {
   const layout = parseLayout(c);
   const b = c.balance;
 
-  // One backroom pool and one markup per stock line (new and used copies of each category).
+  // One storage pool and one markup per stock line (new and used copies of each category).
   const pools: SimState['store']['pools'] = {};
   const markup: SimState['store']['markup'] = {};
   for (const cat of c.categories) {
@@ -39,7 +39,7 @@ export function createState(c: Content, seed: number): SimState {
   const hits = c.hits.map((h) => ({
     id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost,
     tier: h.tier, affinity: { ...(h.segmentAffinity ?? {}) },
-    activeFromDay: h.hype.startDay, hype: { ...h.hype }, markup: 0, backroom: 0, sold: 0,
+    activeFromDay: h.hype.startDay, hype: { ...h.hype }, markup: 0, storage: 0, sold: 0,
   }));
   const entrance = layout.entranceTiles[0] ?? 0;
   const staff = [newStaff(id(), true, 'till', entrance, layout.w)];

@@ -35,6 +35,8 @@ export function dayEnd(s: SimState, c: Content): void {
     st.visitTicks += s.tick - cu.enteredTick;
   }
   s.history.push(st);
+  // Anything still on its way is waiting at the door next morning.
+  for (const o of s.orders) o.arrivesTick = Math.min(o.arrivesTick, s.tick);
   s.customers = [];
   s.store.tillQueue = [];
   s.reputation = Math.min(b.reputation.cap, s.reputation + b.reputation.gainPerDay);

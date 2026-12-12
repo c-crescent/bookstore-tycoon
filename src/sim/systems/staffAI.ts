@@ -8,7 +8,7 @@ import { TICKS_PER_MINUTE } from '../time';
  * Staff work (M0 spec §5.5). A staff member on the till role walks to one of a till's two work
  * spots and stays there: standing on it is what staffs the till. Everyone else restocks: they
  * pick the emptiest shelf or feature table below `restock.belowShare`, walk there and move
- * copies from the backroom at `restock.unitsPerMinute`. So serving and restocking compete for
+ * copies from storage at `restock.unitsPerMinute`. So serving and restocking compete for
  * the owner's time, and the player decides which by where they send them. A member who was sent
  * to a tile (`dest`) walks there first. Everyone has a restock and a checkout speed (the owner is 1.0).
  */
@@ -83,16 +83,16 @@ function ratio(f: Fixture): number {
   return f.kind === 'till' || f.capacity <= 0 ? 1 : f.units / f.capacity;
 }
 
-/** The best hit to put out: active first, then the most copies in the backroom. */
+/** The best hit to put out: active first, then the most copies in storage. */
 function bestHit(s: SimState) {
   return [...s.store.hits]
-    .filter((h) => h.backroom > 0)
-    .sort((a, b) => Number(b.activeFromDay <= s.day) - Number(a.activeFromDay <= s.day) || b.backroom - a.backroom || a.id - b.id)[0];
+    .filter((h) => h.storage > 0)
+    .sort((a, b) => Number(b.activeFromDay <= s.day) - Number(a.activeFromDay <= s.day) || b.storage - a.storage || a.id - b.id)[0];
 }
 
 function hasStock(s: SimState, f: Fixture): boolean {
   if (f.kind === 'shelf') return (s.store.pools[lineId(f.category, f.grade)]?.units ?? 0) > 0 && lineLicensed(s, f.category, f.grade);
-  if (f.kind === 'feature') return f.units === 0 ? !!bestHit(s) : (s.store.hits.find((h) => h.id === f.hitId)?.backroom ?? 0) > 0;
+  if (f.kind === 'feature') return f.units === 0 ? !!bestHit(s) : (s.store.hits.find((h) => h.id === f.hitId)?.storage ?? 0) > 0;
   return false;
 }
 
@@ -111,7 +111,7 @@ function pickTarget(s: SimState, ctx: SimContext, st: Staff): Fixture | null {
   return best;
 }
 
-/** Moves one copy from the backroom to the fixture. False when it is full or the backroom has none. */
+/** Moves one copy from storage to the fixture. False when it is full or storage has none. */
 function moveOne(s: SimState, f: Fixture): boolean {
   if (f.kind === 'shelf') {
     const pool = s.store.pools[lineId(f.category, f.grade)];
@@ -127,10 +127,10 @@ function moveOne(s: SimState, f: Fixture): boolean {
       f.hitId = pick.id;
     }
     const hit = s.store.hits.find((h) => h.id === f.hitId);
-    if (!hit || hit.backroom <= 0 || f.units >= f.capacity) return false;
-    hit.backroom--;
+    if (!hit || hit.storage <= 0 || f.units >= f.capacity) return false;
+    hit.storage--;
     f.units++;
-    return f.units < f.capacity && hit.backroom > 0;
+    return f.units < f.capacity && hit.storage > 0;
   }
   return false;
 }

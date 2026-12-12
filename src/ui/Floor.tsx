@@ -97,8 +97,10 @@ export function Floor() {
       return;
     }
     if (tool.mode === 'move') {
+      // On a red spot the piece stays in hand; the sim says why it cannot go there.
+      const blocked = ghostFor()?.ok === false;
       simClient.send({ t: 'move', id: tool.id, x, y, rot: tool.rot });
-      useGame.setState({ tool: { mode: 'select' }, selectedId: tool.id });
+      if (!blocked) useGame.setState({ tool: { mode: 'select' }, selectedId: tool.id });
       return;
     }
     // Clicking a person opens their panel (till or restock); clicking a piece selects it; clicking anywhere else deselects.
