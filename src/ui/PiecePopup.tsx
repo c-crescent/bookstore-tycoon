@@ -42,10 +42,9 @@ export function PiecePopup({ tile }: { tile: number }) {
         noLicenses ? <NoLicensesWarning /> : (
           <>
             <p>
-              Holds:{' '}
               <ShelfChoice category={shelf.category} grade={shelf.grade} onChange={(category, grade) => simClient.send({ t: 'setShelf', id: p.id, category, grade })} />
             </p>
-            <p className="muted">Changing it sends the shelf's books back to storage.</p>
+            <p className="muted">Changing this sends the shelf's books back to storage.</p>
             <LicenseWarning category={shelf.category} grade={shelf.grade} />
           </>
         )

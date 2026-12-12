@@ -3,6 +3,7 @@ import { loadContent } from '../../src/content/load';
 import { createSim, createStarterSim, enqueue, step, type Sim } from '../../src/sim';
 import { type LostReason, type SimState } from '../../src/sim/state';
 import { TICKS_PER_HOUR, ticksPerDay } from '../../src/sim/time';
+import { starterCommands } from '../../src/sim/starter';
 
 const content = loadContent();
 const perDay = ticksPerDay(content.balance);
@@ -138,7 +139,7 @@ describe('deliveries', () => {
 
   it('arrives one game hour after an order placed while open', () => {
     const sim = createSim(content, 1);
-    enqueue(sim, { t: 'starterShop' });
+    for (const cmd of starterCommands(content)) enqueue(sim, cmd);
     enqueue(sim, { t: 'continueDay' });
     step(sim, 100);
     order(sim);
@@ -150,7 +151,7 @@ describe('deliveries', () => {
 
   it('arrives at the next opening when the shop closes first', () => {
     const sim = createSim(content, 1);
-    enqueue(sim, { t: 'starterShop' });
+    for (const cmd of starterCommands(content)) enqueue(sim, cmd);
     enqueue(sim, { t: 'continueDay' });
     step(sim, ticksPerDay(content.balance) - 10);
     order(sim);

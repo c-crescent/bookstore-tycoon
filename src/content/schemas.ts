@@ -154,11 +154,6 @@ export const StoreLayout = z.object({
   segmentMix: perSegment,
   legend: z.record(z.string().length(1), z.string()),
   rows: z.array(z.string()).min(3),
-  /** The old pre-built shop: the suggested layout, and what tests and the bot start from. */
-  starter: z.object({
-    stockPerCategory: z.number().int().nonnegative(),
-    placements: z.array(z.object({ type: z.string(), x: z.number().int(), y: z.number().int(), rot: z.union([z.literal(0), z.literal(1)]).default(0), category: z.string().optional() })),
-  }),
   expansions: z.array(Expansion).default([]),
 }).refine((s) => s.rows.every((r) => r.length === s.rows[0]!.length), { message: 'all rows must be the same width' })
   .refine((s) => s.rows.join('').split('').every((ch) => ch in s.legend), { message: 'every tile character needs a legend entry' })

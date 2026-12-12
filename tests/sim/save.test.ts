@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { createSim, enqueue, flushCommands, hashState, replaySave, saveOf, step } from '../../src/sim';
+import { starterCommands } from '../../src/sim/starter';
 import { ticksPerDay } from '../../src/sim/time';
 
 const content = loadContent();
@@ -8,7 +9,7 @@ const content = loadContent();
 describe('saved games', () => {
   it('replaying a save rebuilds exactly the same game', () => {
     const sim = createSim(content, 21);
-    enqueue(sim, { t: 'starterShop' });
+    for (const cmd of starterCommands(content)) enqueue(sim, cmd);
     enqueue(sim, { t: 'continueDay' });
     flushCommands(sim);
     // Play like the worker: batches of ticks with commands landing between them.

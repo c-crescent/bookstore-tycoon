@@ -88,8 +88,6 @@ a { color: var(--accent); }
 .themeopt .chips i:first-child { border-radius: 4px 0 0 4px; }
 .themeopt .chips i:last-child { border-radius: 0 4px 4px 0; }
 
-.suggest { white-space: nowrap; padding: 0.45rem 1rem; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
-.suggest:disabled { box-shadow: none; }
 .hiring { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
 .hiring h3 { font-size: 0.95rem; margin: 0 0 0.4rem; }
 

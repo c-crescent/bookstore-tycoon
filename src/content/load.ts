@@ -64,11 +64,6 @@ export function loadContent(scenarioId: string = FIRST_SCENARIO): Content {
   if (problems.length === 0) {
     const catIds = new Set(c.categories.map((x) => x.id));
     for (const h of c.hits) if (!catIds.has(h.category)) problems.push(`hits.m0.json: ${h.id}: unknown category "${h.category}"`);
-    const types = new Set(c.furniture.items.map((x) => x.id));
-    for (const p of c.store.starter.placements) {
-      if (!types.has(p.type)) problems.push(`stores/m0-shop.json: starter: unknown furniture "${p.type}"`);
-      if (p.category !== undefined && !catIds.has(p.category)) problems.push(`stores/m0-shop.json: starter: unknown category "${p.category}"`);
-    }
     const mix = Object.values(c.store.segmentMix).reduce((a, b) => a + b, 0);
     if (Math.abs(mix - 1) > 1e-6) problems.push(`stores/m0-shop.json: segmentMix sums to ${mix}, not 1`);
   }

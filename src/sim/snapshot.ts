@@ -3,7 +3,6 @@ import { dailyWage } from './hiring';
 import type { Content } from '../content/schemas';
 import { hypeOn, shelfPrice } from './formulas';
 import { openBlockers } from './build';
-import { starterCost, untouched } from './starter';
 import { GRADES, hasTier, lineCost, lineId, lineLicensed, lineRrp } from './lines';
 import { expansionBlock, expansionTotals } from './store';
 import type { Customer, DayStats, Grade, ScenarioResult, SimState, Speed } from './state';
@@ -26,10 +25,6 @@ export interface UiSnapshot {
   licenses: { category: string; name: string; color: string; level: number; tiers: { id: string; name: string; description: string; cost: number; state: 'owned' | 'next' | 'later' }[] }[];
   /** Why the shop can't open yet (only while it is closed). */
   openBlockers: string[];
-  /** What the suggested layout costs (furniture, licenses and opening stock). */
-  suggestedCost: number;
-  /** False once anything has been bought: the suggested shop is for a fresh start only. */
-  suggestedAvailable: boolean;
   hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; storage: number; onTable: number; sold: number; markup: number; price: number; rrp: number; cost: number }[];
   orders: { id: number; label: string; units: number; arrives: string }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
@@ -114,8 +109,6 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       };
     }),
     openBlockers: s.awaitingContinue ? openBlockers(s) : [],
-    suggestedCost: starterCost(c),
-    suggestedAvailable: untouched(s),
     hits: s.store.hits.map((h) => ({
       id: h.id, title: h.title, author: h.author, category: h.category, tier: h.tier, licensed: hasTier(s, h.category, h.tier),
       activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day && hasTier(s, h.category, h.tier), hype: hypeOn(h.hype, s.day),

@@ -5,6 +5,7 @@ import { applyCommand, type Command } from './commands';
 import type { SimContext } from './context';
 import { createState } from './init';
 import { buildNav, type Nav } from './nav';
+import { starterCommands } from './starter';
 import type { SimState } from './state';
 import { arrivals } from './systems/arrivals';
 import { customerAI } from './systems/customerAI';
@@ -31,17 +32,17 @@ export interface Sim {
 }
 
 /** Commands that change the floor plan or what the fixtures hold. */
-const LAYOUT_COMMANDS = new Set<Command['t']>(['expand', 'place', 'move', 'sell', 'setShelf', 'starterShop']);
+const LAYOUT_COMMANDS = new Set<Command['t']>(['expand', 'place', 'move', 'sell', 'setShelf']);
 
 export function createSim(content: Content, seed: number): Sim {
   const state = createState(content, seed);
   return { state, content, nav: buildNav(state.store), log: [], queue: [], layoutVersion: 0 };
 }
 
-/** A sim that starts from the suggested layout, with the shop open at the start of day 1 (tests, bot, headless runs). */
+/** A sim that starts with a furnished, stocked shop, with the shop open at the start of day 1 (tests, bot, headless runs). */
 export function createStarterSim(content: Content, seed: number): Sim {
   const sim = createSim(content, seed);
-  enqueue(sim, { t: 'starterShop' });
+  for (const cmd of starterCommands(content)) enqueue(sim, cmd);
   enqueue(sim, { t: 'continueDay' });
   const errors = flushCommands(sim);
   if (errors.length > 0) throw new Error(`starter shop failed: ${errors.join('; ')}`);

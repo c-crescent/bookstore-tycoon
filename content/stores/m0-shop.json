@@ -1,7 +1,7 @@
 {
   "id": "m0-shop",
   "name": "Corner Shop",
-  "$layoutFrom": "The starting shop (12x8 of floor, no wall tiles: the renderer draws a border wherever floor meets locked space or the street, bottom middle of a 36x14 warehouse, with two rows of street along the bottom: customers arrive from there and leave back to it). The rest of the warehouse is locked ('#') until an expansion is bought; each expansion's rows overwrite a rectangle, opening the old wall. Furniture is placed by the player; 'starter' is the old pre-built shop, for the suggested layout and for tests.",
+  "$layoutFrom": "The starting shop (12x8 of floor, no wall tiles: the renderer draws a border wherever floor meets locked space or the street, bottom middle of a 36x14 warehouse, with two rows of street along the bottom: customers arrive from there and leave back to it). The rest of the warehouse is locked ('#') until an expansion is bought; each expansion's rows overwrite a rectangle, opening the old wall. Furniture is placed by the player.",
   "footfallPerHour": 9,
   "segmentMix": {
     "students": 0.25,
@@ -144,19 +144,5 @@
         "............."
       ]
     }
-  ],
-  "starter": {
-    "stockPerCategory": 150,
-    "placements": [
-      { "type": "shelf-3", "x": 12, "y": 6, "category": "fiction" },
-      { "type": "shelf-3", "x": 15, "y": 6, "category": "nonfiction" },
-      { "type": "shelf-3", "x": 18, "y": 6, "category": "kids" },
-      { "type": "shelf-3", "x": 21, "y": 6, "category": "comics" },
-      { "type": "shelf-3", "x": 12, "y": 12, "category": "fiction" },
-      { "type": "feature-2", "x": 16, "y": 9 },
-      { "type": "plant", "x": 13, "y": 9 },
-      { "type": "plant", "x": 22, "y": 9 },
-      { "type": "till", "x": 20, "y": 12 }
-    ]
-  }
+  ]
 }

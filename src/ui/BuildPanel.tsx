@@ -1,5 +1,4 @@
 import { money0 } from './money';
-import { simClient } from './simClient';
 import { useGame } from './store';
 
 type Grade = 'new' | 'used';
@@ -81,20 +80,7 @@ export function BuildPanel() {
   };
   return (
     <section className="panel">
-      <div className="panelhead">
-        {/* A big, one-off decision: it stands out, and goes away (greyed) once you have bought anything. */}
-        <button
-          className="primary suggest"
-          disabled={!snap.suggestedAvailable || snap.cash < snap.suggestedCost}
-          title={!snap.suggestedAvailable ? 'Only for a fresh start: you have already bought something'
-            : snap.cash < snap.suggestedCost ? 'Not enough cash'
-            : 'Buys used and basic licenses for every category, a till, shelves, a feature table, plants and 150 books of each category'}
-          onClick={() => simClient.send({ t: 'starterShop' })}>
-          Use the suggested shop ({money0(snap.suggestedCost)})
-        </button>
-      </div>
       <p>Cash {money0(snap.cash)}. Pick a piece, then click the floor to place it. <strong>R</strong> turns it, right-click puts it down. Open floor only: bays you have not opened are off limits.</p>
-      {snap.suggestedAvailable && <p className="muted">The suggested shop buys used and basic licenses for every category, a till, shelves, a feature table, plants and 150 books of each category.</p>}
       <table className="t-build">
         <thead><tr><th>Piece</th><th>Size</th><th>Holds</th><th>Price</th><th>Have</th><th /></tr></thead>
         <tbody>
@@ -109,7 +95,7 @@ export function BuildPanel() {
                 <td>{it.capacityPerTile > 0 ? `${it.capacityPerTile * it.w * it.h} books` : '—'}</td>
                 <td>{money0(it.price)}</td>
                 <td>{have}{it.maxCount ? `/${it.maxCount}` : ''}</td>
-                <td><button aria-pressed={active} disabled={full || snap.cash < it.price} title={full ? 'You have the most allowed' : undefined} onClick={() => pick(it.id)}>{active ? 'Placing…' : 'Place'}</button></td>
+                <td><button aria-pressed={active} disabled={full || snap.cash < it.price} title={full ? 'You have the most allowed' : undefined} onClick={() => pick(it.id)}>{active ? 'Placing…' : 'Purchase'}</button></td>
               </tr>
             );
           })}

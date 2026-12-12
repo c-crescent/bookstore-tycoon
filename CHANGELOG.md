@@ -7,10 +7,17 @@ All notable changes to Corners, Margins & Pages. The format follows [Keep a Chan
 ### Changed
 
 - **Faster deliveries.** Orders arrive one game hour after you place them instead of the next morning. Saved games from before this change cannot be loaded.
+- **Every game starts from scratch.** All saves begin with an empty shop. Saved games from earlier builds cannot be loaded.
+- **Shelf panel.** The "Holds:" label is gone and the note below the choices is reworded.
+- **Build window.** The "Place" button is now "Purchase".
 - **Storage.** The backroom is now called storage.
 - **Pricing.** The markup slider is gone. Type a markup percentage or a shelf price, and the other updates as you type.
 - **Copy a markup.** The `%` beside a markup is a button that copies it to every line in that table (all stock, or all hit titles).
 - **Moving furniture.** A piece's panel is hidden while you move it, and its Turn button is gone: press `R`.
+
+### Removed
+
+- **Suggested shop.** The button that bought a ready-made layout is gone.
 
 ### Fixed
 

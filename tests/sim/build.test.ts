@@ -1,4 +1,3 @@
-import { untouched } from '../../src/sim/starter';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
 import { createSim, createStarterSim, enqueue, flushCommands, step, type Sim } from '../../src/sim';
@@ -56,20 +55,6 @@ describe('the empty start', () => {
     expect(send(sim, { t: 'continueDay' })).toMatch(/license/);
     send(sim, { t: 'setShelf', id: fixtureAt(sim, 13, 7)!.id, category: 'fiction', grade: 'used' });
     expect(send(sim, { t: 'continueDay' })).toBeNull();
-  });
-
-  it('the suggested shop is only for a fresh start: anything bought first refuses it', () => {
-    const sim = createSim(content, 3);
-    expect(untouched(sim.state)).toBe(true);
-    send(sim, { t: 'place', type: 'plant', x: 14, y: 9 });
-    expect(untouched(sim.state)).toBe(false);
-    expect(send(sim, { t: 'starterShop' })).toMatch(/fresh start/);
-    const other = createSim(content, 4);
-    send(other, { t: 'buyLicense', category: 'fiction', tier: 'used' });
-    expect(send(other, { t: 'starterShop' })).toMatch(/fresh start/);
-    const fresh = createSim(content, 5);
-    expect(send(fresh, { t: 'starterShop' })).toBeNull();
-    expect(untouched(fresh.state)).toBe(false);
   });
 
   it('the opening order arrives as the shop opens and the shelves are filled', () => {

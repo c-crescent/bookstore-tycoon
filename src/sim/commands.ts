@@ -8,7 +8,6 @@ import { CANDIDATES_PER_DAY, rollCandidate } from './hiring';
 import { MARKUP_MAX, MARKUP_MIN, NAME_MAX, ORDER_MAX } from './limits';
 import { cleanName, nameLength } from './sanitize';
 import { gradeTier, hasTier, lineCost, lineId, tierLevel } from './lines';
-import { starterCommands, untouched } from './starter';
 import { applyExpansion, expansionBlock } from './store';
 import type { CategoryId, Grade, SimState, Speed } from './state';
 import { deliveries } from './systems/deliveries';
@@ -23,8 +22,6 @@ export type Command =
   | { t: 'move'; id: number; x: number; y: number; rot: 0 | 1 }
   | { t: 'sell'; id: number }
   | { t: 'setShelf'; id: number; category: CategoryId; grade: Grade }
-  /** Buys the suggested layout (the old pre-built shop): licenses, furniture and opening stock. */
-  | { t: 'starterShop' }
   | { t: 'orderHit'; hitId: number; units: number }
   | { t: 'setHitMarkup'; hitId: number; markup: number }
   /** Brings up today's applicants (the same three until the day ends). */
@@ -149,14 +146,6 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
     case 'move': return moveFurniture(s, c, cmd.id, cmd.x, cmd.y, cmd.rot);
     case 'sell': return sellFurniture(s, c, cmd.id);
     case 'setShelf': return setShelf(s, c, cmd.id, cmd.category, cmd.grade);
-    case 'starterShop': {
-      if (!untouched(s)) return 'The suggested shop is only for a fresh start: you have already bought something';
-      for (const sub of starterCommands(c)) {
-        const err = applyCommand(s, c, sub);
-        if (err) return err;
-      }
-      return null;
-    }
     case 'continueDay': {
       if (!s.awaitingContinue) return null;
       const blockers = openBlockers(s);
