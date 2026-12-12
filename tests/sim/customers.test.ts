@@ -1,24 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content/load';
+import { content, perDay } from '../helpers';
 import { createStarterSim, step } from '../../src/sim';
-import { TICKS_PER_HOUR, TICKS_PER_MINUTE, ticksPerDay } from '../../src/sim/time';
-
-const content = loadContent();
+import { TICKS_PER_HOUR, TICKS_PER_MINUTE } from '../../src/sim/time';
 
 describe('customers (M0 week 2)', () => {
-  it('walk only on walkable tiles and stay inside the shop', () => {
-    const sim = createStarterSim(content, 4);
-    const { w, h } = sim.state.store;
-    const bad: string[] = [];
-    for (let i = 0; i < ticksPerDay(content.balance) - 1; i += 5) {
-      step(sim, 5);
-      for (const cu of sim.state.customers) {
-        if (!sim.nav.walkable[cu.tile] || cu.x <= 0 || cu.y <= 0 || cu.x >= w || cu.y >= h) bad.push(`customer ${cu.id} on tile ${cu.tile}`);
-      }
-    }
-    expect(bad).toEqual([]);
-  });
-
   it('go to a shelf of the genre they want, browse, and leave', () => {
     const sim = createStarterSim(content, 2);
     const seen = new Map<number, Set<string>>();
@@ -41,7 +26,7 @@ describe('customers (M0 week 2)', () => {
 
   it('account for every visitor by closing time, with a plausible visit length', () => {
     const sim = createStarterSim(content, 3);
-    step(sim, ticksPerDay(content.balance));
+    step(sim, perDay);
     const day = sim.state.history[0]!;
     expect(day.departed).toBe(day.visitors);
     expect(sim.state.customers).toHaveLength(0);
@@ -53,20 +38,23 @@ describe('customers (M0 week 2)', () => {
 });
 
 describe('the street', () => {
-  it('customers appear on the street, walk in through the door, and leave back to it', () => {
+  it('customers appear on the street, walk in through the door on walkable tiles, and leave back to it', () => {
     const sim = createStarterSim(content, 6);
-    const { grid, w } = sim.state.store;
+    const { grid, w, h } = sim.state.store;
+    const bad: string[] = [];
     const kind = (t: number) => grid[t]!.kind;
     const seen = new Map<number, { first: number; sawDoor: boolean; sawShop: boolean }>();
-    for (let i = 0; i < ticksPerDay(content.balance) - 1; i += 2) {
+    for (let i = 0; i < perDay - 1; i += 2) {
       step(sim, 2);
       for (const cu of sim.state.customers) {
+        if (!sim.nav.walkable[cu.tile] || cu.x <= 0 || cu.y <= 0 || cu.x >= w || cu.y >= h) bad.push(`customer ${cu.id} on tile ${cu.tile}`);
         const r = seen.get(cu.id) ?? { first: cu.tile, sawDoor: false, sawShop: false };
         if (kind(cu.tile) === 'entrance') r.sawDoor = true;
         if (kind(cu.tile) === 'floor') r.sawShop = true;
         seen.set(cu.id, r);
       }
     }
+    expect(bad).toEqual([]);
     expect(seen.size).toBeGreaterThan(30);
     for (const [id, r] of seen) {
       expect(kind(r.first), `customer ${id} started on the street`).toBe('street');
@@ -76,6 +64,5 @@ describe('the street', () => {
     const sources = new Set([...seen.values()].map((r) => (r.first % w === 0 ? 'left' : r.first % w === w - 1 ? 'right' : 'bottom')));
     expect(sources).toEqual(new Set(['left', 'right', 'bottom']));
     expect([...seen.values()].filter((r) => r.sawDoor && r.sawShop).length).toBeGreaterThan(20);
-    expect(sim.state.history[0]!.departed).toBe(sim.state.history[0]!.visitors);
   });
 });

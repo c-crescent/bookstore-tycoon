@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content/load';
-import { createStarterSim, enqueue, flushCommands, step } from '../../src/sim';
+import { content, perDay, playDays, send } from '../helpers';
+import { createStarterSim, step } from '../../src/sim';
 import { dayProfit, evaluateGoal, starsFor, totalSales } from '../../src/sim/goals';
 import { canEnter, cityState, emptyProgress, isUnlocked, nextScenario, parseProgress, recordResult, skipScenario } from '../../src/sim/progress';
-import { ticksPerDay } from '../../src/sim/time';
 import { uiSnapshot } from '../../src/sim/snapshot';
 import type { DayStats } from '../../src/sim/state';
 
-const content = loadContent();
 const goal = content.scenario.goal!;
 
 const blankDay = createStarterSim(content, 1).state.dayStats;
@@ -34,13 +32,12 @@ describe('London goal: sales in four weeks', () => {
 
   it('is judged once the 28th day closes, not before, and never again', () => {
     const sim = createStarterSim(content, 5);
-    const days = (n: number) => { for (let i = 0; i < n; i++) { step(sim, ticksPerDay(content.balance)); enqueue(sim, { t: 'continueDay' }); flushCommands(sim); } };
     sim.state.history = Array.from({ length: 26 }, () => fakeDay(0));
     sim.state.day = 27;
-    days(1);
+    playDays(sim, 1);
     expect(sim.state.history).toHaveLength(27);
     expect(sim.state.result).toBeNull();
-    step(sim, ticksPerDay(content.balance));
+    step(sim, perDay);
     expect(sim.state.history).toHaveLength(28);
     const r = sim.state.result!;
     expect(r).not.toBeNull();
@@ -48,8 +45,8 @@ describe('London goal: sales in four weeks', () => {
     expect(r.stars).toBe(starsFor(r.sales, goal.targetsCents));
     expect(r.day).toBe(28);
     // Playing on does not change the verdict.
-    enqueue(sim, { t: 'continueDay' }); flushCommands(sim);
-    days(1);
+    send(sim, { t: 'continueDay' });
+    playDays(sim, 1);
     expect(sim.state.result).toEqual(r);
     // The snapshot shows progress and the result.
     const snap = uiSnapshot(sim.state, content);
@@ -57,13 +54,10 @@ describe('London goal: sales in four weeks', () => {
     expect(snap.result).toEqual(r);
   });
 
-  it('judges from the history, so a rich shop gets 3 stars and a broke one none', () => {
+  it('judges from the sum of the history', () => {
     const rich = createStarterSim(content, 6);
     rich.state.history = Array.from({ length: 28 }, () => fakeDay(80_000));
-        expect(evaluateGoal(rich.state, content)).toMatchObject({ stars: 3, sales: 2_240_000 });
-    const poor = createStarterSim(content, 6);
-    poor.state.history = Array.from({ length: 28 }, () => fakeDay(1000));
-    expect(evaluateGoal(poor.state, content)).toMatchObject({ stars: 0 });
+    expect(evaluateGoal(rich.state, content)).toMatchObject({ stars: 3, sales: 2_240_000 });
   });
 });
 

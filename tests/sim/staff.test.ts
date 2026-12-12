@@ -1,24 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content/load';
+import { booksInShop, content, perDay, reach, salesFor, send } from '../helpers';
 import { applyCommand } from '../../src/sim/commands';
 import { createStarterSim, enqueue, step } from '../../src/sim';
 import type { SimState } from '../../src/sim/state';
-import { ticksPerDay } from '../../src/sim/time';
 
-const content = loadContent();
-const perDay = ticksPerDay(content.balance);
 /** A starter shop that has sold enough to hire. */
-function veteranSim(seed: number) {
-  const sim = createStarterSim(content, seed);
-  sim.state.store.salesCents = content.levels.levels[content.levels.assistantLevel - 1]!.xp * 100;
-  return sim;
-}
+const veteranSim = (seed: number) => reach(createStarterSim(content, seed), content.levels.assistantLevel);
 const shelves = (sim: ReturnType<typeof createStarterSim>) => sim.state.store.fixtures.filter((f) => f.kind === 'shelf');
 
 describe('staff restocking (M0 week 4)', () => {
   it('refuses to hire below the level that opens it', () => {
     const sim = createStarterSim(content, 1);
-    sim.state.store.salesCents = content.levels.levels[content.levels.assistantLevel - 1]!.xp * 100 - 1;
+    sim.state.store.salesCents = salesFor(content.levels.assistantLevel) - 1;
     for (const cmd of [{ t: 'rollCandidates' }, { t: 'hire' }] as const) expect(applyCommand(sim.state, content, cmd)).toMatch(/level 5/);
     sim.state.store.salesCents += 1;
     expect(applyCommand(sim.state, content, { t: 'hire' })).toBeNull();
@@ -55,11 +48,10 @@ describe('staff restocking (M0 week 4)', () => {
   it('does not create or lose books', () => {
     const sim = veteranSim(3);
     enqueue(sim, { t: 'hire' });
-    const total = () => sim.state.store.fixtures.reduce((a, f) => a + (f.kind === 'till' ? 0 : f.units), 0) + Object.values(sim.state.store.pools).reduce((a, p) => a + p.units, 0) + sim.state.customers.reduce((a, c) => a + c.basket.length, 0);
     for (const f of shelves(sim)) if (f.kind === 'shelf') { sim.state.store.pools[f.genre]!.units += f.units - 10; f.units = 10; }
-    const start = total();
+    const start = booksInShop(sim.state);
     step(sim, 1500);
-    expect(total()).toBe(start - sim.state.dayStats.unitsSold);
+    expect(booksInShop(sim.state)).toBe(start - sim.state.dayStats.unitsSold);
   });
 
   it('the owner goes to a till spot and staffs the till; switched to restock, they fill shelves', () => {
@@ -181,7 +173,7 @@ describe('staff restocking (M0 week 4)', () => {
     const first = sim.state.candidates.map((x) => x.id);
     step(sim, perDay);
     expect(sim.state.candidates).toEqual([]);
-    enqueue(sim, { t: 'continueDay' });
+    send(sim, { t: 'continueDay' });
     enqueue(sim, { t: 'rollCandidates' });
     step(sim, 1);
     expect(sim.state.candidates).toHaveLength(3);

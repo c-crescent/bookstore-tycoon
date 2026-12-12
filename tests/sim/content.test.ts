@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
+import { sha256 } from '../../src/content/sha256';
 
 describe('content', () => {
   const c = loadContent();
@@ -18,8 +19,6 @@ describe('content', () => {
     expect(w.genre + w.hit + w.browse).toBeCloseTo(1, 6);
   });
 });
-
-import { sha256 } from '../../src/content/sha256';
 
 describe('sha256', () => {
   it('matches the standard test vectors, including multi-byte text and two blocks', () => {

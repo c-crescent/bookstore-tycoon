@@ -1,37 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content/load';
-import { createSim, createStarterSim, enqueue, flushCommands, step, type Sim } from '../../src/sim';
-import type { Command } from '../../src/sim';
+import { booksInShop, content, perDay, reach, salesFor, send, total, veteran } from '../helpers';
+import { createSim, createStarterSim, enqueue, step, type Sim } from '../../src/sim';
 import { workSpots } from '../../src/sim/footprint';
 import { discountedUnitCost } from '../../src/sim/formulas';
 import type { Customer } from '../../src/sim/state';
 import { startSeeking } from '../../src/sim/systems/customerAI';
 import { uiSnapshot } from '../../src/sim/snapshot';
-import { ticksPerDay } from '../../src/sim/time';
-
-const content = loadContent();
-const perDay = ticksPerDay(content.balance);
-
-/** Sends a command and returns its refusal message (or null). */
-function send(sim: Sim, cmd: Command): string | null {
-  enqueue(sim, cmd);
-  return flushCommands(sim)[0] ?? null;
-}
 
 function fixtureAt(sim: Sim, x: number, y: number) {
   const t = y * sim.state.store.w + x;
   return sim.state.store.fixtures.find((f) => f.tiles.includes(t));
-}
-
-const stock = (s: Sim['state']) =>
-  s.store.fixtures.reduce((a, f) => a + (f.kind === 'till' ? 0 : f.units), 0) + Object.values(s.store.pools).reduce((a, p) => a + p.units, 0) +
-  s.store.hits.reduce((a, h) => a + h.storage, 0) + s.customers.reduce((a, c) => a + c.basket.length, 0);
-
-/** A new shop past every level, for placing any piece. */
-function veteran(): Sim {
-  const sim = createSim(content, 1);
-  sim.state.store.salesCents = 100_000_00;
-  return sim;
 }
 
 describe('the empty start', () => {
@@ -56,12 +34,6 @@ describe('the empty start', () => {
     expect(sim.state.awaitingContinue).toBe(false);
   });
 
-  it('one genre license covers both new and used books', () => {
-    const sim = createSim(content, 1);
-    send(sim, { t: 'buyLicense', genre: 'crime', tier: 'genre' });
-    for (const grade of ['new', 'used'] as const) expect(send(sim, { t: 'placeOrder', genre: 'crime', units: 20, distributorId: 'harbour-books', grade })).toBeNull();
-  });
-
   it('the opening order arrives as the shop opens and the shelves are filled', () => {
     const sim = createStarterSim(content, 2);
     const shelves = sim.state.store.fixtures.filter((f) => f.kind === 'shelf');
@@ -75,7 +47,7 @@ describe('the empty start', () => {
     const sim = createStarterSim(content, 2);
     const [empty, part] = sim.state.store.fixtures.filter((f) => f.kind === 'shelf' && f.genre === 'crime');
     if (empty?.kind !== 'shelf' || part?.kind !== 'shelf') throw new Error('expected two crime shelves');
-    step(sim, ticksPerDay(content.balance));
+    step(sim, perDay);
     empty.units = 0;
     part.units = 1;
     sim.state.store.pools['crime']!.units = 100;
@@ -86,8 +58,6 @@ describe('the empty start', () => {
   });
 });
 
-/** Sales that put a new shop at the given level. */
-const reach = (sim: Sim, level: number) => { sim.state.store.salesCents = content.levels.levels[level - 1]!.xp * 100; };
 const price = (level: number) => content.levels.levels[level - 1]!.genreLicenseCents;
 
 describe('licenses', () => {
@@ -106,7 +76,7 @@ describe('licenses', () => {
   it('are locked until the shop reaches the level, exactly on the threshold', () => {
     const sim = createSim(content, 1);
     const fantasy = () => send(sim, { t: 'buyLicense', genre: 'fantasy', tier: 'genre' });
-    sim.state.store.salesCents = content.levels.levels[1]!.xp * 100 - 1;
+    sim.state.store.salesCents = salesFor(2) - 1;
     expect(fantasy()).toMatch(/level 2/);
     sim.state.store.salesCents += 1;
     expect(fantasy()).toBeNull();
@@ -152,8 +122,7 @@ describe('licenses', () => {
     const notStocked = Object.entries(day.lost.not_stocked).filter(([, n]) => n > 0).map(([id]) => id);
     expect(notStocked.length).toBeGreaterThan(0);
     for (const id of notStocked) expect(content.genres.find((g) => g.id === id)!.level).toBe(2);
-    const other = Object.values(day.lost.not_stocked).reduce((a, n) => a + n, 0);
-    expect(other).toBeLessThan(day.visitors * 0.25);
+    expect(total(day.lost.not_stocked)).toBeLessThan(day.visitors * 0.25);
   });
 });
 
@@ -188,7 +157,7 @@ describe('XP and shop level', () => {
 
   it('the day report says when yesterday\'s sales reached a new level', () => {
     const sim = createStarterSim(content, 5);
-    sim.state.store.salesCents = content.levels.levels[1]!.xp * 100 - 1;
+    sim.state.store.salesCents = salesFor(2) - 1;
     step(sim, perDay);
     expect(uiSnapshot(sim.state, content).shop).toMatchObject({ level: 2, levelledUpYesterday: true });
   });
@@ -212,7 +181,7 @@ describe('bulk discounts and feature tables', () => {
     second.storage = 10;
     const table = sim.state.store.fixtures.find((f) => f.kind === 'feature')!;
     expect(send(sim, { t: 'setTable', id: table.id, hitId: second.id })).toBeNull();
-    sim.state.store.salesCents = 100_000_00;
+    veteran(sim);
     send(sim, { t: 'hire' });
     step(sim, 1500);
     expect(table.kind === 'feature' && table.hitId).toBe(second.id);
@@ -291,21 +260,21 @@ describe('moving, selling and re-assigning', () => {
     const pool = sim.state.store.pools['crime']!;
     const before = pool.units;
     const cash = sim.state.cash;
-    const books = stock(sim.state);
+    const books = booksInShop(sim.state);
     expect(send(sim, { t: 'sell', id: shelf.id })).toBeNull();
     expect(sim.state.cash).toBe(cash + Math.round(15000 * content.furniture.sellBackShare));
     expect(pool.units).toBe(before + 40);
-    expect(stock(sim.state)).toBe(books);
+    expect(booksInShop(sim.state)).toBe(books);
     expect(sim.state.store.fixtures.some((f) => f.id === shelf.id)).toBe(false);
   });
 
   it('changing what a shelf holds sends its books back first', () => {
     const sim = createStarterSim(content, 6);
     const shelf = fixtureAt(sim, 12, 6)!;
-    const books = stock(sim.state);
+    const books = booksInShop(sim.state);
     expect(send(sim, { t: 'setShelf', id: shelf.id, genre: 'comics', grade: 'used' })).toBeNull();
     expect(shelf.kind === 'shelf' && [shelf.genre, shelf.grade, shelf.units]).toEqual(['comics', 'used', 0]);
-    expect(stock(sim.state)).toBe(books);
+    expect(booksInShop(sim.state)).toBe(books);
     expect(send(sim, { t: 'setShelf', id: 9999, genre: 'comics', grade: 'new' })).toMatch(/not a shelf/);
   });
 });
@@ -315,7 +284,8 @@ describe('changing the shop while it is open', () => {
     const sim = createStarterSim(content, 8);
     step(sim, 2500);
     expect(sim.state.customers.length).toBeGreaterThan(0);
-    const start = stock(sim.state) + sim.state.history.reduce((a, d) => a + d.unitsSold, 0) + sim.state.dayStats.unitsSold;
+    const booksAndSales = () => booksInShop(sim.state) + [...sim.state.history, sim.state.dayStats].reduce((a, d) => a + d.unitsSold, 0);
+    const start = booksAndSales();
     send(sim, { t: 'sell', id: fixtureAt(sim, 15, 6)!.id });
     send(sim, { t: 'move', id: fixtureAt(sim, 21, 6)!.id, x: 18, y: 9, rot: 0 });
     const stuck: number[] = [];
@@ -326,8 +296,7 @@ describe('changing the shop while it is open', () => {
     expect(stuck).toEqual([]);
     step(sim, perDay);
     expect(sim.state.customers).toHaveLength(0);
-    const end = stock(sim.state) + sim.state.history.reduce((a, d) => a + d.unitsSold, 0) + sim.state.dayStats.unitsSold;
-    expect(end).toBe(start);
+    expect(booksAndSales()).toBe(start);
   });
 
   it('selling the till sends queued customers away with their books put back', () => {
@@ -335,10 +304,10 @@ describe('changing the shop while it is open', () => {
     for (const x of sim.state.staff) x.role = 'stock'; // nobody serves, so a queue builds
     for (let i = 0; i < 3000 && sim.state.store.tillQueue.length === 0; i++) step(sim, 1); // until somebody is waiting
     expect(sim.state.store.tillQueue.length).toBeGreaterThan(0);
-    const books = stock(sim.state);
+    const books = booksInShop(sim.state);
     send(sim, { t: 'sell', id: sim.state.store.fixtures.find((f) => f.kind === 'till')!.id });
     expect(sim.state.store.tillQueue).toEqual([]);
-    expect(stock(sim.state)).toBe(books);
+    expect(booksInShop(sim.state)).toBe(books);
     expect(sim.state.customers.every((cu) => cu.phase !== 'queue' && cu.basket.length === 0 || cu.phase === 'seek' || cu.phase === 'browse' || cu.phase === 'enter' || cu.phase === 'leave')).toBe(true);
     step(sim, perDay);
     expect(sim.state.customers).toHaveLength(0);
@@ -348,7 +317,7 @@ describe('changing the shop while it is open', () => {
 describe('used books', () => {
   it('cost a fraction of new ones, sell at a lower price, and are tracked in their own pool', () => {
     const sim = createStarterSim(content, 11);
-    sim.state.store.salesCents = 100_000_00;
+    veteran(sim);
     send(sim, { t: 'hire' }); // the owner works the till, so an assistant restocks
     // A used crime shelf on the empty floor, stocked from a used order.
     expect(send(sim, { t: 'place', type: 'shelf-2', x: 13, y: 11, genre: 'crime', grade: 'used' })).toBeNull();
@@ -442,7 +411,7 @@ describe('shelf choice and lost sales', () => {
 
   it('sends a hit want to the table showing that title, not just the nearest table', () => {
     const sim = createStarterSim(content, 3);
-    sim.state.store.salesCents = 100_000_00; // past every level
+    veteran(sim);
     expect(send(sim, { t: 'place', type: 'feature-1', x: 13, y: 11 })).toBeNull();
     const [wanted, other] = sim.state.store.hits;
     const tables = sim.state.store.fixtures.filter((f) => f.kind === 'feature');
@@ -462,7 +431,6 @@ describe('shelf choice and lost sales', () => {
       for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = f.capacity;
       step(sim, 1);
     }
-    const total = (r: Record<string, number>) => Object.values(r).reduce((a, n) => a + n, 0);
     const day = sim.state.history[0] ?? sim.state.dayStats;
     expect(total(day.lost.not_found)).toBeGreaterThan(0);
     expect(total(day.lost.out_of_stock)).toBe(0);

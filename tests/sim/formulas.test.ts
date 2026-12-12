@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discountedUnitCost, foundChance, priceFactor, shelfPrice } from '../../src/sim/formulas';
+import { discountedUnitCost, foundChance, hypeOn, priceFactor, shelfPrice } from '../../src/sim/formulas';
 
 const b = { priceFalloff: 0.25, discountSlope: 0.5, discountCap: 1.15, foundChance: 0.9 };
 
@@ -45,8 +45,6 @@ describe('money helpers', () => {
     expect(discountedUnitCost(899, 200, tiers)).toBe(764);
   });
 });
-
-import { hypeOn } from '../../src/sim/formulas';
 
 describe('hypeOn', () => {
   const h = { startDay: 15, peakDay: 18, peak: 1, decayPerDay: 0.06, tail: 0.2 };

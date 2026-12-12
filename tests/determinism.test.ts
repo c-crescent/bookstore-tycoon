@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../src/content/load';
+import { content, perDay } from './helpers';
 import { createStarterSim, enqueue, hashState, step, type Command, type Sim } from '../src/sim';
-import { ticksPerDay } from '../src/sim/time';
-
-const content = loadContent();
 
 function run(seed: number, days: number, extra: Command[] = [], eachDay?: (sim: Sim, day: number) => void): Sim {
   const sim = createStarterSim(content, seed);
@@ -13,7 +10,7 @@ function run(seed: number, days: number, extra: Command[] = [], eachDay?: (sim: 
   for (const cmd of extra) enqueue(sim, cmd);
   for (let d = 0; d < days; d++) {
     eachDay?.(sim, d);
-    step(sim, ticksPerDay(content.balance));
+    step(sim, perDay);
     enqueue(sim, { t: 'continueDay' });
   }
   return sim;
