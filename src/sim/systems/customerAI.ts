@@ -1,13 +1,20 @@
 import type { Content, SegmentId } from '../../content/schemas';
 import type { SimContext } from '../context';
 import { foundChance, hypeOn, priceFactor, shelfPrice } from '../formulas';
+import { hasTier, lineCost, lineId, lineLicensed, lineRrp } from '../lines';
 import { distance, pathTiles } from '../nav';
 import { chance, pickWeighted, randInt, random } from '../rng';
 import type { CategoryId, Customer, Fixture, HitTitleState, LostReason, SimState, Want } from '../state';
 import { TICKS_PER_MINUTE } from '../time';
 
+/** Hits customers ask for: past their start day, and the shop holds the license to sell them. */
 export function activeHits(s: SimState): HitTitleState[] {
-  return s.store.hits.filter((h) => h.activeFromDay <= s.day);
+  return s.store.hits.filter((h) => h.activeFromDay <= s.day && hasTier(s, h.category, h.tier));
+}
+
+/** How much a segment asks for a title: its hype times the segment's affinity. */
+function hitWeight(s: SimState, h: HitTitleState, segment: SegmentId): number {
+  return hypeOn(h.hype, s.day) * (h.affinity[segment] ?? 1);
 }
 
 /**
@@ -19,7 +26,7 @@ export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
   const shares = { ...c.balance.wantShares };
   const hits = activeHits(s);
   // The hit share scales with total hype (a full share at 1.0); the rest goes to categories.
-  const totalHype = hits.reduce((a, h) => a + hypeOn(h.hype, s.day), 0);
+  const totalHype = hits.reduce((a, h) => a + hitWeight(s, h, segment), 0);
   const hitShare = shares.hit * Math.min(1, totalHype);
   shares.category += shares.hit - hitShare;
   shares.hit = hitShare;
@@ -30,7 +37,7 @@ export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
     return { kind, category: pickWeighted(s.rng, ids, weights) };
   }
   if (kind === 'hit') {
-    const pick = pickWeighted(s.rng, hits.map((h) => String(h.id)), Object.fromEntries(hits.map((h) => [String(h.id), hypeOn(h.hype, s.day)])));
+    const pick = pickWeighted(s.rng, hits.map((h) => String(h.id)), Object.fromEntries(hits.map((h) => [String(h.id), hitWeight(s, h, segment)])));
     return { kind, hitId: Number(pick) };
   }
   return { kind: 'browse' };
@@ -38,9 +45,10 @@ export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
 
 function candidates(s: SimState, want: Want): Fixture[] {
   const fx = s.store.fixtures;
-  if (want.kind === 'category') return fx.filter((f) => f.kind === 'shelf' && f.category === want.category);
+  // A shelf whose books the shop has no license for can never be stocked, so it is not worth walking to.
+  if (want.kind === 'category') return fx.filter((f) => f.kind === 'shelf' && f.category === want.category && lineLicensed(s, f.category, f.grade));
   if (want.kind === 'hit') return fx.filter((f) => f.kind === 'feature');
-  return fx.filter((f) => f.kind === 'shelf' || f.kind === 'feature');
+  return fx.filter((f) => (f.kind === 'shelf' && lineLicensed(s, f.category, f.grade)) || f.kind === 'feature');
 }
 
 function wantCategory(s: SimState, want: Want): CategoryId | null {
@@ -61,7 +69,15 @@ export function recordLost(s: SimState, cu: Customer, reason: LostReason, catego
  * for browsers. With no matching fixture the sale is lost as `not_stocked`.
  */
 export function startSeeking(s: SimState, ctx: SimContext, cu: Customer): void {
-  const list = candidates(s, cu.want).filter((f) => distance(ctx.nav, `f:${f.id}`, cu.tile) >= 0);
+  let list = candidates(s, cu.want).filter((f) => distance(ctx.nav, `f:${f.id}`, cu.tile) >= 0);
+  if (cu.want.kind === 'category') {
+    // With both used and new shelves for the category, the segment's taste for used books decides which.
+    const used = list.filter((f) => f.kind === 'shelf' && f.grade === 'used');
+    if (used.length > 0 && used.length < list.length) {
+      const seg = ctx.content.segments.find((x) => x.id === cu.segment)!;
+      list = chance(s.rng, seg.usedShare) ? used : list.filter((f) => !used.includes(f));
+    }
+  }
   if (list.length === 0) {
     recordLost(s, cu, 'not_stocked', wantCategory(s, cu.want));
     leave(cu);
@@ -94,7 +110,7 @@ export function returnBasket(s: SimState, cu: Customer): void {
       const hit = s.store.hits.find((h) => h.id === line.hitId);
       if (hit) hit.backroom++;
     } else {
-      const pool = s.store.pools[line.category];
+      const pool = s.store.pools[line.stock];
       if (pool) pool.units++;
     }
   }
@@ -127,7 +143,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   if (cu.want.kind === 'category') {
     if (f.kind !== 'shelf') return;
     found = foundChance(f.units, f.capacity, b);
-    markup = s.store.markup[f.category] ?? 0;
+    markup = s.store.markup[lineId(f.category, f.grade)] ?? 0;
   } else {
     const hitId = cu.want.hitId;
     const hit = s.store.hits.find((h) => h.id === hitId)!;
@@ -157,13 +173,17 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
 function take(s: SimState, ctx: SimContext, cu: Customer, f: Fixture): void {
   if (f.kind === 'till' || f.units <= 0) return;
   if (f.kind === 'shelf') {
-    const cat = ctx.content.categories.find((x) => x.id === f.category)!;
-    const pool = s.store.pools[f.category];
-    cu.basket.push({ category: f.category, hitId: null, price: shelfPrice(cat.rrp, s.store.markup[f.category] ?? 0), cost: pool?.avgCost ?? cat.cost, fixtureId: f.id });
+    const line = lineId(f.category, f.grade);
+    const pool = s.store.pools[line];
+    cu.basket.push({
+      category: f.category, stock: line, hitId: null,
+      price: shelfPrice(lineRrp(ctx.content, f.category, f.grade), s.store.markup[line] ?? 0),
+      cost: pool?.avgCost ?? lineCost(ctx.content, f.category, f.grade), fixtureId: f.id,
+    });
   } else {
     const hit = s.store.hits.find((h) => h.id === f.hitId);
     if (!hit) return;
-    cu.basket.push({ category: hit.category, hitId: hit.id, price: shelfPrice(hit.rrp, hit.markup), cost: hit.cost, fixtureId: f.id });
+    cu.basket.push({ category: hit.category, stock: '', hitId: hit.id, price: shelfPrice(hit.rrp, hit.markup), cost: hit.cost, fixtureId: f.id });
   }
   f.units--;
   cu.marker = 'none';
@@ -189,7 +209,7 @@ function impulseBuys(s: SimState, ctx: SimContext, cu: Customer): void {
       if (!hit) continue;
       p = b.impulse.feature * f.visibility * priceFactor(hit.markup, seg.tolerance, b);
     } else if (cu.want.kind === 'browse') {
-      p = b.impulse.shelf * priceFactor(s.store.markup[f.category] ?? 0, seg.tolerance, b);
+      p = b.impulse.shelf * priceFactor(s.store.markup[lineId(f.category, f.grade)] ?? 0, seg.tolerance, b);
     } else continue;
     if (chance(s.rng, Math.min(1, p))) {
       take(s, ctx, cu, f);

@@ -7,7 +7,7 @@ const SECONDS_PER_TICK = 60 / TICKS_PER_MINUTE;
 
 /**
  * The till queue (M0 spec §5.4). Queueing customers shuffle up to their place in line;
- * the head is served when a till-role staff member is on duty; payment goes to the
+ * the head is served when someone is on duty at one of the till's work spots; payment goes to the
  * ledger. A customer whose patience runs out puts the basket back and leaves, and
  * each item counts as a lost sale with reason `queue`.
  */
@@ -19,7 +19,7 @@ export function tills(s: SimState, ctx: SimContext): void {
   const speed = b.walkTilesPerMinute / TICKS_PER_MINUTE;
   const slots = ctx.nav.queueSlots;
   const w = s.store.w;
-  const staffed = s.staff.some((x) => x.role === 'till');
+  const staffed = s.staff.some((x) => x.duty);
 
   // Patience: customers who give up leave the line.
   for (const id of [...q]) {
@@ -45,12 +45,15 @@ export function tills(s: SimState, ctx: SimContext): void {
   const head = byId.get(q[0]!);
   if (!head || !staffed) return;
   if (head.phase === 'queue' && head.tile === slots[0] && head.x === (slots[0]! % w) + 0.5 && head.y === Math.floor(slots[0]! / w) + 0.5) {
-    const seconds = b.till.baseSec + b.till.perItemSec * head.basket.length;
+    // A bigger basket takes longer to ring up.
+    head.serveLeft = b.till.baseSec + b.till.perItemSec * head.basket.length;
     head.phase = 'pay';
     head.marker = 'none';
-    head.phaseUntil = s.tick + Math.max(1, Math.ceil(seconds / SECONDS_PER_TICK));
     s.dayStats.queueTicks += s.tick - head.queueSince;
-  } else if (head.phase === 'pay' && s.tick >= head.phaseUntil) {
+  } else if (head.phase === 'pay') {
+    // The fastest person on duty serves; a second person on the other spot adds nothing.
+    head.serveLeft -= SECONDS_PER_TICK * Math.max(...s.staff.filter((x) => x.duty).map((x) => x.checkout));
+    if (head.serveLeft > 0) return;
     pay(s, head);
     q.shift();
     head.marker = 'happy';

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../src/content/load';
-import { createSim, enqueue, hashState, step, type Sim } from '../src/sim';
+import { createStarterSim, enqueue, hashState, step, type Sim } from '../src/sim';
 import { ticksPerDay } from '../src/sim/time';
 
 const content = loadContent();
 
 function run(seed: number, days: number): Sim {
-  const sim = createSim(content, seed);
+  const sim = createStarterSim(content, seed);
   // A small scripted command log, so commands are part of what is checked.
   enqueue(sim, { t: 'setMarkup', category: 'fiction', markup: 0.1 });
   enqueue(sim, { t: 'placeOrder', category: 'kids', units: 50, distributorId: 'harbour-books' });

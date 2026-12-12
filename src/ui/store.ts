@@ -1,6 +1,15 @@
 import { create } from 'zustand';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
+import type { CategoryId, Grade } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
+
+export type ManageTab = 'build' | 'licenses' | 'stock' | 'hits' | 'staff' | 'store' | 'today' | 'dev';
+
+/** What a click on the floor does in the Build tab. */
+export type BuildTool =
+  | { mode: 'select' }
+  | { mode: 'place'; type: string; category: CategoryId; grade: Grade; rot: 0 | 1 }
+  | { mode: 'move'; id: number; rot: 0 | 1 };
 
 interface GameStore {
   snap: UiSnapshot | null;
@@ -14,7 +23,21 @@ interface GameStore {
   debugLabels: boolean;
   /** Floating "+$" texts: x, y in tile units, the time they appeared (ms). */
   floats: { id: number; cents: number; x: number; y: number; at: number }[];
-  error: { message: string; problems?: string[] } | null;
+  manageOpen: boolean;
+  manageTab: ManageTab;
+  /** Build mode: the active tool, the selected piece and the tile under the pointer. */
+  tool: BuildTool;
+  selectedId: number | null;
+  /** Category and grade used for the next shelf placed. */
+  shelfPref: { category: CategoryId | null; grade: Grade };
+  hover: { x: number; y: number } | null;
+  /** The day report modal is showing (it can be tucked away to build, then reopened). */
+  reportOpen: boolean;
+  error: { message: string; problems?: string[]; at: number } | null;
 }
 
-export const useGame = create<GameStore>(() => ({ snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [], error: null }));
+export const useGame = create<GameStore>(() => ({
+  snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [],
+  // The shop starts closed and empty, so the game opens on the Build tab.
+  manageOpen: true, manageTab: 'build', tool: { mode: 'select' }, selectedId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null,
+}));

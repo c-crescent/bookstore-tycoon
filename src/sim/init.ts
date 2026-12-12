@@ -2,6 +2,7 @@ import type { Content } from '../content/schemas';
 import { seedRng } from './rng';
 import type { DayStats, SimState } from './state';
 import { LOST_REASONS } from './state';
+import { GRADES, lineCost, lineId } from './lines';
 import { parseLayout } from './store';
 
 export function newDayStats(day: number, c: Content): DayStats {
@@ -15,34 +16,31 @@ export function newDayStats(day: number, c: Content): DayStats {
   };
 }
 
-export function newStaff(id: number, isOwner: boolean, role: 'till' | 'stock', tile: number, w: number): SimState['staff'][number] {
-  return { id, isOwner, role, tile, next: -1, x: (tile % w) + 0.5, y: Math.floor(tile / w) + 0.5, task: null };
+export function newStaff(id: number, isOwner: boolean, role: 'till' | 'stock', tile: number, w: number, who: { name: string; checkout: number; restock: number } = { name: 'You', checkout: 1, restock: 1 }): SimState['staff'][number] {
+  return { id, ...who, isOwner, role, tile, next: -1, x: (tile % w) + 0.5, y: Math.floor(tile / w) + 0.5, task: null, dest: null, duty: false };
 }
 
 export function createState(c: Content, seed: number): SimState {
   let nextId = 1;
   const id = () => nextId++;
-  const layout = parseLayout(c, id);
+  const layout = parseLayout(c);
   const b = c.balance;
 
+  // One backroom pool and one markup per stock line (new and used copies of each category).
   const pools: SimState['store']['pools'] = {};
   const markup: SimState['store']['markup'] = {};
-  let openingCost = 0;
   for (const cat of c.categories) {
-    pools[cat.id] = { units: c.store.openingStockPerCategory, avgCost: cat.cost };
-    markup[cat.id] = 0;
-    openingCost += cat.cost * c.store.openingStockPerCategory;
-  }
-  // Fill shelves from the backroom at the start.
-  for (const f of layout.fixtures) {
-    if (f.kind !== 'shelf') continue;
-    const pool = pools[f.category]!;
-    const n = Math.min(f.capacity, pool.units);
-    f.units = n;
-    pool.units -= n;
+    for (const g of GRADES) {
+      pools[lineId(cat.id, g)] = { units: 0, avgCost: lineCost(c, cat.id, g) };
+      markup[lineId(cat.id, g)] = 0;
+    }
   }
 
-  const hits = c.hits.map((h) => ({ id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost, activeFromDay: h.hype.startDay, hype: { ...h.hype }, markup: 0, backroom: 0, sold: 0 }));
+  const hits = c.hits.map((h) => ({
+    id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost,
+    tier: h.tier, affinity: { ...(h.segmentAffinity ?? {}) },
+    activeFromDay: h.hype.startDay, hype: { ...h.hype }, markup: 0, backroom: 0, sold: 0,
+  }));
   const entrance = layout.entranceTiles[0] ?? 0;
   const staff = [newStaff(id(), true, 'till', entrance, layout.w)];
 
@@ -55,15 +53,17 @@ export function createState(c: Content, seed: number): SimState {
     tick: 0,
     day: 1,
     speed: 1,
-    awaitingContinue: false,
+    // The shop starts closed, so the player can set it up first (build, licenses, a stock order).
+    awaitingContinue: true,
     nextId,
-    cash: b.startingCashCents - openingCost,
+    cash: b.startingCashCents,
     reputation: b.reputation.start,
-    store: { ...layout, pools, hits, markup, tillQueue: [] },
+    licenses: Object.fromEntries(c.categories.map((x) => [x.id, 0])),
+    store: { ...layout, expansions: [], pools, hits, markup, tillQueue: [] },
     customers: [],
     staff,
     orders: [],
-    ledger: { revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, purchases: openingCost },
+    ledger: { revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, purchases: 0, expansions: 0, furniture: 0, licenses: 0 },
     dayStats: newDayStats(1, c),
     history: [],
   };

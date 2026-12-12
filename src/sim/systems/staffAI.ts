@@ -1,23 +1,38 @@
 import type { SimContext } from '../context';
-import { nextStep } from '../nav';
+import { lineId, lineLicensed } from '../lines';
+import { fieldToTile, nextStep } from '../nav';
 import type { Fixture, SimState, Staff } from '../state';
 import { TICKS_PER_MINUTE } from '../time';
 
 /**
- * Staff restocking (M0 spec §5.5). A free staff member picks the emptiest shelf or feature
- * table below `restock.belowShare`, walks there and moves copies from the backroom at
- * `restock.unitsPerMinute`. The owner on the till role helps only while nobody is queueing,
- * so serving and restocking compete; with the owner on the stock role the till is unstaffed.
+ * Staff work (M0 spec §5.5). A staff member on the till role walks to one of a till's two work
+ * spots and stays there: standing on it is what staffs the till. Everyone else restocks: they
+ * pick the emptiest shelf or feature table below `restock.belowShare`, walk there and move
+ * copies from the backroom at `restock.unitsPerMinute`. So serving and restocking compete for
+ * the owner's time, and the player decides which by where they send them. A member who was sent
+ * to a tile (`dest`) walks there first. Everyone has a restock and a checkout speed (the owner is 1.0).
  */
 export function staffAI(s: SimState, ctx: SimContext): void {
   const b = ctx.content.balance;
   const speed = b.walkTilesPerMinute / TICKS_PER_MINUTE;
-  const rate = b.restock.unitsPerMinute / TICKS_PER_MINUTE;
-  const queueing = s.store.tillQueue.length > 0;
+  const baseRate = b.restock.unitsPerMinute / TICKS_PER_MINUTE;
+  const spots = new Set([...ctx.nav.tillSpots.values()].flat());
 
   for (const st of s.staff) {
-    const free = st.role === 'stock' || (st.isOwner && !queueing);
-    if (!free) continue; // paused, keeps its task
+    if (st.dest !== null && (!ctx.nav.walkable[st.dest] || fieldToTile(ctx.nav, st.dest)[st.tile]! < 0)) st.dest = null; // the layout changed under it
+    if (st.role === 'till') {
+      st.task = null;
+      if (st.dest === null || !spots.has(st.dest)) st.dest = freeSpot(s, ctx, st);
+    }
+    if (st.dest !== null) {
+      fieldToTile(ctx.nav, st.dest);
+      walk(s, ctx, st, `t:${st.dest}`, speed);
+      const there = st.next === -1 && st.tile === st.dest;
+      st.duty = st.role === 'till' && there && spots.has(st.dest);
+      if (there && st.role === 'stock') st.dest = null;
+      if (st.role === 'till' || !there) continue;
+    } else st.duty = false;
+    if (st.role === 'till') continue;
     if (!st.task) {
       const f = pickTarget(s, ctx, st);
       if (!f) continue;
@@ -29,12 +44,25 @@ export function staffAI(s: SimState, ctx: SimContext): void {
       if (st.next === -1 && nextStep(ctx.nav, `f:${f.id}`, st.tile, 0) === -1) st.task.phase = 'fill';
       continue;
     }
-    st.task.progress += rate;
+    st.task.progress += baseRate * st.restock;
     while (st.task.progress >= 1) {
       st.task.progress -= 1;
       if (!moveOne(s, f)) { st.task = null; break; }
     }
   }
+}
+
+/** The nearest work spot nobody else on the till role is using or heading for, or null. */
+function freeSpot(s: SimState, ctx: SimContext, st: Staff): number | null {
+  const taken = new Set<number>();
+  for (const o of s.staff) if (o !== st && o.dest !== null && (o.role === 'till' || o.tile === o.dest)) taken.add(o.dest);
+  let best: number | null = null, bestD = Infinity;
+  for (const spot of [...ctx.nav.tillSpots.values()].flat()) {
+    if (taken.has(spot)) continue;
+    const d = fieldToTile(ctx.nav, spot)[st.tile]!;
+    if (d >= 0 && d < bestD) { best = spot; bestD = d; }
+  }
+  return best;
 }
 
 function ratio(f: Fixture): number {
@@ -49,7 +77,7 @@ function bestHit(s: SimState) {
 }
 
 function hasStock(s: SimState, f: Fixture): boolean {
-  if (f.kind === 'shelf') return (s.store.pools[f.category]?.units ?? 0) > 0;
+  if (f.kind === 'shelf') return (s.store.pools[lineId(f.category, f.grade)]?.units ?? 0) > 0 && lineLicensed(s, f.category, f.grade);
   if (f.kind === 'feature') return f.units === 0 ? !!bestHit(s) : (s.store.hits.find((h) => h.id === f.hitId)?.backroom ?? 0) > 0;
   return false;
 }
@@ -72,7 +100,7 @@ function pickTarget(s: SimState, ctx: SimContext, st: Staff): Fixture | null {
 /** Moves one copy from the backroom to the fixture. False when it is full or the backroom has none. */
 function moveOne(s: SimState, f: Fixture): boolean {
   if (f.kind === 'shelf') {
-    const pool = s.store.pools[f.category];
+    const pool = s.store.pools[lineId(f.category, f.grade)];
     if (!pool || pool.units <= 0 || f.units >= f.capacity) return false;
     pool.units--;
     f.units++;

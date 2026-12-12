@@ -34,7 +34,8 @@ export function botDayEnd(policy: Policy, s: SimState, c: Content, day: DayStats
     if (sold > 0) cmds.push({ t: 'placeOrder', category: cat.id, units: Math.max(dist.minOrder, sold), distributorId: dist.id });
   }
   for (const h of s.store.hits) {
-    if (s.day < h.activeFromDay - 2) continue;
+    if (h.tier !== 'hits' || s.day < h.activeFromDay - 2) continue; // the bot ignores collector editions
+    if ((s.licenses[h.category] ?? 0) < 3) cmds.push({ t: 'buyLicense', category: h.category, tier: 'hits' });
     const onTable = s.store.fixtures.reduce((a, f) => a + (f.kind === 'feature' && f.hitId === h.id ? f.units : 0), 0);
     const onOrder = s.orders.filter((o) => o.kind === 'hit' && o.target === h.id).reduce((a, o) => a + o.units, 0);
     const have = h.backroom + onTable + onOrder;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createSim, enqueue, step } from '../../src/sim';
+import { createStarterSim, enqueue, step } from '../../src/sim';
 import { renderFrame } from '../../src/sim/snapshot';
 import { hashState } from '../../src/sim';
 
@@ -8,7 +8,7 @@ const content = loadContent();
 
 describe('render frame tooltips', () => {
   it('describes fixtures and customers, and does not change the state', () => {
-    const sim = createSim(content, 1);
+    const sim = createStarterSim(content, 1);
     step(sim, 1500);
     const before = hashState(sim.state);
     const frame = renderFrame(sim.state, content);
@@ -23,7 +23,7 @@ describe('render frame tooltips', () => {
 describe('impulse buys', () => {
   it('happen over ten days, are counted in the units sold, and are deterministic', () => {
     const run = () => {
-      const sim = createSim(content, 3);
+      const sim = createStarterSim(content, 3);
       for (let d = 0; d < 10; d++) { step(sim, 7200); enqueue(sim, { t: 'continueDay' }); }
       step(sim, 0);
       return sim;

@@ -7,7 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { loadContent } from '../src/content/load';
-import { createSim, enqueue, hashState, step } from '../src/sim';
+import { createStarterSim, enqueue, hashState, step } from '../src/sim';
 import { LOST_REASONS, type DayStats } from '../src/sim/state';
 import { TICKS_PER_MINUTE, ticksPerDay, weekday } from '../src/sim/time';
 import { botDayEnd, botSetup, type Policy } from './bot';
@@ -33,7 +33,7 @@ const days = Number(values.days);
 const perDay = ticksPerDay(b);
 
 function runSeed(seed: number) {
-  const sim = createSim(content, seed);
+  const sim = createStarterSim(content, seed);
   for (const cmd of botSetup(content, markup)) enqueue(sim, cmd);
   for (let d = 0; d < days; d++) {
     step(sim, perDay);

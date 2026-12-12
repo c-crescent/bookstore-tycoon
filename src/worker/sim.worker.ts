@@ -18,9 +18,24 @@ let sim: Sim | null = null;
 let last = 0;
 let carry = 0;
 let lastUi = 0;
+let postedLayout = -1;
 
 function postUi() {
   if (sim) ctx.postMessage({ t: 'ui', snap: uiSnapshot(sim.state, sim.content) });
+}
+
+function postLayout() {
+  if (!sim) return;
+  const content = sim.content;
+  const categoryColors = Object.fromEntries(content.categories.map((c) => [c.id, [c.color, c.colorDark] as [string, string]]));
+  const segmentColors = Object.fromEntries(content.segments.map((x) => [x.id, x.color]));
+  const { w, h, grid, fixtures, decor, expansions } = sim.state.store;
+  const zones = content.store.expansions.map((e) => ({
+    id: e.id, name: e.name, cost: e.cost, owned: expansions.includes(e.id), requires: e.requires,
+    x: e.x, y: e.y, w: e.rows[0]!.length, h: e.rows.length,
+  }));
+  ctx.postMessage({ t: 'ready', layout: { w, h, grid, fixtures, decor }, zones, tillSpots: [...sim.nav.tillSpots.values()].flat(), catalogue: content.furniture, categoryColors, segmentColors });
+  postedLayout = sim.layoutVersion;
 }
 
 function announceSale(cents: number) {
@@ -62,10 +77,7 @@ ctx.onmessage = (e) => {
     try {
       const content = loadContent();
       sim = createSim(content, msg.seed);
-      const categoryColors = Object.fromEntries(content.categories.map((c) => [c.id, [c.color, c.colorDark] as [string, string]]));
-      const segmentColors = Object.fromEntries(content.segments.map((x) => [x.id, x.color]));
-      const { w, h, grid, fixtures } = sim.state.store;
-      ctx.postMessage({ t: 'ready', layout: { w, h, grid, fixtures }, categoryColors, segmentColors });
+      postLayout();
       last = performance.now();
       postUi();
       loop();
@@ -86,6 +98,7 @@ ctx.onmessage = (e) => {
   } else if (msg.t === 'command' && sim) {
     enqueue(sim, msg.cmd);
     const errors = flushCommands(sim);
+    if (sim.layoutVersion !== postedLayout) postLayout();
     if (errors.length) ctx.postMessage({ t: 'error', message: errors.join('; ') });
     postUi();
   }

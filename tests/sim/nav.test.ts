@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createSim } from '../../src/sim';
+import { createStarterSim } from '../../src/sim';
 import { distance, nextStep } from '../../src/sim/nav';
 
-const sim = createSim(loadContent(), 1);
+const sim = createStarterSim(loadContent(), 1);
 const { nav, state } = sim;
 const entrance = state.store.entranceTiles[0]!;
 

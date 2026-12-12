@@ -1,0 +1,72 @@
+{
+  "$note": "Prices are placeholders: the old pre-built shop (10 shelf tiles, a 2-tile feature table, a till, a plant) is worth $1,315 here. Capacity is per tile (3 shelf tiles = the old 60-book shelf).",
+  "sellBackShare": 0.6,
+  "items": [
+    {
+      "id": "shelf-1",
+      "name": "Shelf (1 tile)",
+      "kind": "shelf",
+      "w": 1,
+      "h": 1,
+      "price": 7500,
+      "capacityPerTile": 20
+    },
+    {
+      "id": "shelf-2",
+      "name": "Shelf (2 tiles)",
+      "kind": "shelf",
+      "w": 2,
+      "h": 1,
+      "price": 15000,
+      "capacityPerTile": 20
+    },
+    {
+      "id": "shelf-3",
+      "name": "Shelf (3 tiles)",
+      "kind": "shelf",
+      "w": 3,
+      "h": 1,
+      "price": 22500,
+      "capacityPerTile": 20
+    },
+    {
+      "id": "feature-1",
+      "name": "Feature table (1 tile)",
+      "kind": "feature",
+      "w": 1,
+      "h": 1,
+      "price": 12000,
+      "capacityPerTile": 15,
+      "visibility": 1.5
+    },
+    {
+      "id": "feature-2",
+      "name": "Feature table (2 tiles)",
+      "kind": "feature",
+      "w": 2,
+      "h": 1,
+      "price": 24000,
+      "capacityPerTile": 15,
+      "visibility": 1.5
+    },
+    {
+      "id": "till",
+      "name": "Till",
+      "kind": "till",
+      "w": 2,
+      "h": 1,
+      "price": 30000,
+      "capacityPerTile": 0,
+      "maxCount": 1
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "kind": "decor",
+      "w": 1,
+      "h": 1,
+      "price": 2500,
+      "capacityPerTile": 0
+    }
+  ]
+}

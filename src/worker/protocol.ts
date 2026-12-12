@@ -1,5 +1,7 @@
 import type { Command } from '../sim/commands';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
+import type { FurnitureItem } from '../content/schemas';
+import type { Zone } from '../render/floor';
 import type { SimState } from '../sim/state';
 
 export type ToWorker =
@@ -10,7 +12,8 @@ export type ToWorker =
   | { t: 'exportRepro' };
 
 export type FromWorker =
-  | { t: 'ready'; layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures'>; categoryColors: Record<string, [string, string]>; segmentColors: Record<string, string> }
+  /** Sent at start and again whenever the layout changes (an expansion was bought). */
+  | { t: 'ready'; layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'decor'>; zones: Zone[]; tillSpots: number[]; catalogue: { items: FurnitureItem[]; sellBackShare: number }; categoryColors: Record<string, [string, string]>; segmentColors: Record<string, string> }
   | { t: 'ui'; snap: UiSnapshot }
   | { t: 'frame'; frame: RenderFrame }
   /** A till sale, for the floating "+$" (x, y in tile units). Sales within one loop are summed. */

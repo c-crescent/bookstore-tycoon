@@ -2,8 +2,8 @@ import type { Balance } from '../content/schemas';
 
 export const TICKS_PER_MINUTE = 10;
 export const TICKS_PER_HOUR = TICKS_PER_MINUTE * 60;
-/** At 1× speed one game hour lasts 10 real seconds (GDD §3). */
-export const TICKS_PER_SECOND_AT_1X = TICKS_PER_HOUR / 10;
+/** At 1× speed one game hour lasts 20 real seconds, slow enough to watch a checkout or a restock happen. */
+export const TICKS_PER_SECOND_AT_1X = TICKS_PER_HOUR / 20;
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 

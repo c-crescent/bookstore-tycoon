@@ -2,16 +2,45 @@
   "$source": "balance/scenario1-balance.xlsx (JSON sheet). Change numbers there first, then copy here.",
   "openHour": 9,
   "closeHour": 21,
-  "hourCurve": [0.5, 0.6, 0.8, 1.3, 1.3, 0.8, 0.6, 0.6, 1.3, 1.3, 0.5, 0.6],
-  "weekdayFactor": [0.8, 0.8, 0.9, 0.95, 1.1, 1.4, 1.15],
-  "wantShares": { "category": 0.6, "hit": 0.25, "browse": 0.15 },
+  "hourCurve": [
+    0.5,
+    0.6,
+    0.8,
+    1.3,
+    1.3,
+    0.8,
+    0.6,
+    0.6,
+    1.3,
+    1.3,
+    0.5,
+    0.6
+  ],
+  "weekdayFactor": [
+    0.8,
+    0.8,
+    0.9,
+    0.95,
+    1.1,
+    1.4,
+    1.15
+  ],
+  "wantShares": {
+    "category": 0.6,
+    "hit": 0.25,
+    "browse": 0.15
+  },
   "foundChance": 0.9,
   "hitFoundChance": 0.95,
   "baseBuyChance": 0.55,
   "moodFactor": 0.95,
   "browseBuyChance": 0.3,
   "impulsePerVisitor": 0.06,
-  "impulse": { "feature": 0.3, "shelf": 0.5, "reach": 2 },
+  "impulse": {
+    "feature": 0.3,
+    "shelf": 0.5,
+    "reach": 2
+  },
   "priceFalloff": 0.25,
   "discountSlope": 0.5,
   "discountCap": 1.15,
@@ -19,10 +48,29 @@
   "wagePerHourCents": 1400,
   "rentPerWeekCents": 60000,
   "utilitiesPerDayCents": 1000,
-  "startingCashCents": 800000,
-  "reputation": { "start": 0.8, "gainPerDay": 0.015, "cap": 1.2 },
-  "till": { "baseSec": 20, "perItemSec": 4 },
+  "startingCashCents": 1151500,
+  "reputation": {
+    "start": 0.8,
+    "gainPerDay": 0.015,
+    "cap": 1.2
+  },
+  "till": {
+    "baseSec": 20,
+    "perItemSec": 4
+  },
+  "staff": {
+    "speedMin": 0.6,
+    "speedMax": 1.5,
+    "names": ["Ana", "Ben", "Chidi", "Dara", "Eli", "Farah", "Gus", "Hana", "Ivo", "Jun", "Kit", "Lena"]
+  },
   "walkTilesPerMinute": 0.4,
-  "restock": { "unitsPerMinute": 4, "belowShare": 0.7 },
-  "browseMinutes": { "min": 6, "max": 18 }
+  "restock": {
+    "unitsPerMinute": 4,
+    "belowShare": 0.7
+  },
+  "browseMinutes": {
+    "min": 6,
+    "max": 18
+  },
+  "$startingCash": "8,000 (old start) + 1,315 furniture + 2,200 used+basic licenses for four categories = what the old pre-built shop cost; now spent by the player"
 }

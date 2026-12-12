@@ -1,5 +1,6 @@
 import type { Content } from '../content/schemas';
 import { hashString } from '../content/load';
+import { rehome } from './build';
 import { applyCommand, type Command } from './commands';
 import type { SimContext } from './context';
 import { createState } from './init';
@@ -25,11 +26,26 @@ export interface Sim {
   /** Every command applied, stamped with its tick: seed + content hash + this log reproduces a session. */
   log: { tick: number; cmd: Command }[];
   queue: Command[];
+  /** Bumped whenever the layout changes (the worker re-sends it to the UI). */
+  layoutVersion: number;
 }
+
+/** Commands that change the floor plan or what the fixtures hold. */
+const LAYOUT_COMMANDS = new Set<Command['t']>(['expand', 'place', 'move', 'sell', 'setShelf', 'starterShop']);
 
 export function createSim(content: Content, seed: number): Sim {
   const state = createState(content, seed);
-  return { state, content, nav: buildNav(state.store), log: [], queue: [] };
+  return { state, content, nav: buildNav(state.store), log: [], queue: [], layoutVersion: 0 };
+}
+
+/** A sim that starts from the suggested layout, with the shop open at the start of day 1 (tests, bot, headless runs). */
+export function createStarterSim(content: Content, seed: number): Sim {
+  const sim = createSim(content, seed);
+  enqueue(sim, { t: 'starterShop' });
+  enqueue(sim, { t: 'continueDay' });
+  const errors = flushCommands(sim);
+  if (errors.length > 0) throw new Error(`starter shop failed: ${errors.join('; ')}`);
+  return sim;
 }
 
 export function enqueue(sim: Sim, cmd: Command): void {
@@ -42,7 +58,16 @@ export function flushCommands(sim: Sim): string[] {
   for (const cmd of sim.queue) {
     const err = applyCommand(sim.state, sim.content, cmd);
     if (err) errors.push(err);
-    else sim.log.push({ tick: sim.state.tick, cmd });
+    else {
+      sim.log.push({ tick: sim.state.tick, cmd });
+      if (LAYOUT_COMMANDS.has(cmd.t)) {
+        // The layout changed: the flow fields are derived from it, so rebuild them, and send
+        // anyone heading for something that moved or went to a new goal.
+        sim.nav = buildNav(sim.state.store);
+        rehome(sim.state, { content: sim.content, nav: sim.nav }, cmd.t === 'move' || cmd.t === 'sell' || cmd.t === 'setShelf' ? cmd.id : null);
+        sim.layoutVersion++;
+      }
+    }
   }
   sim.queue.length = 0;
   return errors;

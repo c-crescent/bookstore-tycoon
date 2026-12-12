@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createSim, enqueue, step, type Sim } from '../../src/sim';
+import { createStarterSim, enqueue, step, type Sim } from '../../src/sim';
 import { LOST_REASONS, type LostReason, type SimState } from '../../src/sim/state';
 import { TICKS_PER_HOUR, ticksPerDay } from '../../src/sim/time';
 
@@ -30,13 +30,13 @@ function runDays(sim: Sim, days: number): void {
 
 describe('buying and the till (M0 week 3)', () => {
   it('cash always equals the ledger', () => {
-    const sim = createSim(content, 3);
+    const sim = createStarterSim(content, 3);
     const b = content.balance;
     for (let d = 0; d < 3; d++) {
       for (let i = 0; i < perDay; i += TICKS_PER_HOUR) {
         step(sim, TICKS_PER_HOUR);
         const L = sim.state.ledger;
-        expect(sim.state.cash).toBe(b.startingCashCents + L.revenue - L.purchases - L.wages - L.rent - L.utilities);
+        expect(sim.state.cash).toBe(b.startingCashCents + L.revenue - L.purchases - L.wages - L.rent - L.utilities - L.expansions - L.furniture - L.licenses);
       }
       enqueue(sim, { t: 'placeOrder', category: 'fiction', units: 20, distributorId: content.distributors[0]!.id });
       enqueue(sim, { t: 'continueDay' });
@@ -45,7 +45,7 @@ describe('buying and the till (M0 week 3)', () => {
   });
 
   it('customers buy, queue and pay; sold copies leave the stock and nothing else does', () => {
-    const sim = createSim(content, 5);
+    const sim = createStarterSim(content, 5);
     const before = stockCount(sim.state);
     step(sim, perDay);
     const st = sim.state.history[0]!;
@@ -60,7 +60,7 @@ describe('buying and the till (M0 week 3)', () => {
   });
 
   it('empty shelves lose sales as out of stock', () => {
-    const sim = createSim(content, 6);
+    const sim = createStarterSim(content, 6);
     // Empty the backroom too, so nobody can refill the shelves.
     for (const f of sim.state.store.fixtures) if (f.kind === 'shelf') f.units = 0;
     for (const p of Object.values(sim.state.store.pools)) p.units = 0;
@@ -71,8 +71,8 @@ describe('buying and the till (M0 week 3)', () => {
   });
 
   it('high prices lose sales as too pricey, and sell fewer books', () => {
-    const plain = createSim(content, 7);
-    const dear = createSim(content, 7);
+    const plain = createStarterSim(content, 7);
+    const dear = createStarterSim(content, 7);
     for (const cat of content.categories) enqueue(dear, { t: 'setMarkup', category: cat.id, markup: 0.4 });
     runDays(plain, 2);
     runDays(dear, 2);
@@ -83,16 +83,19 @@ describe('buying and the till (M0 week 3)', () => {
   });
 
   it('a hit nobody ordered is lost as not stocked once it is asked for', () => {
-    const sim = createSim(content, 8);
+    const sim = createStarterSim(content, 8);
     const hit = sim.state.store.hits[0]!;
+    enqueue(sim, { t: 'buyLicense', category: hit.category, tier: 'hits' }); // asked for only once the shop is licensed for hits
     sim.state.day = hit.hype.peakDay; // full hype, so plenty of hit wants
     step(sim, perDay);
     expect(Object.values(sim.state.history[0]!.lost.not_stocked).reduce((a, n) => a + n, 0)).toBeGreaterThan(5);
   });
 
   it('an ordered hit goes on the feature table and sells at RRP × (1 + markup)', () => {
-    const sim = createSim(content, 9);
+    const sim = createStarterSim(content, 9);
+    enqueue(sim, { t: 'hire' }); // the owner works the till, so an assistant puts the copies out
     const hit = sim.state.store.hits[0]!;
+    enqueue(sim, { t: 'buyLicense', category: hit.category, tier: 'hits' });
     sim.state.day = hit.activeFromDay - 1;
     enqueue(sim, { t: 'orderHit', hitId: hit.id, units: 25 });
     enqueue(sim, { t: 'setHitMarkup', hitId: hit.id, markup: 0.1 });
@@ -113,7 +116,7 @@ describe('buying and the till (M0 week 3)', () => {
   });
 
   it('with nobody on the till, customers give up, lose sales as queue and put the books back', () => {
-    const sim = createSim(content, 10);
+    const sim = createStarterSim(content, 10);
     for (const x of sim.state.staff) x.role = 'stock';
     const before = stockCount(sim.state);
     step(sim, perDay);
@@ -125,7 +128,7 @@ describe('buying and the till (M0 week 3)', () => {
   });
 
   it('every lost-sale reason is a known one', () => {
-    const sim = createSim(content, 11);
+    const sim = createStarterSim(content, 11);
     runDays(sim, 1);
     expect(Object.keys(sim.state.history[0]!.lost).sort()).toEqual([...LOST_REASONS].sort());
   });

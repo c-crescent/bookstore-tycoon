@@ -1,0 +1,30 @@
+{
+  "tiers": [
+    {
+      "id": "used",
+      "name": "Used books",
+      "description": "Buy and sell second-hand copies: very cheap to stock, lower shelf prices.",
+      "cost": 15000
+    },
+    {
+      "id": "basic",
+      "name": "Basic",
+      "description": "New books of this category from the distributor.",
+      "cost": 40000
+    },
+    {
+      "id": "hits",
+      "name": "Hits",
+      "description": "Order this category's hit titles and show them on feature tables.",
+      "cost": 60000
+    },
+    {
+      "id": "premium",
+      "name": "Premium",
+      "description": "Collector editions: rare, expensive, loved by collectors.",
+      "cost": 90000
+    }
+  ],
+  "usedRrpShare": 0.5,
+  "usedCostShare": 0.35
+}

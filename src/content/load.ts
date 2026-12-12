@@ -5,8 +5,10 @@ import segments from '../../content/segments.json';
 import balance from '../../content/balance.json';
 import distributors from '../../content/distributors.json';
 import hits from '../../content/hits.m0.json';
+import furniture from '../../content/furniture.json';
+import licenses from '../../content/licenses.json';
 import store from '../../content/stores/m0-shop.json';
-import { Balance, Category, type Content, Distributor, HitTitle, Segment, StoreLayout } from './schemas';
+import { Balance, Category, type Content, Distributor, Furniture, HitTitle, Licenses, Segment, StoreLayout } from './schemas';
 
 /** Thrown with every problem found, so the error panel can list them all at once. */
 export class ContentError extends Error {
@@ -41,19 +43,22 @@ export function loadContent(): Content {
     balance: parse('balance.json', Balance, balance, problems),
     distributors: parse('distributors.json', z.array(Distributor), distributors, problems),
     hits: parse('hits.m0.json', z.array(HitTitle), hits, problems),
+    furniture: parse('furniture.json', Furniture, furniture, problems),
+    licenses: parse('licenses.json', Licenses, licenses, problems),
     store: parse('stores/m0-shop.json', StoreLayout, store, problems),
   };
   if (problems.length === 0) {
     const catIds = new Set(c.categories.map((x) => x.id));
     for (const h of c.hits) if (!catIds.has(h.category)) problems.push(`hits.m0.json: ${h.id}: unknown category "${h.category}"`);
-    for (const v of Object.values(c.store.legend)) {
-      const [kind, cat] = v.split(':');
-      if (kind === 'shelf' && (!cat || !catIds.has(cat))) problems.push(`stores/m0-shop.json: legend "${v}": unknown category`);
+    const types = new Set(c.furniture.items.map((x) => x.id));
+    for (const p of c.store.starter.placements) {
+      if (!types.has(p.type)) problems.push(`stores/m0-shop.json: starter: unknown furniture "${p.type}"`);
+      if (p.category !== undefined && !catIds.has(p.category)) problems.push(`stores/m0-shop.json: starter: unknown category "${p.category}"`);
     }
     const mix = Object.values(c.store.segmentMix).reduce((a, b) => a + b, 0);
     if (Math.abs(mix - 1) > 1e-6) problems.push(`stores/m0-shop.json: segmentMix sums to ${mix}, not 1`);
   }
   if (problems.length > 0) throw new ContentError(problems);
-  const hash = sha256(JSON.stringify([categories, segments, balance, distributors, hits, store]));
+  const hash = sha256(JSON.stringify([categories, segments, balance, distributors, hits, furniture, licenses, store]));
   return { ...c, hash };
 }

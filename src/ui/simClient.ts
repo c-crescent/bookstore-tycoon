@@ -9,8 +9,13 @@ let floatId = 1;
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
-  if (msg.t === 'ready') useGame.setState({ floor: { layout: msg.layout, categoryColors: msg.categoryColors, segmentColors: msg.segmentColors } });
-  else if (msg.t === 'ui') useGame.setState({ snap: msg.snap });
+  if (msg.t === 'ready') useGame.setState({ floor: { layout: msg.layout, zones: msg.zones, tillSpots: msg.tillSpots, catalogue: msg.catalogue, categoryColors: msg.categoryColors, segmentColors: msg.segmentColors } });
+  else if (msg.t === 'ui') {
+    // A day just ended: show its report.
+    const was = useGame.getState().snap;
+    const dayEnded = msg.snap.awaitingContinue && !!msg.snap.yesterday && !(was?.awaitingContinue && was.day === msg.snap.day);
+    useGame.setState({ snap: msg.snap, ...(dayEnded ? { reportOpen: true } : {}) });
+  }
   else if (msg.t === 'frame') {
     const g = useGame.getState();
     useGame.setState({ prevFrame: g.frame, prevFrameAt: g.frameAt, frame: msg.frame, frameAt: performance.now() });
@@ -26,7 +31,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     a.download = `repro-seed${msg.seed}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-  } else if (msg.t === 'error') useGame.setState({ error: { message: msg.message, problems: msg.problems } });
+  } else if (msg.t === 'error') useGame.setState({ error: { message: msg.message, problems: msg.problems, at: performance.now() } });
 };
 
 function post(msg: ToWorker) {

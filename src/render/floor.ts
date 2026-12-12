@@ -1,17 +1,30 @@
+import type { FurnitureItem } from '../content/schemas';
 import type { RenderFrame } from '../sim/snapshot';
 import type { SimState } from '../sim/state';
 import { blend } from './blend';
 import { palette } from './palette';
 
-export const TILE = 48;
+/** The tile size the sizes below were drawn for; everything scales from it. */
+const BASE_TILE = 48;
+export const MIN_TILE = 16;
 
 export interface DrawExtras {
   debugLabels?: boolean;
   floats?: { cents: number; x: number; y: number; progress: number }[];
+  /** Build mode: the piece being placed (green if it fits, red if not) and the piece selected. */
+  ghost?: { tiles: number[]; ok: boolean; color?: string };
+  selected?: number[];
 }
 
+/** A bay that can be opened, as a rectangle of the grid (tile units). */
+export interface Zone { id: string; name: string; cost: number; owned: boolean; requires: string[]; x: number; y: number; w: number; h: number }
+
 export interface FloorLayout {
-  layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures'>;
+  layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'decor'>;
+  catalogue: { items: FurnitureItem[]; sellBackShare: number };
+  zones: Zone[];
+  /** The tiles to work a till from. */
+  tillSpots: number[];
   categoryColors: Record<string, [string, string]>;
   segmentColors: Record<string, string>;
 }
@@ -20,21 +33,29 @@ export interface FloorLayout {
 export class FloorRenderer {
   private staticLayer: HTMLCanvasElement | null = null;
   private dpr = 1;
+  /** Pixels per tile (CSS pixels). Set by resize(). */
+  tile = BASE_TILE;
 
   constructor(private canvas: HTMLCanvasElement, private floor: FloorLayout) {}
 
-  resize(): void {
+  /** Fits the whole warehouse into availW x availH CSS pixels, as large as whole tiles allow. */
+  resize(availW: number, availH: number): void {
     const { w, h } = this.floor.layout;
     this.dpr = window.devicePixelRatio || 1;
-    this.canvas.width = w * TILE * this.dpr;
-    this.canvas.height = h * TILE * this.dpr;
-    this.canvas.style.width = `${w * TILE}px`;
-    this.canvas.style.height = `${h * TILE}px`;
+    this.tile = Math.max(MIN_TILE, Math.floor(Math.min(availW / w, availH / h)));
+    this.canvas.width = w * this.tile * this.dpr;
+    this.canvas.height = h * this.tile * this.dpr;
+    this.canvas.style.width = `${w * this.tile}px`;
+    this.canvas.style.height = `${h * this.tile}px`;
     this.staticLayer = null;
   }
 
+  /** Scale for sizes written for the 48px tile. */
+  private get k(): number { return this.tile / BASE_TILE; }
+
   private buildStatic(): HTMLCanvasElement {
     const { w, h, grid } = this.floor.layout;
+    const TILE = this.tile, k = this.k;
     const c = document.createElement('canvas');
     c.width = this.canvas.width;
     c.height = this.canvas.height;
@@ -44,16 +65,36 @@ export class FloorRenderer {
       for (let x = 0; x < w; x++) {
         const t = grid[y * w + x]!;
         const px = x * TILE, py = y * TILE;
-        g.fillStyle = t.kind === 'wall' ? palette.wall : palette.floor;
+        // Street: the bottom row is road, the row above it pavement.
+        const road = t.kind === 'street' && y === h - 1;
+        g.fillStyle = t.kind === 'wall' ? palette.wall : t.kind === 'locked' ? palette.locked : t.kind === 'street' ? (road ? palette.road : palette.pavement) : palette.floor;
         g.fillRect(px, py, TILE, TILE);
-        if (t.kind !== 'wall') {
+        if (road) {
+          // A dashed centre line.
+          g.fillStyle = palette.roadLine;
+          g.fillRect(px + TILE * 0.2, py + TILE / 2 - 2 * k, TILE * 0.6, 4 * k);
+        } else if (t.kind === 'street') {
+          g.strokeStyle = palette.pavementLine;
+          g.lineWidth = 1;
+          g.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+        } else if (t.kind === 'locked') {
+          // Bare warehouse: hatched, no grid.
+          g.strokeStyle = palette.lockedHatch;
+          g.lineWidth = 1;
+          g.beginPath();
+          for (let d = 0; d < TILE * 2; d += TILE / 4) {
+            g.moveTo(px + Math.min(d, TILE), py + Math.max(0, d - TILE));
+            g.lineTo(px + Math.max(0, d - TILE), py + Math.min(d, TILE));
+          }
+          g.stroke();
+        } else if (t.kind !== 'wall') {
           g.strokeStyle = palette.gridLine;
           g.lineWidth = 1;
           g.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
         }
         if (t.kind === 'entrance') {
           g.fillStyle = palette.entrance;
-          g.fillRect(px, py + TILE - 6, TILE, 6);
+          g.fillRect(px, py + TILE - 6 * k, TILE, 6 * k);
         }
         if (t.kind === 'plant') {
           g.fillStyle = palette.plant;
@@ -63,7 +104,33 @@ export class FloorRenderer {
         }
       }
     }
+    this.drawZones(g);
     return c;
+  }
+
+  /** Dashed outline and a price tag on each bay that is still closed. */
+  private drawZones(g: CanvasRenderingContext2D): void {
+    const TILE = this.tile, k = this.k;
+    for (const z of this.floor.zones) {
+      if (z.owned) continue;
+      const ready = z.requires.every((r) => this.floor.zones.find((x) => x.id === r)?.owned);
+      g.save();
+      g.globalAlpha = ready ? 1 : 0.55;
+      g.setLineDash([8 * k, 6 * k]);
+      g.lineWidth = 2;
+      g.strokeStyle = palette.zone;
+      g.strokeRect((z.x + 1) * TILE + 2, (z.y + 1) * TILE + 2, (z.w - 2) * TILE - 4, (z.h - 2) * TILE - 4);
+      g.setLineDash([]);
+      g.fillStyle = palette.zone;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const cx = (z.x + z.w / 2) * TILE, cy = (z.y + z.h / 2) * TILE;
+      g.font = `bold ${Math.round(18 * k)}px system-ui, sans-serif`;
+      g.fillText(z.name, cx, cy - 12 * k);
+      g.font = `${Math.round(14 * k)}px system-ui, sans-serif`;
+      g.fillText(`Expand · $${(z.cost / 100).toLocaleString('en-US')}`, cx, cy + 10 * k);
+      g.restore();
+    }
   }
 
   /**
@@ -74,6 +141,7 @@ export class FloorRenderer {
   draw(frame: RenderFrame | null, prev: RenderFrame | null = null, alpha = 1, extras: DrawExtras = {}): void {
     if (frame && prev && alpha < 1) frame = blend(frame, prev, alpha);
     const g = this.canvas.getContext('2d')!;
+    const TILE = this.tile, k = this.k;
     if (!this.staticLayer) this.staticLayer = this.buildStatic();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this.staticLayer, 0, 0);
@@ -81,54 +149,106 @@ export class FloorRenderer {
 
     const fill = new Map(frame?.fixtures.map((f) => [f.id, f.fill]));
     const { w } = this.floor.layout;
+    // The two work spots beside each till: stand the owner here to serve.
+    for (const tile of this.floor.tillSpots) {
+      const px = (tile % w) * TILE + 3 * k, py = Math.floor(tile / w) * TILE + 3 * k, sz = TILE - 6 * k;
+      g.fillStyle = 'rgba(31, 138, 138, 0.16)';
+      g.fillRect(px, py, sz, sz);
+      g.strokeStyle = palette.ownerOutline;
+      g.lineWidth = 2 * k;
+      g.setLineDash([6 * k, 4 * k]);
+      g.strokeRect(px, py, sz, sz);
+      g.setLineDash([]);
+    }
     for (const f of this.floor.layout.fixtures) {
       for (const tile of f.tiles) {
-        const px = (tile % w) * TILE + 6, py = Math.floor(tile / w) * TILE + 7;
-        const fw = TILE - 12, fh = TILE - 14;
+        const px = (tile % w) * TILE + 6 * k, py = Math.floor(tile / w) * TILE + 7 * k;
+        const fw = TILE - 12 * k, fh = TILE - 14 * k;
         if (f.kind === 'shelf') {
           const [light, dark] = this.floor.categoryColors[f.category] ?? ['#999', '#777'];
           g.fillStyle = palette.emptyShelf;
           g.fillRect(px, py, fw, fh);
           // Book spines fill from the left as stock rises.
           const filled = Math.round(fw * (fill.get(f.id) ?? 0));
-          for (let x = 0; x < filled; x += 7) {
+          const sp = 7 * k, bk = 5 * k;
+          for (let x = 0; x < filled; x += sp) {
             g.fillStyle = light;
-            g.fillRect(px + x, py, Math.min(5, filled - x), fh);
+            g.fillRect(px + x, py, Math.min(bk, filled - x), fh);
             g.fillStyle = dark;
-            g.fillRect(px + x + 5, py, Math.min(2, Math.max(0, filled - x - 5)), fh);
+            g.fillRect(px + x + bk, py, Math.min(2 * k, Math.max(0, filled - x - bk)), fh);
           }
         } else if (f.kind === 'feature') {
           g.fillStyle = palette.feature;
           g.fillRect(px, py, fw, fh);
           g.fillStyle = palette.featureTop;
-          g.fillRect(px + 4, py + 4, fw - 8, (fh - 8) * (fill.get(f.id) ?? 0));
+          g.fillRect(px + 4 * k, py + 4 * k, fw - 8 * k, (fh - 8 * k) * (fill.get(f.id) ?? 0));
         } else {
           g.fillStyle = palette.till;
-          g.fillRect(px, py + 6, fw, fh - 12);
+          g.fillRect(px, py + 6 * k, fw, fh - 12 * k);
           g.fillStyle = palette.tillText;
-          g.font = 'bold 14px system-ui, sans-serif';
+          g.font = `bold ${Math.round(14 * k)}px system-ui, sans-serif`;
           g.textAlign = 'center';
           g.textBaseline = 'middle';
           g.fillText('$', px + fw / 2, py + fh / 2);
         }
       }
     }
+    // Used shelves carry a small "U" on their first tile.
+    for (const f of this.floor.layout.fixtures) {
+      if (f.kind !== 'shelf' || f.grade !== 'used') continue;
+      const t = f.tiles[0]!;
+      g.fillStyle = '#ffffff';
+      g.strokeStyle = palette.wall;
+      g.lineWidth = 2 * k;
+      g.font = `bold ${Math.round(12 * k)}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const ux = (t % w) * TILE + TILE - 10 * k, uy = Math.floor(t / w) * TILE + 11 * k;
+      g.strokeText('U', ux, uy);
+      g.fillText('U', ux, uy);
+    }
     if (frame) { this.drawCustomers(g, frame); this.drawStaff(g, frame); }
+    this.drawBuild(g, extras);
     if (frame && extras.debugLabels) this.drawLabels(g, frame);
     for (const f of extras.floats ?? []) {
       // Rises 40px and fades out over its life; `progress` is 0..1.
       g.globalAlpha = 1 - f.progress;
       g.fillStyle = palette.markerHappy;
-      g.font = 'bold 16px system-ui, sans-serif';
+      g.font = `bold ${Math.round(16 * k)}px system-ui, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'bottom';
-      g.fillText(`+$${(f.cents / 100).toFixed(2)}`, f.x * TILE, f.y * TILE - f.progress * 40);
+      g.fillText(`+$${(f.cents / 100).toFixed(2)}`, f.x * TILE, f.y * TILE - f.progress * 40 * k);
       g.globalAlpha = 1;
     }
   }
 
+  /** Outlines for build mode: the selected piece, and the ghost of the piece being placed. */
+  private drawBuild(g: CanvasRenderingContext2D, extras: DrawExtras): void {
+    const { w } = this.floor.layout;
+    const TILE = this.tile, k = this.k;
+    const rect = (tile: number) => [(tile % w) * TILE, Math.floor(tile / w) * TILE] as const;
+    if (extras.selected) {
+      g.strokeStyle = '#f5c542';
+      g.lineWidth = 3 * k;
+      for (const t of extras.selected) { const [x, y] = rect(t); g.strokeRect(x + 1.5 * k, y + 1.5 * k, TILE - 3 * k, TILE - 3 * k); }
+    }
+    if (extras.ghost) {
+      for (const t of extras.ghost.tiles) {
+        const [x, y] = rect(t);
+        g.globalAlpha = 0.55;
+        g.fillStyle = extras.ghost.ok ? (extras.ghost.color ?? '#2e8b57') : '#c8453c';
+        g.fillRect(x + 3 * k, y + 3 * k, TILE - 6 * k, TILE - 6 * k);
+        g.globalAlpha = 1;
+        g.strokeStyle = extras.ghost.ok ? '#1d5e3a' : '#8a2a22';
+        g.lineWidth = 2 * k;
+        g.strokeRect(x + 3 * k, y + 3 * k, TILE - 6 * k, TILE - 6 * k);
+      }
+    }
+  }
+
   private drawLabels(g: CanvasRenderingContext2D, frame: RenderFrame): void {
-    g.font = '10px system-ui, sans-serif';
+    const TILE = this.tile;
+    g.font = `${Math.round(10 * this.k)}px system-ui, sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'top';
     for (const cu of frame.customers) {
@@ -139,12 +259,13 @@ export class FloorRenderer {
 
   /** Staff are dark with a yellow outline; the owner is white with a teal outline (GDD §6.0). */
   private drawStaff(g: CanvasRenderingContext2D, frame: RenderFrame): void {
+    const TILE = this.tile;
     for (const st of frame.staff) {
       g.beginPath();
       g.arc(st.x * TILE, st.y * TILE, TILE * 0.3, 0, Math.PI * 2);
       g.fillStyle = st.isOwner ? '#ffffff' : palette.staff;
       g.fill();
-      g.lineWidth = 3;
+      g.lineWidth = 3 * this.k;
       g.strokeStyle = st.isOwner ? '#1aa6a0' : palette.staffOutline;
       g.stroke();
     }
@@ -152,32 +273,33 @@ export class FloorRenderer {
 
   /** Tokens (M0 spec §7 layer 3): segment-coloured circles with a white outline. */
   private drawCustomers(g: CanvasRenderingContext2D, frame: RenderFrame): void {
+    const TILE = this.tile, k = this.k;
     const r = TILE * 0.3;
     for (const cu of frame.customers) {
       // Customers don't block each other, so spread overlapping tokens a little (by id, no randomness).
-      const ox = ((cu.id * 37) % 9) - 4, oy = ((cu.id * 53) % 9) - 4;
+      const ox = (((cu.id * 37) % 9) - 4) * k, oy = (((cu.id * 53) % 9) - 4) * k;
       const cx = cu.x * TILE + ox, cy = cu.y * TILE + oy;
       g.beginPath();
       g.arc(cx, cy, r, 0, Math.PI * 2);
       g.fillStyle = this.floor.segmentColors[cu.segment] ?? '#888';
       g.fill();
-      g.lineWidth = 2;
+      g.lineWidth = 2 * k;
       g.strokeStyle = palette.tokenOutline;
       g.stroke();
       if (cu.marker === 'unmet' || cu.marker === 'happy' || cu.marker === 'waiting') {
         const glyph = cu.marker === 'unmet' ? '!' : cu.marker === 'happy' ? '$' : '…';
         g.fillStyle = cu.marker === 'unmet' ? palette.markerUnmet : cu.marker === 'happy' ? palette.markerHappy : palette.markerBrowse;
-        g.font = 'bold 15px system-ui, sans-serif';
+        g.font = `bold ${Math.round(15 * k)}px system-ui, sans-serif`;
         g.textAlign = 'center';
         g.textBaseline = 'bottom';
         g.fillText(glyph, cx, cy - r - 1);
       }
       if (cu.marker === 'browse') {
         g.save();
-        g.setLineDash([3, 3]);
+        g.setLineDash([3 * k, 3 * k]);
         g.strokeStyle = palette.markerBrowse;
         g.beginPath();
-        g.arc(cx, cy, r + 5, 0, Math.PI * 2);
+        g.arc(cx, cy, r + 5 * k, 0, Math.PI * 2);
         g.stroke();
         g.restore();
       }

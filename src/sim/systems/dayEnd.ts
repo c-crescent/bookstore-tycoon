@@ -1,6 +1,7 @@
 import type { Content } from '../../content/schemas';
 import type { SimState } from '../state';
 import { newDayStats } from '../init';
+import { expansionTotals } from '../store';
 import { returnBasket } from './customerAI';
 import { pay } from './tills';
 
@@ -11,9 +12,10 @@ export function dayEnd(s: SimState, c: Content): void {
   const hours = b.closeHour - b.openHour;
 
   // M0: the one hired staff member works a 6-hour shift; the owner is unpaid.
-  const paid = s.staff.filter((x) => !x.isOwner).length;
-  st.wages = paid * b.wagePerHourCents * Math.min(6, hours);
-  st.rent = s.day % 7 === 0 ? b.rentPerWeekCents : 0;
+  // Faster staff cost more: the wage scales with the average of their two speeds.
+  const paid = s.staff.filter((x) => !x.isOwner).reduce((a, x) => a + (x.checkout + x.restock) / 2, 0);
+  st.wages = Math.round(paid * b.wagePerHourCents * Math.min(6, hours));
+  st.rent = s.day % 7 === 0 ? b.rentPerWeekCents + expansionTotals(s, c).rentPerWeek : 0;
   st.utilities = b.utilitiesPerDayCents;
 
   const costs = st.wages + st.rent + st.utilities;
@@ -26,7 +28,7 @@ export function dayEnd(s: SimState, c: Content): void {
   // out, and anyone still searching leaves empty-handed. Runs before costs so the
   // day report includes these sales.
   for (const cu of s.customers) {
-    if (cu.basket.length > 0 && s.staff.some((x) => x.role === 'till')) pay(s, cu);
+    if (cu.basket.length > 0 && s.staff.some((x) => x.duty)) pay(s, cu);
     returnBasket(s, cu);
     st.departed++;
     st.visitTicks += s.tick - cu.enteredTick;

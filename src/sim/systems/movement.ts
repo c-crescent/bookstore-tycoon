@@ -4,6 +4,9 @@ import type { SimState } from '../state';
 import { TICKS_PER_MINUTE } from '../time';
 import { arrived } from './customerAI';
 
+/** Customers cover the street this many times faster than the shop floor: it is a long way from either end, and not what is being simulated. */
+const STREET_SPEED = 8;
+
 /**
  * Moves walking customers along their flow field at a fixed speed (M0 spec §4.2 step 5).
  * Customers don't block each other in M0. Those who reach the entrance on their way
@@ -16,7 +19,7 @@ export function movement(s: SimState, ctx: SimContext): void {
 
   for (const cu of s.customers) {
     if (cu.phase !== 'seek' && cu.phase !== 'impulse' && cu.phase !== 'leave') continue;
-    let budget = speed;
+    let budget = s.store.grid[cu.tile]!.kind === 'street' ? speed * STREET_SPEED : speed;
     while (budget > 0 && cu.next !== -2) {
       if (cu.next === -1) {
         const n = nextStep(ctx.nav, cu.goal, cu.tile, cu.id % 4);

@@ -17,6 +17,8 @@ export interface Nav {
   /** The first till, and the tiles its queue fills, nearest first (not the doorway). */
   till: number | null;
   queueSlots: number[];
+  /** The two tiles to work each till from, by till fixture id. Customers never queue on them. */
+  tillSpots: Map<number, number[]>;
 }
 
 /** Queue positions beyond this share the last tile. */
@@ -53,10 +55,10 @@ export function bfs(nav: Pick<Nav, 'w' | 'h' | 'walkable'>, targets: number[]): 
   return dist;
 }
 
-export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'entranceTiles'>): Nav {
+export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'entranceTiles' | 'streetTiles'>): Nav {
   const { w, h, grid } = store;
-  const walkable = grid.map((t) => t.kind === 'floor' || t.kind === 'entrance');
-  const nav: Nav = { w, h, walkable, access: new Map(), fields: new Map(), till: null, queueSlots: [] };
+  const walkable = grid.map((t) => t.kind === 'floor' || t.kind === 'entrance' || t.kind === 'street');
+  const nav: Nav = { w, h, walkable, access: new Map(), fields: new Map(), till: null, queueSlots: [], tillSpots: new Map() };
   for (const f of store.fixtures) {
     const acc = new Set<number>();
     for (const t of f.tiles) for (const n of neighbours(nav, t)) if (walkable[n]) acc.add(n);
@@ -64,7 +66,11 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
     nav.access.set(f.id, tiles);
     nav.fields.set(`f:${f.id}`, bfs(nav, tiles));
   }
-  nav.fields.set('exit', bfs(nav, store.entranceTiles));
+  // "exit" leads out the door and along the street to where customers disappear.
+  nav.fields.set('exit', bfs(nav, store.streetTiles));
+
+  for (const f of store.fixtures) if (f.kind === 'till') nav.tillSpots.set(f.id, workSpots(nav, grid, f.tiles));
+  const spotTiles = new Set([...nav.tillSpots.values()].flat());
 
   const till = store.fixtures.find((f) => f.kind === 'till');
   if (till) {
@@ -72,11 +78,37 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
     const field = nav.fields.get(`f:${till.id}`)!;
     const doorway = new Set(store.entranceTiles);
     nav.queueSlots = [...field.keys()]
-      .filter((t) => field[t]! >= 0 && !doorway.has(t))
+      .filter((t) => field[t]! >= 0 && !doorway.has(t) && grid[t]!.kind !== 'street' && !spotTiles.has(t))
       .sort((a, b) => field[a]! - field[b]! || a - b)
       .slice(0, MAX_QUEUE_SLOTS);
   }
   return nav;
+}
+
+/**
+ * The two floor tiles to work a till from: the free side of the till (behind it first, then
+ * in front, then left, then right) whose tiles all lie on open floor. With no such side, the
+ * first two open tiles beside it.
+ */
+function workSpots(nav: Pick<Nav, 'w' | 'h'>, grid: SimState['store']['grid'], tiles: number[]): number[] {
+  const { w } = nav;
+  const xs = tiles.map((t) => t % w), ys = tiles.map((t) => Math.floor(t / w));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const open = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < nav.h && grid[y * w + x]!.kind === 'floor';
+  const row = (y: number) => Array.from({ length: x1 - x0 + 1 }, (_, i) => [x0 + i, y] as const);
+  const col = (x: number) => Array.from({ length: y1 - y0 + 1 }, (_, i) => [x, y0 + i] as const);
+  const sides = [row(y0 - 1), row(y1 + 1), col(x0 - 1), col(x1 + 1)];
+  const side = sides.find((s) => s.length === 2 && s.every(([x, y]) => open(x, y)));
+  const pick = side ?? sides.flat().filter(([x, y]) => open(x, y)).slice(0, 2);
+  return pick.map(([x, y]) => y * w + x);
+}
+
+/** A flow field to one tile, built the first time it is asked for (it is cleared with the nav when the layout changes). */
+export function fieldToTile(nav: Nav, tile: number): Int32Array {
+  const key = `t:${tile}`;
+  let f = nav.fields.get(key);
+  if (!f) { f = bfs(nav, [tile]); nav.fields.set(key, f); }
+  return f;
 }
 
 /**

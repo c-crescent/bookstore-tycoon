@@ -7,13 +7,22 @@ export type Tick = number;
 export type CategoryId = string;
 export type Speed = 0 | 1 | 2 | 4;
 
-export type TileKind = 'wall' | 'floor' | 'entrance' | 'plant' | 'fixture';
+/** `locked` is warehouse space the player has not opened up yet: nobody can walk there. `street` is outside: customers arrive from it and leave back to it. */
+export type TileKind = 'wall' | 'floor' | 'entrance' | 'plant' | 'fixture' | 'locked' | 'street';
 export interface Tile { kind: TileKind; fixtureId: number | null }
 
+/** New books, or second-hand ones (the `used` license). */
+export type Grade = 'new' | 'used';
+
+/** Every placed piece has its catalogue `type`, and `rot` 1 when turned a quarter (w and h swapped). */
+interface Placed { id: number; type: string; rot: 0 | 1; tiles: number[] }
 export type Fixture =
-  | { id: number; kind: 'shelf'; tiles: number[]; category: CategoryId; units: number; capacity: number }
-  | { id: number; kind: 'feature'; tiles: number[]; hitId: number | null; units: number; capacity: number; visibility: number }
-  | { id: number; kind: 'till'; tiles: number[]; staffId: number | null };
+  | (Placed & { kind: 'shelf'; category: CategoryId; grade: Grade; units: number; capacity: number })
+  | (Placed & { kind: 'feature'; hitId: number | null; units: number; capacity: number; visibility: number })
+  | (Placed & { kind: 'till'; staffId: number | null });
+
+/** Furniture that only decorates and blocks the way (a plant): its tiles are `plant` tiles. */
+export type Decor = Placed;
 
 /** Pooled backroom stock for one category, at a moving average unit cost. */
 export interface StockPool { units: number; avgCost: Cents }
@@ -26,6 +35,9 @@ export interface HitTitleState {
   category: CategoryId;
   rrp: Cents;
   cost: Cents;
+  /** The license tier needed to order it, and how much each segment asks for it (1 if absent). */
+  tier: 'hits' | 'premium';
+  affinity: Partial<Record<string, number>>;
   /** First day customers ask for it (content hype.startDay). Week 7 adds the hype curve. */
   activeFromDay: number;
   hype: { startDay: number; peakDay: number; peak: number; decayPerDay: number; tail: number };
@@ -36,6 +48,8 @@ export interface HitTitleState {
 
 export interface BasketLine {
   category: CategoryId;
+  /** The stock line the copy came from (see lines.ts), so it goes back to the right backroom pool. */
+  stock: string;
   hitId: number | null;
   price: Cents;
   cost: Cents;
@@ -73,6 +87,8 @@ export interface Customer {
   mood: number;
   marker: 'none' | 'browse' | 'happy' | 'unmet' | 'waiting';
   phaseUntil: Tick;
+  /** Seconds of checkout work left on the basket (phase `pay`). */
+  serveLeft: number;
   enteredTick: Tick;
   queueSince: Tick;
 }
@@ -86,6 +102,10 @@ export interface StaffTask {
 
 export interface Staff {
   id: number;
+  name: string;
+  /** How fast they ring up a basket and how fast they move books to a shelf, as multiples of the owner (1). */
+  checkout: number;
+  restock: number;
   isOwner: boolean;
   role: 'till' | 'stock';
   tile: number;
@@ -93,6 +113,10 @@ export interface Staff {
   x: number;
   y: number;
   task: StaffTask | null;
+  /** A tile the member was sent to (or a till spot to work at), or null. */
+  dest: number | null;
+  /** Standing at a till spot on till duty: the till is staffed. Set by staffAI. */
+  duty: boolean;
 }
 
 export interface PendingOrder {
@@ -131,7 +155,7 @@ export interface DayStats {
   lost: Record<LostReason, Record<CategoryId, number>>;
 }
 
-export interface Ledger { revenue: Cents; cogs: Cents; wages: Cents; rent: Cents; utilities: Cents; purchases: Cents }
+export interface Ledger { revenue: Cents; cogs: Cents; wages: Cents; rent: Cents; utilities: Cents; purchases: Cents; expansions: Cents; furniture: Cents; licenses: Cents }
 
 export interface SimState {
   version: 1;
@@ -149,15 +173,23 @@ export interface SimState {
   nextId: number;
   cash: Cents;
   reputation: number;
+  /** Licenses owned per category: how many tiers are bought (0–4, see TIER_IDS). */
+  licenses: Record<CategoryId, number>;
   store: {
     w: number;
     h: number;
     grid: Tile[];
     fixtures: Fixture[];
+    decor: Decor[];
     entranceTiles: number[];
-    pools: Record<CategoryId, StockPool>;
+    /** Where customers appear and disappear: the street tiles at its left and right ends. */
+    streetTiles: number[];
+    /** Ids of the expansions bought, in order. */
+    expansions: string[];
+    /** Backroom stock by stock line id (`fiction`, `fiction:used`). */
+    pools: Record<string, StockPool>;
     hits: HitTitleState[];
-    markup: Record<CategoryId, number>;
+    markup: Record<string, number>;
     tillQueue: number[];
   };
   customers: Customer[];

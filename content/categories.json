@@ -1,6 +1,6 @@
 [
-  { "id": "fiction", "name": "Fiction", "color": "#c8453c", "colorDark": "#a8352d", "rrp": 1499, "cost": 899, "shelfCapacity": 60, "segmentWeights": { "students": 0.25, "families": 0.15, "commuters": 0.4, "bookworms": 0.5, "collectors": 0.1, "tourists": 0.3 } },
-  { "id": "nonfiction", "name": "Non-fiction", "color": "#2f63c8", "colorDark": "#244f9f", "rrp": 1799, "cost": 1079, "shelfCapacity": 60, "segmentWeights": { "students": 0.15, "families": 0.1, "commuters": 0.45, "bookworms": 0.35, "collectors": 0.1, "tourists": 0.4 } },
-  { "id": "kids", "name": "Children's", "color": "#3a9a5b", "colorDark": "#2c7a47", "rrp": 999, "cost": 549, "shelfCapacity": 60, "segmentWeights": { "students": 0.05, "families": 0.6, "commuters": 0.05, "bookworms": 0.05, "collectors": 0, "tourists": 0.1 } },
-  { "id": "comics", "name": "Comics & graphic novels", "color": "#e08a1e", "colorDark": "#b86e12", "rrp": 1599, "cost": 959, "shelfCapacity": 60, "segmentWeights": { "students": 0.55, "families": 0.15, "commuters": 0.1, "bookworms": 0.1, "collectors": 0.8, "tourists": 0.2 } }
+  {"id": "fiction", "name": "Fiction", "color": "#c8453c", "colorDark": "#a8352d", "rrp": 1499, "cost": 899, "segmentWeights": {"students": 0.25, "families": 0.15, "commuters": 0.4, "bookworms": 0.5, "collectors": 0.1, "tourists": 0.3}},
+  {"id": "nonfiction", "name": "Non-fiction", "color": "#2f63c8", "colorDark": "#244f9f", "rrp": 1799, "cost": 1079, "segmentWeights": {"students": 0.15, "families": 0.1, "commuters": 0.45, "bookworms": 0.35, "collectors": 0.1, "tourists": 0.4}},
+  {"id": "kids", "name": "Children's", "color": "#3a9a5b", "colorDark": "#2c7a47", "rrp": 999, "cost": 549, "segmentWeights": {"students": 0.05, "families": 0.6, "commuters": 0.05, "bookworms": 0.05, "collectors": 0, "tourists": 0.1}},
+  {"id": "comics", "name": "Comics & graphic novels", "color": "#e08a1e", "colorDark": "#b86e12", "rrp": 1599, "cost": 959, "segmentWeights": {"students": 0.55, "families": 0.15, "commuters": 0.1, "bookworms": 0.1, "collectors": 0.8, "tourists": 0.2}}
 ]

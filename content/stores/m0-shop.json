@@ -1,23 +1,193 @@
 {
   "id": "m0-shop",
   "name": "Corner Shop",
-  "$layoutFrom": "Canvas mock-up, style B. The locked shelf became a feature table; the café is left out of M0.",
+  "$layoutFrom": "The starting shop (12x8, bottom middle of a 36x14 warehouse, with two rows of street along the bottom: customers arrive from there and leave back to it). The rest of the warehouse is locked ('#') until an expansion is bought; each expansion's rows overwrite a rectangle, opening the old wall. Furniture is placed by the player; 'starter' is the old pre-built shop, for the suggested layout and for tests.",
   "footfallPerHour": 9,
-  "segmentMix": { "students": 0.25, "families": 0.2, "commuters": 0.25, "bookworms": 0.25, "collectors": 0.05, "tourists": 0 },
+  "segmentMix": {
+    "students": 0.25,
+    "families": 0.2,
+    "commuters": 0.25,
+    "bookworms": 0.25,
+    "collectors": 0.05,
+    "tourists": 0
+  },
   "legend": {
-    "W": "wall", ".": "floor", "D": "entrance", "P": "plant", "R": "till", "X": "feature",
-    "F": "shelf:fiction", "N": "shelf:nonfiction", "K": "shelf:kids", "C": "shelf:comics"
+    "W": "wall",
+    ".": "floor",
+    "D": "entrance",
+    "#": "locked",
+    "=": "street"
   },
   "rows": [
-    "WWWWWWWWWWWW",
-    "WFFF.NNN.KKW",
-    "W..........W",
-    "WCC.P....XXW",
-    "W..........W",
-    "W..........W",
-    "W...RR.....W",
-    "WWWWWDDWWWWW"
+    "####################################",
+    "####################################",
+    "####################################",
+    "####################################",
+    "####################################",
+    "####################################",
+    "############WWWWWWWWWWWW############",
+    "############W..........W############",
+    "############W..........W############",
+    "############W..........W############",
+    "############W..........W############",
+    "############W..........W############",
+    "############W..........W############",
+    "############WWWWWDDWWWWW############",
+    "====================================",
+    "===================================="
   ],
-  "feature": { "capacity": 30, "visibility": 1.5 },
-  "openingStockPerCategory": 120
+  "expansions": [
+    {
+      "id": "west-bay",
+      "name": "West bay",
+      "description": "Knock through the west wall: a second room of empty floor.",
+      "cost": 100000,
+      "requires": [],
+      "footfallBonus": 0.15,
+      "rentPerWeekCents": 15000,
+      "x": 0,
+      "y": 6,
+      "rows": [
+        "WWWWWWWWWWWWW",
+        "W............",
+        "W............",
+        "W............",
+        "W............",
+        "W............",
+        "W............",
+        "WWWWWWWWWWWWW"
+      ]
+    },
+    {
+      "id": "east-bay",
+      "name": "East bay",
+      "description": "Knock through the east wall: a second room of empty floor.",
+      "cost": 100000,
+      "requires": [],
+      "footfallBonus": 0.15,
+      "rentPerWeekCents": 15000,
+      "x": 23,
+      "y": 6,
+      "rows": [
+        "WWWWWWWWWWWWW",
+        "............W",
+        "............W",
+        "............W",
+        "............W",
+        "............W",
+        "............W",
+        "WWWWWWWWWWWWW"
+      ]
+    },
+    {
+      "id": "north-bay",
+      "name": "North bay",
+      "description": "Open the back wall into the warehouse above the shop.",
+      "cost": 100000,
+      "requires": [],
+      "footfallBonus": 0.15,
+      "rentPerWeekCents": 15000,
+      "x": 12,
+      "y": 0,
+      "rows": [
+        "WWWWWWWWWWWW",
+        "W..........W",
+        "W..........W",
+        "W..........W",
+        "W..........W",
+        "W..........W",
+        "W..........W"
+      ]
+    },
+    {
+      "id": "north-west-bay",
+      "name": "North-west bay",
+      "description": "Join the west and north bays into one bigger sales floor.",
+      "cost": 175000,
+      "requires": [
+        "west-bay",
+        "north-bay"
+      ],
+      "footfallBonus": 0.2,
+      "rentPerWeekCents": 20000,
+      "x": 0,
+      "y": 0,
+      "rows": [
+        "WWWWWWWWWWWWW",
+        "W............",
+        "W............",
+        "W............",
+        "W............",
+        "W............",
+        "W............"
+      ]
+    },
+    {
+      "id": "north-east-bay",
+      "name": "North-east bay",
+      "description": "Join the east and north bays into one bigger sales floor.",
+      "cost": 175000,
+      "requires": [
+        "east-bay",
+        "north-bay"
+      ],
+      "footfallBonus": 0.2,
+      "rentPerWeekCents": 20000,
+      "x": 23,
+      "y": 0,
+      "rows": [
+        "WWWWWWWWWWWWW",
+        "............W",
+        "............W",
+        "............W",
+        "............W",
+        "............W",
+        "............W"
+      ]
+    }
+  ],
+  "starter": {
+    "stockPerCategory": 120,
+    "placements": [
+      {
+        "type": "shelf-3",
+        "x": 13,
+        "y": 7,
+        "category": "fiction"
+      },
+      {
+        "type": "shelf-3",
+        "x": 17,
+        "y": 7,
+        "category": "nonfiction"
+      },
+      {
+        "type": "shelf-2",
+        "x": 21,
+        "y": 7,
+        "category": "kids"
+      },
+      {
+        "type": "shelf-2",
+        "x": 13,
+        "y": 9,
+        "category": "comics"
+      },
+      {
+        "type": "feature-2",
+        "x": 21,
+        "y": 9
+      },
+      {
+        "type": "plant",
+        "x": 16,
+        "y": 9
+      },
+      {
+        "type": "till",
+        "x": 16,
+        "y": 12
+      }
+    ]
+  }
 }

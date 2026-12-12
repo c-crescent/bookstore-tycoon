@@ -16,7 +16,6 @@ export const Category = z.object({
   colorDark: hex,
   rrp: cents,
   cost: cents,
-  shelfCapacity: z.number().int().positive(),
   segmentWeights: perSegment,
 });
 export type Category = z.infer<typeof Category>;
@@ -27,6 +26,8 @@ export const Segment = z.object({
   color: hex,
   tolerance: z.number().min(0).max(1),
   patienceMin: z.number().positive(),
+  /** Chance this segment goes to a used-books shelf when the category has both used and new shelves. */
+  usedShare: share,
 });
 export type Segment = z.infer<typeof Segment>;
 
@@ -54,10 +55,12 @@ export const Balance = z.object({
   startingCashCents: cents,
   reputation: z.object({ start: z.number().positive(), gainPerDay: z.number(), cap: z.number().positive() }),
   till: z.object({ baseSec: z.number().nonnegative(), perItemSec: z.number().nonnegative() }),
-  /** Walking speed in tiles per game minute. 0.4 ≈ 2.4 tiles per real second at 1×, readable on screen. */
+  /** Walking speed in tiles per game minute. 0.4 ≈ 1.2 tiles per real second at 1×, readable on screen. */
   walkTilesPerMinute: z.number().positive(),
   /** Restocking: copies moved per game minute, and the fill share below which a fixture needs refilling. Not in the workbook. */
   restock: z.object({ unitsPerMinute: z.number().positive(), belowShare: share }),
+  /** Hired staff: each draws a checkout and a restock speed (1 = the owner) between these, and a name. Wages scale with the average of the two. Not in the workbook. */
+  staff: z.object({ speedMin: z.number().positive(), speedMax: z.number().positive(), names: z.array(z.string().min(1)).min(1) }),
   /** How long a customer stands at a shelf, in game minutes (uniform). */
   browseMinutes: z.object({ min: z.number().nonnegative(), max: z.number().nonnegative() }),
 }).refine((b) => b.hourCurve.length === b.closeHour - b.openHour, { message: 'hourCurve needs one value per opening hour' });
@@ -72,11 +75,48 @@ export const Distributor = z.object({
 });
 export type Distributor = z.infer<typeof Distributor>;
 
+/** License tiers, in the order they are bought (each needs the one before). */
+export const TIER_IDS = ['used', 'basic', 'hits', 'premium'] as const;
+export type TierId = (typeof TIER_IDS)[number];
+
+export const Licenses = z.object({
+  tiers: z.array(z.object({ id: z.enum(TIER_IDS), name: z.string().min(1), description: z.string(), cost: cents })).length(TIER_IDS.length),
+  /** Used copies: share of the new RRP they sell at, and of the new unit cost they cost. */
+  usedRrpShare: z.number().positive().max(1),
+  usedCostShare: z.number().positive().max(1),
+}).refine((l) => l.tiers.every((t, i) => t.id === TIER_IDS[i]), { message: `tiers must be ${TIER_IDS.join(', ')} in that order` });
+export type Licenses = z.infer<typeof Licenses>;
+
+export const FurnitureItem = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(['shelf', 'feature', 'till', 'decor']),
+  w: z.number().int().positive(),
+  h: z.number().int().positive(),
+  price: cents,
+  /** Books held per tile (shelves and feature tables). */
+  capacityPerTile: z.number().int().nonnegative(),
+  visibility: z.number().positive().optional(),
+  maxCount: z.number().int().positive().optional(),
+});
+export type FurnitureItem = z.infer<typeof FurnitureItem>;
+
+export const Furniture = z.object({
+  /** Share of the price refunded when furniture is sold back. */
+  sellBackShare: share,
+  items: z.array(FurnitureItem).min(1),
+});
+export type Furniture = z.infer<typeof Furniture>;
+
 export const HitTitle = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   author: z.string().min(1),
   category: z.string().min(1),
+  /** The license tier needed to order it: `hits` for ordinary hits, `premium` for collector editions. */
+  tier: z.enum(['hits', 'premium']).default('hits'),
+  /** Multiplies how much a segment asks for this title (default 1). */
+  segmentAffinity: z.record(SegmentId, z.number().nonnegative()).optional(),
   rrp: cents,
   cost: cents,
   hype: z.object({
@@ -89,6 +129,23 @@ export const HitTitle = z.object({
 });
 export type HitTitle = z.infer<typeof HitTitle>;
 
+/** A bay of the warehouse the player can open up. Its rows overwrite a rectangle of the layout (the old wall included). */
+export const Expansion = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string(),
+  cost: cents,
+  /** Expansion ids that must be bought first. */
+  requires: z.array(z.string()),
+  /** Extra footfall as a fraction of the base rate (0.15 = +15%). */
+  footfallBonus: z.number().nonnegative(),
+  rentPerWeekCents: cents,
+  x: z.number().int().nonnegative(),
+  y: z.number().int().nonnegative(),
+  rows: z.array(z.string()).min(1),
+}).refine((e) => e.rows.every((r) => r.length === e.rows[0]!.length), { message: 'all rows must be the same width' });
+export type Expansion = z.infer<typeof Expansion>;
+
 export const StoreLayout = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -96,10 +153,17 @@ export const StoreLayout = z.object({
   segmentMix: perSegment,
   legend: z.record(z.string().length(1), z.string()),
   rows: z.array(z.string()).min(3),
-  feature: z.object({ capacity: z.number().int().positive(), visibility: z.number().positive() }),
-  openingStockPerCategory: z.number().int().nonnegative(),
+  /** The old pre-built shop: the suggested layout, and what tests and the bot start from. */
+  starter: z.object({
+    stockPerCategory: z.number().int().nonnegative(),
+    placements: z.array(z.object({ type: z.string(), x: z.number().int(), y: z.number().int(), rot: z.union([z.literal(0), z.literal(1)]).default(0), category: z.string().optional() })),
+  }),
+  expansions: z.array(Expansion).default([]),
 }).refine((s) => s.rows.every((r) => r.length === s.rows[0]!.length), { message: 'all rows must be the same width' })
-  .refine((s) => s.rows.join('').split('').every((ch) => ch in s.legend), { message: 'every tile character needs a legend entry' });
+  .refine((s) => s.rows.join('').split('').every((ch) => ch in s.legend), { message: 'every tile character needs a legend entry' })
+  .refine((s) => s.expansions.every((e) => e.rows.join('').split('').every((ch) => ch in s.legend)), { message: 'every expansion tile character needs a legend entry' })
+  .refine((s) => s.expansions.every((e) => e.x + e.rows[0]!.length <= s.rows[0]!.length && e.y + e.rows.length <= s.rows.length), { message: 'an expansion reaches outside the layout' })
+  .refine((s) => s.expansions.every((e) => e.requires.every((r) => r !== e.id && s.expansions.some((x) => x.id === r))), { message: 'an expansion requires an unknown id' });
 export type StoreLayout = z.infer<typeof StoreLayout>;
 
 export interface Content {
@@ -108,6 +172,8 @@ export interface Content {
   balance: Balance;
   distributors: Distributor[];
   hits: HitTitle[];
+  furniture: Furniture;
+  licenses: Licenses;
   store: StoreLayout;
   hash: string;
 }

@@ -1,6 +1,7 @@
 import { SegmentId } from '../../content/schemas';
 import type { SimContext } from '../context';
 import { arrivalsPerHour } from '../formulas';
+import { expansionTotals } from '../store';
 import { chance, pickWeighted, randInt } from '../rng';
 import type { SimState } from '../state';
 import { TICKS_PER_HOUR, TICKS_PER_MINUTE } from '../time';
@@ -15,12 +16,13 @@ const SEGMENT_ORDER = SegmentId.options;
 export function arrivals(s: SimState, ctx: SimContext): void {
   const c = ctx.content;
   const hourIndex = Math.floor(s.tickOfDay / TICKS_PER_HOUR);
-  const rate = arrivalsPerHour(c.store.footfallPerHour, s.reputation, c.balance, hourIndex, s.day);
+  const rate = arrivalsPerHour(c.store.footfallPerHour * (1 + expansionTotals(s, c).footfallBonus), s.reputation, c.balance, hourIndex, s.day);
   if (!chance(s.rng, rate / TICKS_PER_HOUR)) return;
 
   const segment = pickWeighted(s.rng, SEGMENT_ORDER, c.store.segmentMix);
-  const entrances = s.store.entranceTiles;
-  const tile = entrances[randInt(s.rng, 0, entrances.length - 1)]!;
+  // Customers walk in from the street.
+  const kerb = s.store.streetTiles;
+  const tile = kerb[randInt(s.rng, 0, kerb.length - 1)]!;
   const w = s.store.w;
   const customer = {
     id: s.nextId++,
@@ -38,6 +40,7 @@ export function arrivals(s: SimState, ctx: SimContext): void {
     mood: 1,
     marker: 'none' as const,
     phaseUntil: 0,
+    serveLeft: 0,
     enteredTick: s.tick,
     queueSince: 0,
   };

@@ -1,6 +1,10 @@
 import type { Content } from '../content/schemas';
 import { hypeOn, shelfPrice } from './formulas';
-import type { Customer, DayStats, SimState, Speed } from './state';
+import { openBlockers } from './build';
+import { starterCost } from './starter';
+import { GRADES, hasTier, lineCost, lineId, lineLicensed, lineRrp } from './lines';
+import { expansionBlock, expansionTotals } from './store';
+import type { Customer, DayStats, Grade, SimState, Speed } from './state';
 import { clock, weekday } from './time';
 
 /** Panel data, sent to the UI at about 4 Hz (M0 spec §6.2). */
@@ -12,12 +16,25 @@ export interface UiSnapshot {
   awaitingContinue: boolean;
   cash: number;
   reputation: number;
-  categories: { id: string; name: string; color: string; backroom: number; shelf: number; capacity: number; avgCost: number; markup: number; price: number }[];
-  hits: { id: number; title: string; author: string; category: string; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
+  categories: { id: string; name: string; color: string }[];
+  /** One row per category and grade (new, used). */
+  lines: { id: string; category: string; grade: Grade; name: string; color: string; licensed: boolean; backroom: number; shelf: number; capacity: number; avgCost: number; unitCost: number; markup: number; price: number }[];
+  /** Per category: how many tiers are owned, and each tier's state. */
+  licenses: { category: string; name: string; color: string; level: number; tiers: { id: string; name: string; description: string; cost: number; state: 'owned' | 'next' | 'later' }[] }[];
+  /** Why the shop can't open yet (only while it is closed). */
+  openBlockers: string[];
+  /** What the suggested layout costs (furniture, licenses and opening stock). */
+  suggestedCost: number;
+  hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
-  staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; doing: string }[];
+  staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
   canHire: boolean;
   wagePerDay: number;
+  expansions: { id: string; name: string; description: string; cost: number; owned: boolean; footfallBonus: number; rentPerWeek: number; block: string | null }[];
+  /** Open floor tiles, and the share of the warehouse they cover. */
+  footfallBonus: number;
+  floorTiles: number;
+  warehouseTiles: number;
   queueLength: number;
   inStore: number;
   today: DayStats;
@@ -52,22 +69,35 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     awaitingContinue: s.awaitingContinue,
     cash: s.cash,
     reputation: s.reputation,
-    categories: c.categories.map((cat) => {
-      const shelves = s.store.fixtures.filter((f) => f.kind === 'shelf' && f.category === cat.id);
-      const markup = s.store.markup[cat.id] ?? 0;
+    categories: c.categories.map((cat) => ({ id: cat.id, name: cat.name, color: cat.color })),
+    lines: c.categories.flatMap((cat) => GRADES.map((g) => {
+      const id = lineId(cat.id, g);
+      const shelves = s.store.fixtures.filter((f) => f.kind === 'shelf' && f.category === cat.id && f.grade === g);
+      const markup = s.store.markup[id] ?? 0;
       return {
-        id: cat.id, name: cat.name, color: cat.color,
-        backroom: s.store.pools[cat.id]?.units ?? 0,
+        id, category: cat.id, grade: g, name: g === 'used' ? `${cat.name} (used)` : cat.name, color: cat.color,
+        licensed: lineLicensed(s, cat.id, g),
+        backroom: s.store.pools[id]?.units ?? 0,
         shelf: shelves.reduce((a, f) => a + (f.kind === 'shelf' ? f.units : 0), 0),
         capacity: shelves.reduce((a, f) => a + (f.kind === 'shelf' ? f.capacity : 0), 0),
-        avgCost: s.store.pools[cat.id]?.avgCost ?? cat.cost,
+        avgCost: s.store.pools[id]?.avgCost ?? lineCost(c, cat.id, g),
+        unitCost: lineCost(c, cat.id, g),
         markup,
-        price: shelfPrice(cat.rrp, markup),
+        price: shelfPrice(lineRrp(c, cat.id, g), markup),
+      };
+    })),
+    licenses: c.categories.map((cat) => {
+      const level = s.licenses[cat.id] ?? 0;
+      return {
+        category: cat.id, name: cat.name, color: cat.color, level,
+        tiers: c.licenses.tiers.map((t, i) => ({ ...t, state: i < level ? 'owned' as const : i === level ? 'next' as const : 'later' as const })),
       };
     }),
+    openBlockers: s.awaitingContinue ? openBlockers(s) : [],
+    suggestedCost: starterCost(c),
     hits: s.store.hits.map((h) => ({
-      id: h.id, title: h.title, author: h.author, category: h.category,
-      activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day, hype: hypeOn(h.hype, s.day),
+      id: h.id, title: h.title, author: h.author, category: h.category, tier: h.tier, licensed: hasTier(s, h.category, h.tier),
+      activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day && hasTier(s, h.category, h.tier), hype: hypeOn(h.hype, s.day),
       backroom: h.backroom,
       onTable: s.store.fixtures.reduce((a, f) => a + (f.kind === 'feature' && f.hitId === h.id ? f.units : 0), 0),
       sold: h.sold, markup: h.markup, price: shelfPrice(h.rrp, h.markup), cost: h.cost,
@@ -75,16 +105,24 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     staff: s.staff.map((x) => {
       const f = x.task ? s.store.fixtures.find((y) => y.id === x.task!.fixtureId) : null;
       const where = f ? (f.kind === 'shelf' ? (c.categories.find((k) => k.id === f.category)?.name ?? 'shelf') : f.kind === 'feature' ? 'feature table' : '') : '';
-      const doing = x.role === 'till' && !x.task ? (s.store.tillQueue.length > 0 ? 'serving the till' : 'at the till')
+      const doing = x.role === 'till' ? (x.duty ? (s.store.tillQueue.length > 0 ? 'serving the till' : 'at the till') : x.dest === null ? 'no till spot free' : 'heading to the till')
+        : x.dest !== null ? 'walking over'
         : !x.task ? 'idle' : `${x.task.phase === 'walk' ? 'walking to' : 'restocking'} ${where}`;
-      return { id: x.id, name: x.isOwner ? 'You (owner)' : 'Assistant', isOwner: x.isOwner, role: x.role, doing };
+      return { id: x.id, name: x.isOwner ? 'You (owner)' : x.name, isOwner: x.isOwner, role: x.role, checkout: x.checkout, restock: x.restock, doing };
     }),
     canHire: s.staff.length < 2,
     wagePerDay: c.balance.wagePerHourCents * Math.min(6, c.balance.closeHour - c.balance.openHour),
+    expansions: c.store.expansions.map((e) => ({
+      id: e.id, name: e.name, description: e.description, cost: e.cost, owned: s.store.expansions.includes(e.id),
+      footfallBonus: e.footfallBonus, rentPerWeek: e.rentPerWeekCents, block: expansionBlock(s, e),
+    })),
+    footfallBonus: expansionTotals(s, c).footfallBonus,
+    floorTiles: s.store.grid.filter((t) => t.kind !== 'locked' && t.kind !== 'wall' && t.kind !== 'street').length,
+    warehouseTiles: s.store.grid.length,
     queueLength: s.store.tillQueue.length,
     orders: s.orders.map((o) => ({
       id: o.id,
-      label: o.kind === 'category' ? (c.categories.find((x) => x.id === o.target)?.name ?? String(o.target)) : (s.store.hits.find((h) => h.id === o.target)?.title ?? 'Hit'),
+      label: o.kind === 'category' ? (c.categories.find((x) => x.id === String(o.target).split(':')[0])?.name ?? String(o.target)) + (String(o.target).endsWith(':used') ? ' (used)' : '') : (s.store.hits.find((h) => h.id === o.target)?.title ?? 'Hit'),
       units: o.units,
       arrivesDay: o.arrivesDay,
     })),
@@ -109,7 +147,11 @@ export function renderFrame(s: SimState, c: Content): RenderFrame {
   };
   const fixtureTip = (f: SimState['store']['fixtures'][number]): string => {
     if (f.kind === 'till') return `Till · ${s.store.tillQueue.length} waiting`;
-    if (f.kind === 'shelf') return `${catName(f.category)} shelf · ${f.units}/${f.capacity} · ${(shelfPrice(c.categories.find((x) => x.id === f.category)?.rrp ?? 0, s.store.markup[f.category] ?? 0) / 100).toFixed(2)}`;
+    if (f.kind === 'shelf') {
+      const line = lineId(f.category, f.grade);
+      const note = lineLicensed(s, f.category, f.grade) ? '' : ' · no license';
+      return `${catName(f.category)}${f.grade === 'used' ? ' (used)' : ''} shelf · ${f.units}/${f.capacity} · ${(shelfPrice(lineRrp(c, f.category, f.grade), s.store.markup[line] ?? 0) / 100).toFixed(2)}${note}`;
+    }
     const hit = s.store.hits.find((h) => h.id === f.hitId);
     return hit ? `Feature table · "${hit.title}" · ${f.units}/${f.capacity} · ${(shelfPrice(hit.rrp, hit.markup) / 100).toFixed(2)}` : `Feature table · empty`;
   };
