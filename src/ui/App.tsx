@@ -1,14 +1,14 @@
 import { OptionsMenu } from './OptionsMenu';
 import { useEffect, useRef, useState } from 'react';
-import { MARKUP_MAX, MARKUP_MIN } from '../sim/limits';
 import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
 import { TICKS_PER_MINUTE } from '../sim/time';
-import { money, money0, pct } from './money';
+import { money, money0 } from './money';
 import { BuildPanel } from './BuildPanel';
 import { rotateTool } from './build';
 import { Floor } from './Floor';
 import { LicensesPanel } from './LicensesPanel';
 import { simClient } from './simClient';
+import { MarkupCell, OrderCell, PriceCell } from './StockControls';
 import { useGame, type ManageTab } from './store';
 
 const SPEEDS: Speed[] = [0, 0.5, 1, 2, 4];
@@ -99,20 +99,9 @@ function StockPanel() {
                 <td>{c.shelf}/{c.capacity}</td>
                 <td>{c.backroom}</td>
                 <td>{money(c.avgCost)}</td>
-                <td>
-                  <div className="markup">
-                    <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={c.markup}
-                      aria-label={`${c.name} markup`}
-                      onChange={(e) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: Number(e.target.value) })} />
-                    <span className="pct">{pct(c.markup)}</span>
-                  </div>
-                </td>
-                <td>{money(c.price)}</td>
-                <td>
-                  {[50, 200].map((n) => (
-                    <button key={n} title={`${money(c.unitCost)} a copy before discounts`} onClick={() => simClient.send({ t: 'placeOrder', category: c.category, grade: c.grade, units: n, distributorId: 'harbour-books' })}>+{n}</button>
-                  ))}
-                </td>
+                <td><MarkupCell name={c.name} markup={c.markup} onChange={(m) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: m })} /></td>
+                <td><PriceCell name={c.name} price={c.price} rrp={c.rrp} onMarkup={(m) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: m })} /></td>
+                <td><OrderCell name={c.name} unitCost={c.unitCost} min={snap.minOrder} onOrder={(n) => simClient.send({ t: 'placeOrder', category: c.category, grade: c.grade, units: n, distributorId: 'harbour-books' })} /></td>
               </tr>
             ))}
           </tbody>
@@ -202,20 +191,9 @@ function HitsPanel() {
               <td>{h.onTable}</td>
               <td>{h.backroom}</td>
               <td>{h.sold}</td>
-              <td>
-                <div className="markup">
-                  <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={h.markup}
-                    aria-label={`${h.title} markup`}
-                    onChange={(e) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: Number(e.target.value) })} />
-                  <span className="pct">{pct(h.markup)}</span>
-                </div>
-              </td>
-              <td>{money(h.price)}</td>
-              <td>
-                {[10, 30].map((n) => (
-                  <button key={n} disabled={!h.licensed} onClick={() => simClient.send({ t: 'orderHit', hitId: h.id, units: n })}>+{n}</button>
-                ))}
-              </td>
+              <td><MarkupCell name={h.title} markup={h.markup} onChange={(m) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: m })} /></td>
+              <td><PriceCell name={h.title} price={h.price} rrp={h.rrp} onMarkup={(m) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: m })} /></td>
+              <td><OrderCell name={h.title} unitCost={h.cost} initial={10} disabled={!h.licensed} onOrder={(n) => simClient.send({ t: 'orderHit', hitId: h.id, units: n })} /></td>
             </tr>
           ))}
         </tbody>

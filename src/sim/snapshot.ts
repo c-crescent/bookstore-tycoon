@@ -19,7 +19,7 @@ export interface UiSnapshot {
   reputation: number;
   categories: { id: string; name: string; color: string }[];
   /** One row per category and grade (new, used). */
-  lines: { id: string; category: string; grade: Grade; name: string; color: string; licensed: boolean; backroom: number; shelf: number; capacity: number; avgCost: number; unitCost: number; markup: number; price: number }[];
+  lines: { id: string; category: string; grade: Grade; name: string; color: string; licensed: boolean; backroom: number; shelf: number; capacity: number; avgCost: number; unitCost: number; rrp: number; markup: number; price: number }[];
   /** Per category: how many tiers are owned, and each tier's state. */
   licenses: { category: string; name: string; color: string; level: number; tiers: { id: string; name: string; description: string; cost: number; state: 'owned' | 'next' | 'later' }[] }[];
   /** Why the shop can't open yet (only while it is closed). */
@@ -28,10 +28,12 @@ export interface UiSnapshot {
   suggestedCost: number;
   /** False once anything has been bought: the suggested shop is for a fresh start only. */
   suggestedAvailable: boolean;
-  hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
+  hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; rrp: number; cost: number }[];
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
   canHire: boolean;
+  /** Smallest category order the distributor accepts. */
+  minOrder: number;
   /** Today's applicants, with what each would cost a day. */
   candidates: { id: number; name: string; checkout: number; restock: number; wage: number }[];
   expansions: { id: string; name: string; description: string; cost: number; owned: boolean; footfallBonus: number; rentPerWeek: number; block: string | null }[];
@@ -87,6 +89,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
         avgCost: s.store.pools[id]?.avgCost ?? lineCost(c, cat.id, g),
         unitCost: lineCost(c, cat.id, g),
         markup,
+        rrp: lineRrp(c, cat.id, g),
         price: shelfPrice(lineRrp(c, cat.id, g), markup),
       };
     })),
@@ -105,7 +108,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day && hasTier(s, h.category, h.tier), hype: hypeOn(h.hype, s.day),
       backroom: h.backroom,
       onTable: s.store.fixtures.reduce((a, f) => a + (f.kind === 'feature' && f.hitId === h.id ? f.units : 0), 0),
-      sold: h.sold, markup: h.markup, price: shelfPrice(h.rrp, h.markup), cost: h.cost,
+      sold: h.sold, markup: h.markup, price: shelfPrice(h.rrp, h.markup), rrp: h.rrp, cost: h.cost,
     })),
     staff: s.staff.map((x) => {
       const f = x.task ? s.store.fixtures.find((y) => y.id === x.task!.fixtureId) : null;
@@ -116,6 +119,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       return { id: x.id, name: x.isOwner ? 'You (owner)' : x.name, isOwner: x.isOwner, role: x.role, checkout: x.checkout, restock: x.restock, doing };
     }),
     canHire: s.staff.length < 2,
+    minOrder: c.distributors.find((d) => d.id === 'harbour-books')?.minOrder ?? 1,
     candidates: s.candidates.map((x) => ({ id: x.id, name: x.name, checkout: x.checkout, restock: x.restock, wage: dailyWage(c, x.checkout, x.restock) })),
     expansions: c.store.expansions.map((e) => ({
       id: e.id, name: e.name, description: e.description, cost: e.cost, owned: s.store.expansions.includes(e.id),
