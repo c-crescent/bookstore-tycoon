@@ -4,6 +4,10 @@ All notable changes to Corners, Margins & Pages. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- **Sound effects.** A till ka-ching plays when a sale is made, and a chime when you place an order. Turn them off under Options.
+
 ### Changed
 
 - **Turn the till four ways.** R turns it so you work it from above, the right, below or the left, and its work spots show while you place or move it.

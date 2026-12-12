@@ -116,6 +116,7 @@ ctx.onmessage = (e) => {
     const errors = flushCommands(sim);
     if (sim.layoutVersion !== postedLayout) postLayout();
     if (errors.length) ctx.postMessage({ t: 'error', message: errors.join('; ') });
+    else if (msg.cmd.t === 'placeOrder' || msg.cmd.t === 'orderHit') ctx.postMessage({ t: 'ordered' });
     postUi();
   }
 };

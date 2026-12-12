@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
 import type { GenreId, Grade, Speed, Rot } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
+import { storedSound } from './sound';
 import { applyTheme, storedTheme } from './theme';
 import type { Progress } from '../sim/progress';
 import { loadProgress } from './progressStorage';
@@ -62,6 +63,8 @@ interface GameStore {
   lastSpeed: Speed;
   /** The colour theme id (see theme.ts). */
   theme: string;
+  /** Whether sound effects play (see sound.ts). */
+  sound: boolean;
 }
 
 const initialTheme = storedTheme();
@@ -93,7 +96,7 @@ export const useGame = create<GameStore>(() => ({
   windows: initialWindows(), zTop: 1, savedAt: null, progress: loadProgress(), profile: loadProfile(), devOpenAll: false, resultOpen: false,
   // A link with ?seed= is a repeatable game and goes straight to the floor.
   screen: new URLSearchParams(location.search).has('seed') ? 'game' : 'map', mapSelected: null,
-  tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { genre: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
+  tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { genre: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, sound: storedSound(), lastSpeed: 1,
 }));
 
 const patch = (id: WindowId, change: Partial<WindowState>) =>

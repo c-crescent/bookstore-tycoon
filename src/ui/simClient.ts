@@ -3,6 +3,7 @@ import { recordResult } from '../sim/progress';
 import { CAMPAIGN } from './campaign';
 import { saveProgress } from './progressStorage';
 import { clearSlot, readSlot, writeSlot } from './saveSlots';
+import { playOrder, playSale } from './sound';
 import type { FromWorker, ToWorker } from '../worker/protocol';
 import { closeWindow, resetForNewGame, useGame } from './store';
 
@@ -44,7 +45,11 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const g = useGame.getState();
     useGame.setState({ prevFrame: g.frame, prevFrameAt: g.frameAt, frame: msg.frame, frameAt: performance.now() });
   }
+  else if (msg.t === 'ordered') {
+    if (useGame.getState().sound) playOrder();
+  }
   else if (msg.t === 'sale') {
+    if (useGame.getState().sound) playSale();
     const now = performance.now();
     const floats = useGame.getState().floats.filter((f) => now - f.at < FLOAT_MS);
     useGame.setState({ floats: [...floats, { id: floatId++, cents: msg.cents, x: msg.x, y: msg.y, at: now }] });

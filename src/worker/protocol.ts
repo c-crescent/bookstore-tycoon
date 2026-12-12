@@ -22,6 +22,8 @@ export type FromWorker =
   | { t: 'frame'; frame: RenderFrame }
   /** A till sale, for the floating "+$" (x, y in tile units). Sales within one loop are summed. */
   | { t: 'sale'; cents: number; x: number; y: number }
+  /** An order the player placed (books or hit copies) was accepted. */
+  | { t: 'ordered' }
   | { t: 'repro'; seed: number; contentHash: string; log: { tick: number; cmd: Command }[] }
   | { t: 'saved'; save: SaveGame }
   | { t: 'error'; message: string; problems?: string[] };

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { hasSave, simClient } from './simClient';
 import { CAMPAIGN } from './campaign';
+import { keepSound } from './sound';
 import { useGame } from './store';
 import { THEMES, applyTheme } from './theme';
 
-/** The cog in the top bar: a small popover of options (for now, the colour theme). */
+/** The cog in the top bar: a small popover of options (sound and the colour theme). */
 export function OptionsMenu({ inGame = true }: { inGame?: boolean }) {
   const [open, setOpen] = useState(false);
   const theme = useGame((s) => s.theme);
+  const sound = useGame((s) => s.sound);
   const savedAt = useGame((s) => s.savedAt);
   const scenarioId = useGame((s) => s.snap?.scenario.id ?? CAMPAIGN[0]!.id);
   // New game asks twice, because it also throws the saved game away.
@@ -46,6 +48,9 @@ export function OptionsMenu({ inGame = true }: { inGame?: boolean }) {
             ) : <button onClick={() => setConfirming(true)}>Restart scenario…</button>)}
             <a href="how-to-play.html" target="_blank" rel="noreferrer">How to play</a>
           </div>
+          <label>
+            <input type="checkbox" checked={sound} onChange={(e) => { keepSound(e.target.checked); useGame.setState({ sound: e.target.checked }); }} /> Sound effects
+          </label>
           <fieldset>
             <legend>Colour theme</legend>
             {THEMES.map((t) => (
