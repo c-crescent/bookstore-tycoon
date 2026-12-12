@@ -1,3 +1,4 @@
+import { OptionsMenu } from './OptionsMenu';
 import { useEffect, useState } from 'react';
 import { MARKUP_MAX, MARKUP_MIN } from '../sim/limits';
 import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
@@ -33,6 +34,7 @@ function TopBar() {
       <button className="managebtn" aria-pressed={manageOpen} aria-keyshortcuts="M" onClick={() => useGame.setState({ manageOpen: !manageOpen })}>
         Manage{!tillCovered && ' ⚠'}
       </button>
+      <OptionsMenu />
     </header>
   );
 }

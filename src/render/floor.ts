@@ -50,6 +50,9 @@ export class FloorRenderer {
     this.staticLayer = null;
   }
 
+  /** Redraws the cached static layer next frame (the colour theme changed). */
+  invalidate(): void { this.staticLayer = null; }
+
   /** Scale for sizes written for the 48px tile. */
   private get k(): number { return this.tile / BASE_TILE; }
 

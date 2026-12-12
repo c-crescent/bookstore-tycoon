@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
 import type { CategoryId, Grade } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
+import { applyTheme, storedTheme } from './theme';
 
 export type ManageTab = 'build' | 'licenses' | 'stock' | 'hits' | 'staff' | 'store' | 'today' | 'dev';
 
@@ -34,10 +35,15 @@ interface GameStore {
   /** The day report modal is showing (it can be tucked away to build, then reopened). */
   reportOpen: boolean;
   error: { message: string; problems?: string[]; at: number } | null;
+  /** The colour theme id (see theme.ts). */
+  theme: string;
 }
+
+const initialTheme = storedTheme();
+applyTheme(initialTheme);
 
 export const useGame = create<GameStore>(() => ({
   snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [],
   // The shop starts closed and empty, so the game opens on the Build tab.
-  manageOpen: true, manageTab: 'build', tool: { mode: 'select' }, selectedId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null,
+  manageOpen: true, manageTab: 'build', tool: { mode: 'select' }, selectedId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme,
 }));

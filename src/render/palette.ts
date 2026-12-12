@@ -1,5 +1,7 @@
-/** Style B ("schematic") colours, from the art-style canvas mock-up. */
-export const palette = {
+/** Style B ("schematic") colours, from the art-style canvas mock-up. The values are swapped in place when the colour theme changes (see ui/theme.ts). */
+export type PaletteKey = 'floor' | 'gridLine' | 'wall' | 'pavement' | 'pavementLine' | 'road' | 'roadLine' | 'locked' | 'lockedHatch' | 'zone' | 'entrance' | 'plant' | 'till' | 'tillText' | 'feature' | 'featureTop' | 'emptyShelf' | 'staff' | 'staffOutline' | 'owner' | 'ownerOutline' | 'tokenOutline' | 'markerBrowse' | 'markerUnmet' | 'markerHappy';
+
+export const palette: Record<PaletteKey, string> = {
   floor: '#f3f1ec',
   gridLine: '#e2ded6',
   wall: '#2b2f36',
@@ -25,4 +27,4 @@ export const palette = {
   markerBrowse: '#2b2f36',
   markerUnmet: '#c8453c',
   markerHappy: '#2e8b57',
-} as const;
+};

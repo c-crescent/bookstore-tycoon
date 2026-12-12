@@ -3,17 +3,55 @@ import { money, money0 } from './money';
 import { simClient } from './simClient';
 import { useGame } from './store';
 
-/** Category and grade for the next shelf, kept while you place several. */
-function ShelfChoice({ category, grade, onChange }: { category: string; grade: 'new' | 'used'; onChange: (category: string, grade: 'new' | 'used') => void }) {
-  const cats = useGame((s) => s.snap?.categories) ?? [];
+type Grade = 'new' | 'used';
+
+/** The grades a category can be shelved in with the licenses held: used is the first tier, new (basic) the second. */
+function gradesFor(level: number): Grade[] {
+  return [...(level >= 2 ? ['new' as const] : []), ...(level >= 1 ? ['used' as const] : [])];
+}
+
+/** True while no category has any license. */
+function useNoLicenses(): boolean {
+  return useGame((s) => !!s.snap && s.snap.licenses.every((l) => l.level < 1));
+}
+
+/** Shown in place of the picker while nothing is licensed: shelves can be placed, but they stay empty. */
+function NoLicensesWarning() {
+  return <p className="warn">You have no licenses yet, so shelves stay empty until you buy one (Licenses tab).</p>;
+}
+
+/** Warns when a shelf would hold books you have no license for (it is placed anyway, but never stocked). */
+function LicenseWarning({ category, grade }: { category: string; grade: Grade }) {
+  const l = useGame((s) => s.snap?.licenses.find((x) => x.category === category));
+  if (!l || l.level >= (grade === 'new' ? 2 : 1)) return null;
+  return <p className="warn">No {grade === 'new' ? 'Basic' : 'Used'} license for {l.name} yet: this shelf will stay empty until you buy it (Licenses tab).</p>;
+}
+
+/**
+ * The category and grade for a shelf, limited to the licenses you hold. A shelf that already
+ * holds something you are not licensed for keeps showing it, so nothing looks changed behind
+ * your back. (With no licenses at all the callers show a warning instead.)
+ */
+function ShelfChoice({ category, grade, onChange }: { category: string; grade: Grade; onChange: (category: string, grade: Grade) => void }) {
+  const lic = useGame((s) => s.snap?.licenses) ?? [];
+  const level = (id: string) => lic.find((l) => l.category === id)?.level ?? 0;
+  const cats = lic.filter((l) => l.level >= 1);
+  const grades = gradesFor(level(category));
+  // A shelf holding something you are not licensed for shows a placeholder until you pick a licensed line.
+  const strayCat = !cats.some((c) => c.category === category);
+  const strayGrade = !strayCat && !grades.includes(grade);
   return (
     <span>
-      <select value={category} aria-label="Shelf category" onChange={(e) => onChange(e.target.value, grade)}>
-        {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      <select value={category} aria-label="Shelf category" onChange={(e) => {
+        const g = gradesFor(level(e.target.value));
+        onChange(e.target.value, g.includes(grade) ? grade : g[0]!);
+      }}>
+        {strayCat && <option value={category} disabled>Category…</option>}
+        {cats.map((c) => <option key={c.category} value={c.category}>{c.name}</option>)}
       </select>{' '}
-      <select value={grade} aria-label="Shelf grade" onChange={(e) => onChange(category, e.target.value as 'new' | 'used')}>
-        <option value="new">New books</option>
-        <option value="used">Used books</option>
+      <select value={grade} aria-label="Shelf tier" disabled={strayCat} onChange={(e) => onChange(category, e.target.value as Grade)}>
+        {(strayCat || strayGrade) && <option value={grade} disabled>Tier…</option>}
+        {grades.map((g) => <option key={g} value={g}>{g === 'new' ? 'New books' : 'Used books'}</option>)}
       </select>
     </span>
   );
@@ -23,6 +61,7 @@ function SelectedPiece() {
   const selectedId = useGame((s) => s.selectedId);
   const floor = useGame((s) => s.floor);
   const tool = useGame((s) => s.tool);
+  const noLicenses = useNoLicenses();
   if (!floor) return null;
   const p = pieceById(selectedId);
   if (!p) return <p className="muted">Click a piece on the floor to select it. Pieces can be moved, turned and sold back.</p>;
@@ -33,11 +72,16 @@ function SelectedPiece() {
     <div className="selected">
       <strong>{def.name}</strong>
       {shelf?.kind === 'shelf' && (
-        <p>
-          Holds:{' '}
-          <ShelfChoice category={shelf.category} grade={shelf.grade} onChange={(category, grade) => simClient.send({ t: 'setShelf', id: p.id, category, grade })} />
-          <br /><span className="muted">Changing it sends the shelf's books back to the backroom.</span>
-        </p>
+        noLicenses ? <NoLicensesWarning /> : (
+          <>
+            <p>
+              Holds:{' '}
+              <ShelfChoice category={shelf.category} grade={shelf.grade} onChange={(category, grade) => simClient.send({ t: 'setShelf', id: p.id, category, grade })} />
+              <br /><span className="muted">Changing it sends the shelf's books back to the backroom.</span>
+            </p>
+            <LicenseWarning category={shelf.category} grade={shelf.grade} />
+          </>
+        )
       )}
       <p>
         <button aria-pressed={tool.mode === 'move'} onClick={() => useGame.setState({ tool: { mode: 'move', id: p.id, rot: p.rot } })}>Move</button>{' '}
@@ -56,13 +100,18 @@ export function BuildPanel() {
   const floor = useGame((s) => s.floor);
   const tool = useGame((s) => s.tool);
   const pref = useGame((s) => s.shelfPref);
+  const noLicenses = useNoLicenses();
   if (!snap || !floor) return null;
   const items = floor.catalogue.items;
   const placed = [...floor.layout.fixtures, ...floor.layout.decor];
   const count = (type: string) => placed.filter((x) => x.type === type).length;
   // The category and grade for the next shelf are remembered, so you can place several in a row.
-  const shelfChoice = { category: pref.category ?? snap.categories[0]!.id, grade: pref.grade };
-  const setChoice = (category: string, grade: 'new' | 'used') => {
+  // It is limited to what you are licensed for. With no license yet shelves can still be placed (they stay empty).
+  const licensed = snap.licenses.filter((l) => l.level >= 1);
+  const prefLic = licensed.find((l) => l.category === pref.category) ?? licensed[0] ?? snap.licenses[0]!;
+  const prefGrades = licensed.length > 0 ? gradesFor(prefLic.level) : (['new'] as Grade[]);
+  const shelfChoice = { category: prefLic.category, grade: prefGrades.includes(pref.grade) ? pref.grade : prefGrades[0]! };
+  const setChoice = (category: string, grade: Grade) => {
     useGame.setState({ shelfPref: { category, grade }, ...(tool.mode === 'place' ? { tool: { ...tool, category, grade } } : {}) });
   };
   const pick = (type: string) => {
@@ -100,7 +149,7 @@ export function BuildPanel() {
         </tbody>
       </table>
       {tool.mode === 'place' && floor.catalogue.items.find((x) => x.id === tool.type)?.kind === 'shelf' && (
-        <p>Next shelf holds: <ShelfChoice category={shelfChoice.category} grade={shelfChoice.grade} onChange={setChoice} /></p>
+        noLicenses ? <NoLicensesWarning /> : <p>Next shelf holds: <ShelfChoice category={shelfChoice.category} grade={shelfChoice.grade} onChange={setChoice} /></p>
       )}
       <h2>Selected</h2>
       <SelectedPiece />

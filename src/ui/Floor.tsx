@@ -21,8 +21,10 @@ export function Floor() {
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
     let raf = 0;
+    let seenTheme = useGame.getState().theme;
     const draw = () => {
       const g = useGame.getState();
+      if (g.theme !== seenTheme) { seenTheme = g.theme; r.invalidate(); }
       const span = g.frameAt - g.prevFrameAt;
       const alpha = g.prevFrame && span > 0 ? Math.min(1, Math.max(0, (performance.now() - g.frameAt) / span)) : 1;
       const now = performance.now();
