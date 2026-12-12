@@ -1,5 +1,5 @@
 import { OptionsMenu } from './OptionsMenu';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MARKUP_MAX, MARKUP_MIN } from '../sim/limits';
 import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
 import { TICKS_PER_MINUTE } from '../sim/time';
@@ -11,12 +11,15 @@ import { LicensesPanel } from './LicensesPanel';
 import { simClient } from './simClient';
 import { useGame, type ManageTab } from './store';
 
-const SPEEDS: Speed[] = [0, 1, 2, 4];
+const SPEEDS: Speed[] = [0, 0.5, 1, 2, 4];
 
 function TopBar() {
   const snap = useGame((s) => s.snap);
   const manageOpen = useGame((s) => s.manageOpen);
+  // The speed Play goes back to: whatever it was before the pause.
+  const lastSpeed = useGame((s) => s.lastSpeed);
   if (!snap) return null;
+  const paused = snap.speed === 0;
   const tillCovered = snap.staff.some((x) => x.role === 'till');
   return (
     <header className="topbar">
@@ -25,9 +28,14 @@ function TopBar() {
       <span>Reputation {snap.reputation.toFixed(2)}</span>
       <a href="how-to-play.html" target="_blank" rel="noreferrer" className="toplink">How to play</a>
       <span className="speeds">
-        {SPEEDS.map((sp) => (
-          <button key={sp} aria-pressed={snap.speed === sp} onClick={() => simClient.send({ t: 'setSpeed', speed: sp })}>
-            {sp === 0 ? 'Pause' : `${sp}×`}
+        {SPEEDS.map((sp) => sp === 0 ? (
+          // One button for both: it shows the action it will do (Pause while running, Play while paused).
+          <button key={sp} aria-label={paused ? 'Play' : 'Pause'} title={paused ? `Play (${lastSpeed}×)` : 'Pause'} aria-pressed={paused} onClick={() => simClient.send({ t: 'setSpeed', speed: paused ? lastSpeed : 0 })}>
+            {paused ? <PlayIcon /> : <PauseIcon />}
+          </button>
+        ) : (
+          <button key={sp} aria-label={`${sp}× speed`} title={`${sp}× speed`} aria-pressed={snap.speed === sp} onClick={() => simClient.send({ t: 'setSpeed', speed: sp })}>
+            {`${sp}×`}
           </button>
         ))}
       </span>
@@ -49,7 +57,7 @@ function StorePanel() {
         Open floor {snap.floorTiles} tiles · Footfall {snap.footfallBonus > 0 ? `+${Math.round(snap.footfallBonus * 100)}%` : 'as at the start'}
       </p>
       <p className="muted">You rent a small corner of a big warehouse. Open up more of it to fit more shelves, feature tables and customers. New shelves start empty, and each bay adds to the weekly rent.</p>
-      <table>
+      <table className="t-store">
         <thead><tr><th>Upgrade</th><th>Cost</th><th>Footfall</th><th>Rent / week</th><th /></tr></thead>
         <tbody>
           {snap.expansions.map((e) => (
@@ -82,7 +90,7 @@ function StockPanel() {
       {lines.length === 0 ? (
         <p className="warn">You have no licenses yet, so there is nothing you may sell. Buy one in the Licenses tab.</p>
       ) : (
-        <table>
+        <table className="t-stock">
           <thead><tr><th>Line</th><th>Shelf</th><th>Backroom</th><th>Avg cost</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
           <tbody>
             {lines.map((c) => (
@@ -92,10 +100,12 @@ function StockPanel() {
                 <td>{c.backroom}</td>
                 <td>{money(c.avgCost)}</td>
                 <td>
-                  <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={c.markup}
-                    aria-label={`${c.name} markup`}
-                    onChange={(e) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: Number(e.target.value) })} />
-                  {pct(c.markup)}
+                  <div className="markup">
+                    <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={c.markup}
+                      aria-label={`${c.name} markup`}
+                      onChange={(e) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: Number(e.target.value) })} />
+                    <span className="pct">{pct(c.markup)}</span>
+                  </div>
                 </td>
                 <td>{money(c.price)}</td>
                 <td>
@@ -118,18 +128,20 @@ function StockPanel() {
 
 function StaffPanel() {
   const snap = useGame((s) => s.snap);
+  const [hiring, setHiring] = useState(false);
   if (!snap) return null;
   const tillCovered = snap.staff.some((x) => x.role === 'till');
   return (
     <section className="panel">
       <h2>Staff</h2>
-      <table>
-        <thead><tr><th>Who</th><th title="Checkout speed · restock speed, as multiples of yours">Speed</th><th>Role</th><th>Doing</th></tr></thead>
+      <table className="t-staff">
+        <thead><tr><th>Who</th><th title="How fast they ring up a basket, as a multiple of yours">Checkout</th><th title="How fast they restock shelves, as a multiple of yours">Restock</th><th>Role</th><th>Doing</th></tr></thead>
         <tbody>
           {snap.staff.map((x) => (
             <tr key={x.id}>
               <td>{x.name}</td>
-              <td className="muted" title="Checkout · restock">{x.checkout.toFixed(2)}× · {x.restock.toFixed(2)}×</td>
+              <td className="muted">{x.checkout.toFixed(2)}×</td>
+              <td className="muted">{x.restock.toFixed(2)}×</td>
               <td>
                 <select value={x.role} aria-label={`${x.name} role`}
                   onChange={(e) => simClient.send({ t: 'assignStaff', staffId: x.id, role: e.target.value as 'till' | 'stock' })}>
@@ -143,8 +155,29 @@ function StaffPanel() {
         </tbody>
       </table>
       {!tillCovered && <p className="warn">Nobody is on the till: customers will queue and give up.</p>}
-      {snap.canHire && <button onClick={() => simClient.send({ t: 'hire' })}>Hire an assistant (about {money(snap.wagePerDay)}/day)</button>}
-      <p className="muted">Speeds are checkout · restock, as multiples of yours. A bigger basket takes longer to ring up. Faster hires cost more; each hire is a fresh draw.</p>
+      {snap.canHire && !hiring && <button onClick={() => { simClient.send({ t: 'rollCandidates' }); setHiring(true); }}>Hire an assistant…</button>}
+      {snap.canHire && hiring && snap.candidates.length > 0 && (
+        <div className="hiring">
+          <h3>Today's applicants</h3>
+          <table className="t-hire">
+            <thead><tr><th>Name</th><th title="How fast they ring up a basket, as a multiple of yours">Checkout</th><th title="How fast they restock shelves, as a multiple of yours">Restock</th><th>Wage / day</th><th /></tr></thead>
+            <tbody>
+              {snap.candidates.map((x) => (
+                <tr key={x.id}>
+                  <td><strong>{x.name}</strong></td>
+                  <td>{x.checkout.toFixed(2)}×</td>
+                  <td>{x.restock.toFixed(2)}×</td>
+                  <td>{money(x.wage)}</td>
+                  <td><button onClick={() => { simClient.send({ t: 'hire', candidateId: x.id }); setHiring(false); }}>Hire</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">These three applied today; a new set turns up tomorrow. Faster people cost more.</p>
+          <button onClick={() => setHiring(false)}>Not now</button>
+        </div>
+      )}
+      <p className="muted">Checkout and restock speeds are multiples of yours. A bigger basket takes longer to ring up. Faster hires cost more.</p>
     </section>
   );
 }
@@ -155,7 +188,7 @@ function HitsPanel() {
   return (
     <section className="panel">
       <h2>Hit titles</h2>
-      <table>
+      <table className="t-hits">
         <thead><tr><th>Title</th><th>Hype now</th><th>Table</th><th>Backroom</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
         <tbody>
           {snap.hits.map((h) => (
@@ -170,10 +203,12 @@ function HitsPanel() {
               <td>{h.backroom}</td>
               <td>{h.sold}</td>
               <td>
-                <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={h.markup}
-                  aria-label={`${h.title} markup`}
-                  onChange={(e) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: Number(e.target.value) })} />
-                {pct(h.markup)}
+                <div className="markup">
+                  <input type="range" min={MARKUP_MIN} max={MARKUP_MAX} step={0.05} value={h.markup}
+                    aria-label={`${h.title} markup`}
+                    onChange={(e) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: Number(e.target.value) })} />
+                  <span className="pct">{pct(h.markup)}</span>
+                </div>
               </td>
               <td>{money(h.price)}</td>
               <td>
@@ -195,7 +230,7 @@ const REASON_LABEL: Record<LostReason, string> = { out_of_stock: 'Out of stock',
 function LostTable({ lost, categories }: { lost: DayStats['lost']; categories: { id: string; name: string }[] }) {
   const total = LOST_REASONS.reduce((a, r) => a + categories.reduce((b, c) => b + (lost[r][c.id] ?? 0), 0), 0);
   return (
-    <table>
+    <table className="t-lost">
       <thead><tr><th>Lost sales ({total})</th>{categories.map((c) => <th key={c.id}>{c.name}</th>)}</tr></thead>
       <tbody>
         {LOST_REASONS.map((r) => (
@@ -340,14 +375,50 @@ const TABS: { id: ManageTab; label: string }[] = [
   { id: 'dev', label: 'Dev' },
 ];
 
+/** Two bars, drawn in the text colour so it follows the theme. */
+function PauseIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ display: 'block' }}>
+      <rect x="2.5" y="1.5" width="3.2" height="11" rx="0.8" fill="currentColor" />
+      <rect x="8.3" y="1.5" width="3.2" height="11" rx="0.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style={{ display: 'block' }}>
+      <path d="M3.5 1.8 L12 7 L3.5 12.2 Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function ManageDrawer() {
   const open = useGame((s) => s.manageOpen);
   const tab = useGame((s) => s.manageTab);
+  const pos = useGame((s) => s.managePos);
+  const ref = useRef<HTMLElement>(null);
   const needsTill = useGame((s) => !!s.snap && !s.snap.staff.some((x) => x.role === 'till'));
   if (!open) return null;
+  /** Drag the window by its tab strip (not the buttons), anywhere inside the stage. */
+  const startDrag = (e: React.PointerEvent) => {
+    const el = ref.current, parent = el?.offsetParent;
+    if (!el || !parent || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    const box = el.getBoundingClientRect(), area = parent.getBoundingClientRect();
+    const grabX = e.clientX - box.left, grabY = e.clientY - box.top;
+    const move = (m: PointerEvent) => {
+      const x = Math.min(area.width - 120, Math.max(120 - box.width, m.clientX - grabX - area.left));
+      const y = Math.min(area.height - 60, Math.max(0, m.clientY - grabY - area.top));
+      useGame.setState({ managePos: { x, y } });
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    e.preventDefault();
+  };
   return (
-    <aside className="manage" aria-label="Manage">
-      <div className="tabs" role="tablist">
+    <aside className={`manage${pos ? ' floating' : ''}`} aria-label="Manage" ref={ref} style={pos ? { left: pos.x, top: pos.y, height: `calc(100% - ${pos.y}px)` } : undefined}>
+      <div className="tabs" role="tablist" title="Drag to move this window; double-click to dock it again" onPointerDown={startDrag} onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button')) useGame.setState({ managePos: null }); }}>
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => useGame.setState({ manageTab: t.id })}>
             {t.label}{t.id === 'staff' && needsTill && ' ⚠'}
@@ -383,14 +454,14 @@ export function App() {
       const g = useGame.getState();
       const building = g.manageOpen && g.manageTab === 'build';
       if (e.key === 'm' || e.key === 'M') useGame.setState({ manageOpen: !g.manageOpen });
-      else if ((e.key === 'r' || e.key === 'R') && building) rotateTool();
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && building && g.selectedId !== null) {
+      else if ((e.key === 'r' || e.key === 'R') && (building || g.selectedId !== null)) rotateTool();
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && g.selectedId !== null) {
         simClient.send({ t: 'sell', id: g.selectedId });
         useGame.setState({ selectedId: null, tool: { mode: 'select' } });
       } else if (e.key === 'Escape') {
         // Put the tool down first, then deselect, then close the menu.
-        if (building && g.tool.mode !== 'select') useGame.setState({ tool: { mode: 'select' } });
-        else if (building && g.selectedId !== null) useGame.setState({ selectedId: null });
+        if (g.tool.mode !== 'select') useGame.setState({ tool: { mode: 'select' } });
+        else if (g.selectedId !== null) useGame.setState({ selectedId: null });
         else useGame.setState({ manageOpen: false });
       }
     };

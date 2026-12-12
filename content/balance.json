@@ -66,7 +66,7 @@
   "walkTilesPerMinute": 0.4,
   "restock": {
     "unitsPerMinute": 4,
-    "belowShare": 0.7
+    "belowShare": 1
   },
   "browseMinutes": {
     "min": 6,

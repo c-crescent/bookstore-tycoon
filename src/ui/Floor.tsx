@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PiecePopup } from './PiecePopup';
 import { FloorRenderer } from '../render/floor';
 import { buildActive, ghostFor, pieceAt, pieceById } from './build';
 import { FLOAT_MS, simClient } from './simClient';
@@ -10,13 +11,14 @@ export function Floor() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<FloorRenderer | null>(null);
+  const [tile, setTile] = useState(48);
 
   useEffect(() => {
     if (!floor || !canvasRef.current || !wrapRef.current) return;
     const wrap = wrapRef.current;
     const r = new FloorRenderer(canvasRef.current, floor);
     rendererRef.current = r;
-    const fit = () => r.resize(wrap.clientWidth, wrap.clientHeight);
+    const fit = () => { r.resize(wrap.clientWidth, wrap.clientHeight); setTile(r.tile); };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(wrap);
@@ -30,11 +32,10 @@ export function Floor() {
       const now = performance.now();
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const floats = reduce ? [] : g.floats.filter((f) => now - f.at < FLOAT_MS).map((f) => ({ ...f, progress: (now - f.at) / FLOAT_MS }));
-      const building = buildActive();
       r.draw(g.frame, g.prevFrame, alpha, {
         debugLabels: g.debugLabels, floats,
         ghost: ghostFor() ?? undefined,
-        selected: building && g.selectedId !== null ? pieceById(g.selectedId)?.tiles : undefined,
+        selected: g.selectedId !== null ? pieceById(g.selectedId)?.tiles : undefined,
       });
       raf = requestAnimationFrame(draw);
     };
@@ -82,22 +83,26 @@ export function Floor() {
     if (!fl) return;
     const { tx, ty } = locate(e);
     const x = Math.floor(tx), y = Math.floor(ty);
-    if (buildActive()) {
-      // Build tab: place, move or select.
-      const tool = g.tool;
-      if (tool.mode === 'place') {
-        simClient.send({ t: 'place', type: tool.type, x, y, rot: tool.rot, category: tool.category, grade: tool.grade });
-        // A piece with a limit (the till) puts the tool down once you have the most allowed.
-        const def = fl.catalogue.items.find((i) => i.id === tool.type);
-        const have = [...fl.layout.fixtures, ...fl.layout.decor].filter((p) => p.type === tool.type).length;
-        if (def?.maxCount !== undefined && have + 1 >= def.maxCount) useGame.setState({ tool: { mode: 'select' } });
-      }
-      else if (tool.mode === 'move') {
-        simClient.send({ t: 'move', id: tool.id, x, y, rot: tool.rot });
-        useGame.setState({ tool: { mode: 'select' }, selectedId: tool.id });
-      } else useGame.setState({ selectedId: pieceAt(y * fl.layout.w + x)?.id ?? null });
+    const tool = g.tool;
+    const piece = pieceAt(y * fl.layout.w + x);
+    if (tool.mode === 'place' && buildActive()) {
+      // Build tab: place the piece being held.
+      simClient.send({ t: 'place', type: tool.type, x, y, rot: tool.rot, category: tool.category, grade: tool.grade });
+      // A piece with a limit (the till) puts the tool down once you have the most allowed.
+      const def = fl.catalogue.items.find((i) => i.id === tool.type);
+      const have = [...fl.layout.fixtures, ...fl.layout.decor].filter((p) => p.type === tool.type).length;
+      if (def?.maxCount !== undefined && have + 1 >= def.maxCount) useGame.setState({ tool: { mode: 'select' } });
       return;
     }
+    if (tool.mode === 'move') {
+      simClient.send({ t: 'move', id: tool.id, x, y, rot: tool.rot });
+      useGame.setState({ tool: { mode: 'select' }, selectedId: tool.id });
+      return;
+    }
+    // Clicking a piece selects it (its panel opens beside it); clicking anywhere else deselects.
+    if (piece) { useGame.setState({ selectedId: piece.id }); return; }
+    if (g.selectedId !== null) useGame.setState({ selectedId: null });
+    if (buildActive()) return;
     const kind = fl.layout.grid[y * fl.layout.w + x]?.kind;
     // Clicking a closed bay opens the Store tab.
     if (kind === 'locked') useGame.setState({ manageOpen: true, manageTab: 'store' });
@@ -110,7 +115,8 @@ export function Floor() {
 
   // Right-click in build mode puts the tool down.
   const onContext = (e: React.MouseEvent) => {
-    if (!buildActive()) return;
+    const tool = useGame.getState().tool;
+    if (tool.mode === 'select') return;
     e.preventDefault();
     useGame.setState({ tool: { mode: 'select' } });
   };
@@ -119,6 +125,7 @@ export function Floor() {
     <div className="floorwrap" ref={wrapRef}>
       <div className="floorbox">
         <canvas ref={canvasRef} className="floor" aria-label="Shop floor" onMouseMove={onMove} onMouseLeave={() => { setTip(null); useGame.setState({ hover: null }); }} onClick={onClick} onContextMenu={onContext} />
+        <PiecePopup tile={tile} />
         {tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
       </div>
     </div>

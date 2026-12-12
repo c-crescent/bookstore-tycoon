@@ -1,3 +1,4 @@
+import { dailyWage } from './hiring';
 import type { Content } from '../content/schemas';
 import { hypeOn, shelfPrice } from './formulas';
 import { openBlockers } from './build';
@@ -29,7 +30,8 @@ export interface UiSnapshot {
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
   canHire: boolean;
-  wagePerDay: number;
+  /** Today's applicants, with what each would cost a day. */
+  candidates: { id: number; name: string; checkout: number; restock: number; wage: number }[];
   expansions: { id: string; name: string; description: string; cost: number; owned: boolean; footfallBonus: number; rentPerWeek: number; block: string | null }[];
   /** Open floor tiles, and the share of the warehouse they cover. */
   footfallBonus: number;
@@ -111,7 +113,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
       return { id: x.id, name: x.isOwner ? 'You (owner)' : x.name, isOwner: x.isOwner, role: x.role, checkout: x.checkout, restock: x.restock, doing };
     }),
     canHire: s.staff.length < 2,
-    wagePerDay: c.balance.wagePerHourCents * Math.min(6, c.balance.closeHour - c.balance.openHour),
+    candidates: s.candidates.map((x) => ({ id: x.id, name: x.name, checkout: x.checkout, restock: x.restock, wage: dailyWage(c, x.checkout, x.restock) })),
     expansions: c.store.expansions.map((e) => ({
       id: e.id, name: e.name, description: e.description, cost: e.cost, owned: s.store.expansions.includes(e.id),
       footfallBonus: e.footfallBonus, rentPerWeek: e.rentPerWeekCents, block: expansionBlock(s, e),

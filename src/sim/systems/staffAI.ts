@@ -49,7 +49,21 @@ export function staffAI(s: SimState, ctx: SimContext): void {
       st.task.progress -= 1;
       if (!moveOne(s, f)) { st.task = null; break; }
     }
+    // For show: an assistant strolls round the shop past every shelf while they restock. Where they stand
+    // never changes how fast books move (the owner stays put).
+    if (st.task && !st.isOwner) stroll(s, ctx, st, speed);
   }
+}
+
+/** Walks the patrol loop: on to the next stop whenever one is reached. */
+function stroll(s: SimState, ctx: SimContext, st: Staff, speed: number): void {
+  const stops = ctx.nav.patrol;
+  if (stops.length < 2) return;
+  st.loop %= stops.length;
+  const stop = stops[st.loop]!;
+  fieldToTile(ctx.nav, stop);
+  walk(s, ctx, st, `t:${stop}`, speed);
+  if (st.next === -1 && st.tile === stop) st.loop = (st.loop + 1) % stops.length;
 }
 
 /** The nearest work spot nobody else on the till role is using or heading for, or null. */

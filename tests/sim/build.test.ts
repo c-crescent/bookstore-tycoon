@@ -60,10 +60,10 @@ describe('the empty start', () => {
   it('the opening order arrives as the shop opens and the shelves are filled', () => {
     const sim = createStarterSim(content, 2);
     const shelves = sim.state.store.fixtures.filter((f) => f.kind === 'shelf');
-    expect(shelves.length).toBe(4);
+    expect(shelves.length).toBe(5);
     for (const f of shelves) expect(f.kind === 'shelf' && f.units).toBe(f.capacity);
     expect(sim.state.orders).toEqual([]);
-    expect(sim.state.store.pools['fiction']!.units).toBe(120 - 60);
+    expect(sim.state.store.pools['fiction']!.units).toBe(150 - 2 * 60); // two fiction shelves
   });
 });
 
@@ -178,21 +178,21 @@ describe('placing furniture', () => {
 describe('moving, selling and re-assigning', () => {
   it('moving is free and keeps the stock; it can turn a piece', () => {
     const sim = createStarterSim(content, 4);
-    const shelf = fixtureAt(sim, 13, 7)!;
+    const shelf = fixtureAt(sim, 12, 6)!;
     const units = shelf.kind === 'shelf' ? shelf.units : -1;
     const cash = sim.state.cash;
     expect(send(sim, { t: 'move', id: shelf.id, x: 13, y: 11, rot: 0 })).toBeNull();
     expect(sim.state.cash).toBe(cash);
-    expect(fixtureAt(sim, 13, 7)).toBeUndefined();
+    expect(fixtureAt(sim, 12, 6)).toBeUndefined();
     expect(fixtureAt(sim, 13, 11)?.id).toBe(shelf.id);
     expect(shelf.kind === 'shelf' && shelf.units).toBe(units);
-    expect(sim.state.store.grid[7 * 36 + 13]!.kind).toBe('floor');
+    expect(sim.state.store.grid[6 * 36 + 12]!.kind).toBe('floor');
     expect(send(sim, { t: 'move', id: shelf.id, x: 3, y: 11, rot: 0 })).toMatch(/not open/);
   });
 
   it('selling refunds 60% and returns the books to the backroom', () => {
     const sim = createStarterSim(content, 5);
-    const shelf = fixtureAt(sim, 13, 7)!;
+    const shelf = fixtureAt(sim, 12, 6)!;
     const pool = sim.state.store.pools['fiction']!;
     const before = pool.units;
     const cash = sim.state.cash;
@@ -206,7 +206,7 @@ describe('moving, selling and re-assigning', () => {
 
   it('changing what a shelf holds sends its books back first', () => {
     const sim = createStarterSim(content, 6);
-    const shelf = fixtureAt(sim, 13, 7)!;
+    const shelf = fixtureAt(sim, 12, 6)!;
     const books = stock(sim.state);
     expect(send(sim, { t: 'setShelf', id: shelf.id, category: 'comics', grade: 'used' })).toBeNull();
     expect(shelf.kind === 'shelf' && [shelf.category, shelf.grade, shelf.units]).toEqual(['comics', 'used', 0]);
@@ -217,7 +217,7 @@ describe('moving, selling and re-assigning', () => {
   it('cash always equals the ledger, furniture and licenses included', () => {
     const sim = createStarterSim(content, 7);
     step(sim, 2000);
-    send(sim, { t: 'sell', id: fixtureAt(sim, 21, 9)!.id });
+    send(sim, { t: 'sell', id: fixtureAt(sim, 16, 9)!.id });
     send(sim, { t: 'place', type: 'plant', x: 18, y: 10 });
     send(sim, { t: 'buyLicense', category: 'fiction', tier: 'hits' });
     step(sim, 2000);
@@ -232,8 +232,8 @@ describe('changing the shop while it is open', () => {
     step(sim, 2500);
     expect(sim.state.customers.length).toBeGreaterThan(0);
     const start = stock(sim.state) + sim.state.history.reduce((a, d) => a + d.unitsSold, 0) + sim.state.dayStats.unitsSold;
-    send(sim, { t: 'sell', id: fixtureAt(sim, 17, 7)!.id });
-    send(sim, { t: 'move', id: fixtureAt(sim, 13, 9)!.id, x: 18, y: 9, rot: 0 });
+    send(sim, { t: 'sell', id: fixtureAt(sim, 15, 6)!.id });
+    send(sim, { t: 'move', id: fixtureAt(sim, 21, 6)!.id, x: 18, y: 9, rot: 0 });
     for (let i = 0; i < 400; i++) {
       step(sim, 5);
       for (const cu of sim.state.customers) expect(sim.nav.walkable[cu.tile]).toBe(true);
@@ -262,8 +262,8 @@ describe('changing the shop while it is open', () => {
     const run = () => {
       const sim = createStarterSim(content, 10);
       step(sim, 1500);
-      send(sim, { t: 'sell', id: fixtureAt(sim, 17, 7)!.id });
-      send(sim, { t: 'place', type: 'shelf-2', x: 17, y: 7, category: 'kids', grade: 'new' });
+      send(sim, { t: 'sell', id: fixtureAt(sim, 15, 6)!.id });
+      send(sim, { t: 'place', type: 'shelf-2', x: 15, y: 6, category: 'kids', grade: 'new' });
       step(sim, perDay);
       return hashState(sim.state);
     };

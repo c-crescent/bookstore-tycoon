@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
-import type { CategoryId, Grade } from '../sim/state';
+import type { CategoryId, Grade, Speed } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
 import { applyTheme, storedTheme } from './theme';
 
@@ -26,6 +26,8 @@ interface GameStore {
   floats: { id: number; cents: number; x: number; y: number; at: number }[];
   manageOpen: boolean;
   manageTab: ManageTab;
+  /** Where the Manage window has been dragged to (px inside the stage), or null while it is docked to the right edge. */
+  managePos: { x: number; y: number } | null;
   /** Build mode: the active tool, the selected piece and the tile under the pointer. */
   tool: BuildTool;
   selectedId: number | null;
@@ -35,6 +37,8 @@ interface GameStore {
   /** The day report modal is showing (it can be tucked away to build, then reopened). */
   reportOpen: boolean;
   error: { message: string; problems?: string[]; at: number } | null;
+  /** The last speed the game ran at (not paused), which the Play button returns to. */
+  lastSpeed: Speed;
   /** The colour theme id (see theme.ts). */
   theme: string;
 }
@@ -45,5 +49,5 @@ applyTheme(initialTheme);
 export const useGame = create<GameStore>(() => ({
   snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [],
   // The shop starts closed and empty, so the game opens on the Build tab.
-  manageOpen: true, manageTab: 'build', tool: { mode: 'select' }, selectedId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme,
+  manageOpen: true, manageTab: 'build', managePos: null, tool: { mode: 'select' }, selectedId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
 }));

@@ -5,7 +5,7 @@ import type { RngState } from './rng';
 export type Cents = number;
 export type Tick = number;
 export type CategoryId = string;
-export type Speed = 0 | 1 | 2 | 4;
+export type Speed = 0 | 0.5 | 1 | 2 | 4;
 
 /** `locked` is warehouse space the player has not opened up yet: nobody can walk there. `street` is outside: customers arrive from it and leave back to it. */
 export type TileKind = 'wall' | 'floor' | 'entrance' | 'plant' | 'fixture' | 'locked' | 'street';
@@ -115,9 +115,14 @@ export interface Staff {
   task: StaffTask | null;
   /** A tile the member was sent to (or a till spot to work at), or null. */
   dest: number | null;
+  /** Which stop of the shop's patrol loop (nav.patrol) they are heading for while restocking. Only for show: it never changes how fast books move. */
+  loop: number;
   /** Standing at a till spot on till duty: the till is staffed. Set by staffAI. */
   duty: boolean;
 }
+
+/** Someone who has applied for the assistant job: they are hired as they are. */
+export interface StaffCandidate { id: number; name: string; checkout: number; restock: number }
 
 export interface PendingOrder {
   id: number;
@@ -194,6 +199,8 @@ export interface SimState {
   };
   customers: Customer[];
   staff: Staff[];
+  /** Today's applicants (empty until the player looks; cleared at closing time and when one is hired). */
+  candidates: StaffCandidate[];
   orders: PendingOrder[];
   ledger: Ledger;
   dayStats: DayStats;

@@ -146,47 +146,17 @@
     }
   ],
   "starter": {
-    "stockPerCategory": 120,
+    "stockPerCategory": 150,
     "placements": [
-      {
-        "type": "shelf-3",
-        "x": 13,
-        "y": 7,
-        "category": "fiction"
-      },
-      {
-        "type": "shelf-3",
-        "x": 17,
-        "y": 7,
-        "category": "nonfiction"
-      },
-      {
-        "type": "shelf-2",
-        "x": 21,
-        "y": 7,
-        "category": "kids"
-      },
-      {
-        "type": "shelf-2",
-        "x": 13,
-        "y": 9,
-        "category": "comics"
-      },
-      {
-        "type": "feature-2",
-        "x": 21,
-        "y": 9
-      },
-      {
-        "type": "plant",
-        "x": 16,
-        "y": 9
-      },
-      {
-        "type": "till",
-        "x": 16,
-        "y": 12
-      }
+      { "type": "shelf-3", "x": 12, "y": 6, "category": "fiction" },
+      { "type": "shelf-3", "x": 15, "y": 6, "category": "nonfiction" },
+      { "type": "shelf-3", "x": 18, "y": 6, "category": "kids" },
+      { "type": "shelf-3", "x": 21, "y": 6, "category": "comics" },
+      { "type": "shelf-3", "x": 12, "y": 12, "category": "fiction" },
+      { "type": "feature-2", "x": 16, "y": 9 },
+      { "type": "plant", "x": 13, "y": 9 },
+      { "type": "plant", "x": 22, "y": 9 },
+      { "type": "till", "x": 20, "y": 12 }
     ]
   }
 }

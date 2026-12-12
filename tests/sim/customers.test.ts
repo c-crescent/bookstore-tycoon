@@ -24,7 +24,7 @@ describe('customers (M0 week 2)', () => {
   it('go to a shelf of the category they want, browse, and leave', () => {
     const sim = createStarterSim(content, 2);
     const seen = new Map<number, Set<string>>();
-    for (let i = 0; i < 3 * TICKS_PER_HOUR; i++) {
+    for (let i = 0; i < 4 * TICKS_PER_HOUR; i++) {
       step(sim, 1);
       for (const cu of sim.state.customers) {
         if (!seen.has(cu.id)) seen.set(cu.id, new Set());

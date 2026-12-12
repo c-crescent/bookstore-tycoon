@@ -14,7 +14,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     // A day just ended: show its report.
     const was = useGame.getState().snap;
     const dayEnded = msg.snap.awaitingContinue && !!msg.snap.yesterday && !(was?.awaitingContinue && was.day === msg.snap.day);
-    useGame.setState({ snap: msg.snap, ...(dayEnded ? { reportOpen: true } : {}) });
+    useGame.setState({ snap: msg.snap, ...(msg.snap.speed !== 0 ? { lastSpeed: msg.snap.speed } : {}), ...(dayEnded ? { reportOpen: true } : {}) });
   }
   else if (msg.t === 'frame') {
     const g = useGame.getState();

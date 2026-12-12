@@ -4,7 +4,7 @@ import { moveFurniture, openBlockers, placeFurniture, sellFurniture, setShelf, t
 import { discountedUnitCost } from './formulas';
 import { newStaff } from './init';
 import { buildNav, fieldToTile } from './nav';
-import { randInt } from './rng';
+import { CANDIDATES_PER_DAY, rollCandidate } from './hiring';
 import { MARKUP_MAX, MARKUP_MIN } from './limits';
 import { gradeTier, hasTier, lineCost, lineId, tierLevel } from './lines';
 import { starterCommands } from './starter';
@@ -26,7 +26,10 @@ export type Command =
   | { t: 'starterShop' }
   | { t: 'orderHit'; hitId: number; units: number }
   | { t: 'setHitMarkup'; hitId: number; markup: number }
-  | { t: 'hire' }
+  /** Brings up today's applicants (the same three until the day ends). */
+  | { t: 'rollCandidates' }
+  /** Hires one of today's applicants; with no id, a random one (bots and tests). */
+  | { t: 'hire'; candidateId?: number }
   | { t: 'assignStaff'; staffId: number; role: 'till' | 'stock' }
   /** Sends a staff member to a free floor tile. A till's work spot puts them on till duty; anywhere else they restock. */
   | { t: 'moveStaff'; staffId: number; x: number; y: number }
@@ -83,14 +86,17 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       hit.markup = Math.min(MARKUP_MAX, Math.max(MARKUP_MIN, cmd.markup));
       return null;
     }
+    case 'rollCandidates': {
+      if (s.staff.length >= 2) return 'M0 allows one hire';
+      while (s.candidates.length < CANDIDATES_PER_DAY) s.candidates.push(rollCandidate(s, c));
+      return null;
+    }
     case 'hire': {
       if (s.staff.length >= 2) return 'M0 allows one hire';
-      const sb = c.balance.staff;
-      const speed = () => randInt(s.rng, Math.round(sb.speedMin * 100), Math.round(sb.speedMax * 100)) / 100;
-      const taken = new Set(s.staff.map((x) => x.name));
-      const names = sb.names.filter((n) => !taken.has(n));
-      const name = (names.length > 0 ? names : sb.names)[randInt(s.rng, 0, (names.length > 0 ? names : sb.names).length - 1)]!;
-      s.staff.push(newStaff(s.nextId++, false, 'stock', s.store.entranceTiles[0] ?? 0, s.store.w, { name, checkout: speed(), restock: speed() }));
+      const who = cmd.candidateId === undefined ? rollCandidate(s, c) : s.candidates.find((x) => x.id === cmd.candidateId);
+      if (!who) return 'That applicant has gone: pick one from today\'s list';
+      s.staff.push(newStaff(s.nextId++, false, 'stock', s.store.entranceTiles[0] ?? 0, s.store.w, { name: who.name, checkout: who.checkout, restock: who.restock }));
+      s.candidates = [];
       return null;
     }
     case 'assignStaff': {

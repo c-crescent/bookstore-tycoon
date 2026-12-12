@@ -1,3 +1,4 @@
+import { dailyWage } from '../hiring';
 import type { Content } from '../../content/schemas';
 import type { SimState } from '../state';
 import { newDayStats } from '../init';
@@ -9,12 +10,11 @@ import { pay } from './tills';
 export function dayEnd(s: SimState, c: Content): void {
   const b = c.balance;
   const st = s.dayStats;
-  const hours = b.closeHour - b.openHour;
 
   // M0: the one hired staff member works a 6-hour shift; the owner is unpaid.
   // Faster staff cost more: the wage scales with the average of their two speeds.
-  const paid = s.staff.filter((x) => !x.isOwner).reduce((a, x) => a + (x.checkout + x.restock) / 2, 0);
-  st.wages = Math.round(paid * b.wagePerHourCents * Math.min(6, hours));
+  st.wages = s.staff.filter((x) => !x.isOwner).reduce((a, x) => a + dailyWage(c, x.checkout, x.restock), 0);
+  s.candidates = []; // tomorrow brings a new set of applicants
   st.rent = s.day % 7 === 0 ? b.rentPerWeekCents + expansionTotals(s, c).rentPerWeek : 0;
   st.utilities = b.utilitiesPerDayCents;
 

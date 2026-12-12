@@ -203,6 +203,7 @@ function impulseBuys(s: SimState, ctx: SimContext, cu: Customer): void {
   const near = (f: Fixture) => f.tiles.some((t) => path.some((p) => Math.abs((t % w) - (p % w)) + Math.abs(Math.floor(t / w) - Math.floor(p / w)) <= b.impulse.reach));
   for (const f of s.store.fixtures) {
     if (f.kind === 'till' || f.units <= 0 || f.id === cu.targetFixture || !near(f)) continue;
+    if (f.kind === 'shelf' && !lineLicensed(s, f.category, f.grade)) continue; // no selling off a shelf you are not licensed for
     let p: number;
     if (f.kind === 'feature') {
       const hit = s.store.hits.find((h) => h.id === f.hitId);

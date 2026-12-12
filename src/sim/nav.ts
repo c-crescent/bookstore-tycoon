@@ -22,6 +22,8 @@ export interface Nav {
   queueSlots: number[];
   /** The two tiles to work each till from, by till fixture id. Customers never queue on them. */
   tillSpots: Map<number, number[]>;
+  /** A circuit past every shelf and table: one floor tile beside each, in order round the shop. Staff stroll it while restocking (for show). */
+  patrol: number[];
 }
 
 /** Queue positions beyond this share the last tile. */
@@ -66,7 +68,7 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
   const { w, h, grid } = store;
   const walkable = grid.map((t) => t.kind === 'floor' || t.kind === 'entrance' || t.kind === 'street');
   const street = grid.map((t) => t.kind === 'street'), door = grid.map((t) => t.kind === 'entrance');
-  const nav: Nav = { w, h, walkable, street, door, access: new Map(), fields: new Map(), till: null, queueSlots: [], tillSpots: new Map() };
+  const nav: Nav = { w, h, walkable, street, door, access: new Map(), fields: new Map(), till: null, queueSlots: [], tillSpots: new Map(), patrol: [] };
   for (const f of store.fixtures) {
     const acc = new Set<number>();
     for (const t of f.tiles) for (const n of neighbours(nav, t)) if (walkable[n]) acc.add(n);
@@ -79,6 +81,7 @@ export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fi
 
   for (const f of store.fixtures) if (f.kind === 'till') nav.tillSpots.set(f.id, workSpots(nav, grid, f.tiles));
   const spotTiles = new Set([...nav.tillSpots.values()].flat());
+  nav.patrol = patrolStops(nav, store.fixtures, grid, spotTiles);
 
   const till = store.fixtures.find((f) => f.kind === 'till');
   if (till) {
@@ -109,6 +112,24 @@ function workSpots(nav: Pick<Nav, 'w' | 'h'>, grid: SimState['store']['grid'], t
   const side = sides.find((s) => s.length === 2 && s.every(([x, y]) => open(x, y)));
   const pick = side ?? sides.flat().filter(([x, y]) => open(x, y)).slice(0, 2);
   return pick.map(([x, y]) => y * w + x);
+}
+
+/**
+ * One open floor tile beside each shelf and feature table (not a till spot), ordered by angle round
+ * the middle of them so walking the list in turn goes round the shop in a circle.
+ */
+function patrolStops(nav: Nav, fixtures: SimState['store']['fixtures'], grid: SimState['store']['grid'], spots: Set<number>): number[] {
+  const stops = new Set<number>();
+  for (const f of fixtures) {
+    if (f.kind === 'till') continue;
+    const tile = (nav.access.get(f.id) ?? []).find((t) => grid[t]!.kind === 'floor' && !spots.has(t));
+    if (tile !== undefined) stops.add(tile);
+  }
+  const list = [...stops];
+  if (list.length === 0) return list;
+  const cx = list.reduce((a, t) => a + (t % nav.w), 0) / list.length, cy = list.reduce((a, t) => a + Math.floor(t / nav.w), 0) / list.length;
+  const angle = (t: number) => Math.atan2(Math.floor(t / nav.w) - cy, (t % nav.w) - cx);
+  return list.sort((a, b) => angle(a) - angle(b) || a - b);
 }
 
 /** A flow field to one tile, built the first time it is asked for (it is cleared with the nav when the layout changes). */

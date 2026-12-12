@@ -17,7 +17,7 @@ export function newDayStats(day: number, c: Content): DayStats {
 }
 
 export function newStaff(id: number, isOwner: boolean, role: 'till' | 'stock', tile: number, w: number, who: { name: string; checkout: number; restock: number } = { name: 'You', checkout: 1, restock: 1 }): SimState['staff'][number] {
-  return { id, ...who, isOwner, role, tile, next: -1, x: (tile % w) + 0.5, y: Math.floor(tile / w) + 0.5, task: null, dest: null, duty: false };
+  return { id, ...who, isOwner, role, tile, next: -1, x: (tile % w) + 0.5, y: Math.floor(tile / w) + 0.5, task: null, dest: null, loop: 0, duty: false };
 }
 
 export function createState(c: Content, seed: number): SimState {
@@ -62,6 +62,7 @@ export function createState(c: Content, seed: number): SimState {
     store: { ...layout, expansions: [], pools, hits, markup, tillQueue: [] },
     customers: [],
     staff,
+    candidates: [],
     orders: [],
     ledger: { revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, purchases: 0, expansions: 0, furniture: 0, licenses: 0 },
     dayStats: newDayStats(1, c),

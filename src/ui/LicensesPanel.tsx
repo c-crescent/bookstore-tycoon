@@ -13,7 +13,7 @@ export function LicensesPanel() {
         You can only sell books you hold a license for. Each category has four tiers, bought in order:
         {' '}{tiers.map((t) => `${t.name} (${t.description})`).join(' · ')}
       </p>
-      <table>
+      <table className="t-licenses">
         <thead><tr><th>Category</th>{tiers.map((t) => <th key={t.id}>{t.name}</th>)}</tr></thead>
         <tbody>
           {snap.licenses.map((l) => (
