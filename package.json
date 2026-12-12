@@ -1,7 +1,7 @@
 {
   "name": "corners-margins-pages",
   "private": true,
-  "version": "0.2.1-alpha",
+  "version": "0.3.0-alpha",
   "type": "module",
   "description": "Corners, Margins & Pages: a bookshop management game (M0 feel prototype)",
   "scripts": {

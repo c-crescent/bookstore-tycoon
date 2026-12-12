@@ -34,7 +34,7 @@ export function arrivalsPerHour(footfall: number, reputation: number, b: Pick<Ba
   return footfall * reputation * curve * wd;
 }
 
-/** Shelf price in cents from RRP and a category markup. */
+/** Shelf price in cents from RRP and a genre markup. */
 export function shelfPrice(rrp: number, markup: number): number {
   return Math.round(rrp * (1 + markup));
 }

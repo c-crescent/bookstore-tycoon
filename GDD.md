@@ -17,9 +17,9 @@
 | Structure | Scenario campaign of **ten scenarios, one per city on a world map**, unlocked in order. Completing them unlocks licenses, fixtures and store types |
 | Scenario length | 1–2 hours |
 | Stock | Bulk stock by genre, plus individual fictional hit titles |
-| Pricing | Per-item prices for hit titles, per-category markup for genre stock, several customer segments |
+| Pricing | Per-item prices for hit titles, per-genre markup for genre stock, several customer segments |
 | Staff | Individual staff with stats and traits. At chain scale, a store manager runs each store under a policy you set |
-| Licenses | Four kinds: category licenses, publisher deals, service permits, location permits |
+| Licenses | Four kinds: genre licenses, publisher deals, service permits, location permits |
 | Competition | No rival AI. The challenge comes from market forces: demand, trends, seasons, rent and events |
 | Failure | Bank loans. Bankruptcy ends the scenario |
 | Extra systems | Store layout editor, random events, marketing |
@@ -72,24 +72,32 @@
 
 ### 4.1 Genre stock (the bulk of the store)
 
-Every store sells **categories**. Each category has a shelf colour, a base wholesale cost per unit, a recommended retail price (RRP), demand by segment, and a seasonal curve.
+Every store sells **genres**. There are no broader categories: each genre has its own shelf colour, short shelf label, wholesale cost, recommended retail price (RRP) and demand by segment (later, a seasonal curve). A shop opens with no licenses and buys each genre separately once its level (§4.1.1) allows it.
 
-| Category | Available | Shelf colour | Notes |
-|---|---|---|---|
-| Fiction | Start | Red `#c8453c` | Steady demand, all segments |
-| Non-fiction | Start | Blue `#2f63c8` | Commuters, bookworms |
-| Children's | Start | Green `#3a9a5b` | Families, holiday peaks |
-| Comics & graphic novels | Start | Orange `#e08a1e` | Students, collectors |
-| Textbooks | Category license | Purple | Large back-to-school spike; low margin, high volume |
-| Rare & antiquarian | Category license | Gold | Very high margin, slow sales, collectors only |
-| Stationery & gifts | Category license | Teal | Bought on impulse at the till; high margin |
-| Board games & puzzles | Category license | Pink | Families and students; strong in winter |
+| Shop level | Opens | Genre license |
+|---|---|---|
+| 1 | Crime & Mystery, Romance, Thriller | $200 |
+| 2 | Children's, Biography & Memoir, Fantasy | $250 |
+| 3 | Comics & Graphic Novels, History, Food & Drink (and Hits) | $300 |
+| 4 | Politics, Science Fiction, Young Adult | $350 |
+| 5 | **Hiring an assistant** | — |
+| 6 | Classics, Self-Help, Travel (and Premium) | $400 |
+| 7 | Horror, Historical Fiction, Adventure | $450 |
+| 8 | True Crime, Popular Science, Literary Fiction | $500 |
+| 9 | Paranormal, Philosophy, Health & Wellbeing | $550 |
+| 10 | **3-tile shelf, 2-tile feature table** | — |
+| 11 | Business & Money, Dystopian, Western | $600 |
+| 12 | Short Stories, Poetry & Drama, Art & Design | $700 |
 
-Locked categories show as a hatched grey shelf (see the canvas mock-up).
+Later scenarios may add special lines that are licensed the same way: textbooks, rare and antiquarian books, stationery and gifts, board games and puzzles.
+
+#### 4.1.1 Shop level
+
+Each shop earns **1 XP per $1 of sales** and keeps its own total. There are twelve levels, at 0, 600, 1,500, 2,700, 4,200, 6,000, 8,200, 10,800, 13,800, 17,200, 21,000 and 25,500 XP. A level makes things available to buy or hire; it gives nothing free. The numbers are placeholders for play-testing and live in `content/levels.json`.
 
 **Stock is a hybrid of pooled and per-title tracking:**
 
-- **Genre stock is pooled.** Each category is one pool of countable "copies" with a running **average unit cost** (each delivery updates the average). A shelf holds N copies of one category; customers "find a book they like" with a chance based on how full the shelf is (and, later, how varied the store's range is).
+- **Genre stock is pooled.** Each genre is one pool of countable "copies" with a running **average unit cost** (each delivery updates the average). A shelf holds N copies of one genre; customers "find a book they like" with a chance based on how full the shelf is (and, later, how varied the store's range is).
 - **Hit titles are tracked one by one.** Each has its own stock on shelves and in storage, its own price, hype and preorders. This is what makes goals like "sell 500 copies of a launch title" possible.
 
 This keeps ordering, the simulation and the UI light while hits still feel special.
@@ -98,7 +106,7 @@ This keeps ordering, the simulation and the UI light while hits still feel speci
 
 Hit titles are individual, procedurally generated fictional books, for example *The Lighthouse Keeper's Cat* by Mabel Quill (Fiction). Each one has:
 
-- **Genre** (one of the categories), **RRP** and **wholesale price**, which publisher deals can improve.
+- **Genre**, **RRP** and **wholesale price**, which publisher deals can improve.
 - **Hype curve:** an announcement, a preorder window, a launch spike, a decay, then a long tail. Some titles are *sleepers* whose spike comes late, triggered by an event (a film adaptation, a viral post).
 - **Hype level** (1–5 stars) shown before release. The forecast is deliberately imperfect, and a staff member with high Knowledge sharpens it.
 - **Flops:** about 10% of hyped titles (3+ stars) underperform, selling 30–60% of the forecast. A flop is always **foreshadowed** before launch: an "early reviews are mixed" news item, a delayed release, or a Bibliophile staff member's warning. Return credit (§4.3) softens the loss. Flops make preorder size a real decision without feeling unfair.
@@ -124,8 +132,8 @@ A used-name list per save prevents repeats within one scenario.
 
 ### 4.4 Pricing
 
-- **Per-category markup**, typed as a percentage or a shelf price: −30% to +50% of RRP.
-- **Per-title price** for hit titles, which overrides the category markup.
+- **Per-genre markup**, typed as a percentage or a shelf price: −30% to +50% of RRP.
+- **Per-title price** for hit titles, which overrides the genre markup.
 - **Promotions:** "3 for 2", "20% off Comics this weekend" and similar, scheduled from the Marketing panel.
 - Customers judge price with a **reference price and a tolerance**. The reference is the RRP. Each segment accepts a markup up to its **tolerance** with no penalty. Above it, the chance to buy falls off smoothly to zero, and below RRP there is a small bonus (capped).
 
@@ -161,9 +169,9 @@ A location's **segment mix** is set by its district (§9).
 ### 5.2 Customer flow (agent simulation)
 
 1. **Arrival:** traffic = district footfall × reputation × marketing × time of day × season.
-2. **Intent:** each customer arrives with **one want**, drawn from their segment's weights: a **category** (about 60%), a **specific hit title** (about 25%, only while a hit is active), or **just browsing** (about 15%). After the want is met or given up, there is an **impulse-buy** check at each feature table, end cap or till display they pass (base 8% × the fixture's visibility; gifts and stationery at the till count as impulse items).
+2. **Intent:** each customer arrives with **one want**, drawn from their segment's weights: a **genre** (about 60%; about nine in ten of these are for genres the shop carries, the rest for others its level has opened), a **specific hit title** (about 25%, only while a hit is active), or **just browsing** (about 15%). After the want is met or given up, there is an **impulse-buy** check at each feature table, end cap or till display they pass (base 8% × the fixture's visibility; gifts and stationery at the till count as impulse items).
 3. **Browsing:** they walk the floor (A* on the tile grid) to the shelves that match their want, then to others by attraction (visibility, ambience).
-4. **Decision:** chance to buy = found chance (from shelf fullness) × base buy chance (0.55) × price factor (§4.4) × staff help (booksellers raise it) × mood. A failed want is recorded as a **lost sale with one reason**: *out of stock*, *too pricey*, *couldn't find it* (no shelf for that category), or *gave up queuing*. The day report counts lost sales by reason, which is the main feedback players learn from.
+4. **Decision:** chance to buy = found chance (from shelf fullness) × base buy chance (0.55) × price factor (§4.4) × staff help (booksellers raise it) × mood. A failed want is recorded as a **lost sale with one reason**: *out of stock*, *too pricey*, *couldn't find it* (no shelf for that genre), or *gave up queuing*. The day report counts lost sales by reason, which is the main feedback players learn from.
 5. **Queue and pay:** till speed depends on staff Speed or on self-checkout.
 6. **Leave:** a satisfaction score goes into the store's **reputation**.
 
@@ -234,9 +242,9 @@ You can still drop into any store and manage it directly. Your manual changes ov
 
 Licenses are the main way to unlock new options. Each one has an upfront cost, possibly a weekly fee, and requirements.
 
-### 7.1 Category licenses
+### 7.1 Genre licenses
 
-Stock a new category (§4.1). Example: **Textbook supplier license**, $6,000 upfront, requires a store with at least 30 tiles of floor space.
+Stock a genre (§4.1). One license covers new and used books. Each genre can then add **Hits** (shop level 3) and, where it has a collector edition, **Premium** (level 6).
 
 ### 7.2 Publisher deals
 
@@ -467,7 +475,7 @@ All numbers below are starting values: each scenario gets a balance model and bo
 | 1 | London | **Grand Opening** (tutorial) | Ordering, pricing, tills, hiring | Profit $3,000 in 4 weeks | $4,500 | $6,500 | — | Launch (free web) |
 | 2 | Paris | **The Team** | More than one assistant, traits, morale, shifts | Reputation 60 with 3+ staff by week 6 | Wages under 35% of revenue in the last week | Done by week 5 | Recruitment agency | Launch (free web) |
 | 3 | New York | **Release Day** | Hit titles, preorders, feature tables | Sell 500 copies of the launch title within 2 weeks of release | Never out of stock on release day | 700 copies | Publisher deals | Launch (free web) |
-| 4 | Berlin | **Back to School** | Category license, seasonality | Net worth $40k by week 8 | Textbooks at least 25% of sales | By week 7 | Textbooks license, Campus store | Launch |
+| 4 | Berlin | **Back to School** | Genre licenses, seasonality | Net worth $40k by week 8 | Textbooks at least 25% of sales | By week 7 | Textbooks license, Campus store | Launch |
 | 5 | Istanbul | **Coffee & Chapters** | Café permit, layout editor | Café earns 25% of revenue for 2 weeks running | Reputation 65 as well | By week 8 | Café permit, decor tier 2 | Launch |
 | 6 | Sydney | **Second Shop** | Multiple locations, store manager | 2 stores, each profitable 2 weeks in a row | Second store run by a manager | By week 8 | Managers, Station kiosk | Launch |
 | 7 | Tokyo | **The Holiday Rush** | Marketing, events, stock planning | $60k revenue in the holiday month | Lost sales from stockouts under 5% in the last week | $80k | Events permit, Loyalty scheme | Launch |

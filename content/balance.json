@@ -26,10 +26,11 @@
     1.15
   ],
   "wantShares": {
-    "category": 0.6,
+    "genre": 0.6,
     "hit": 0.25,
     "browse": 0.15
   },
+  "otherGenreShare": 0.1,
   "foundChance": 0.9,
   "hitFoundChance": 0.95,
   "baseBuyChance": 0.55,
@@ -72,5 +73,5 @@
     "min": 6,
     "max": 18
   },
-  "$startingCash": "8,000 (old start) + 1,315 furniture + 2,200 used+basic licenses for four categories = what the old pre-built shop cost; now spent by the player"
+  "$startingCash": "Set when the shop had four categories: 8,000 (old start) + 1,315 furniture + 2,200 licenses. Not yet retuned for genre licenses."
 }

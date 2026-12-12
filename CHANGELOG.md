@@ -2,6 +2,27 @@
 
 All notable changes to Corners, Margins & Pages. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/), with `-alpha` while the game is still being shaped.
 
+## [0.3.0-alpha] - 2026-12-12
+
+Saved games from earlier builds cannot be loaded.
+
+### Added
+
+- **Shop levels.** Each shop earns 1 XP for every $1 of sales and has twelve levels, from 0 to 25,500 XP. The top bar shows the level, and the day report says when you reach a new one.
+- **Thirty genres**, three opening at each level except 5 and 10. Each genre's license is bought separately ($200 at level 1, up to $700 at level 12) and covers new and used books.
+- **A hit title for every genre.** The Hits license opens at level 3 and Premium at level 6, for the four genres with a collector edition.
+- **Choose a table's hit.** Click a feature table to pick the title it shows.
+- **Genre names on shelves.**
+- **Level rewards.** Level 5 lets you hire an assistant; level 10 opens the 3-tile shelf and the 2-tile feature table.
+
+### Changed
+
+- **Genres replace categories.** Fiction, Non-fiction, Children's and Comics are gone.
+- **Licenses.** The separate Used and Basic licenses are now one genre license. Hits costs $300 (was $600) and Premium $500 (was $900).
+- **What customers ask for.** About 90% of genre wants are for genres on your shelves, the rest for others your level has opened.
+- **Ordering.** The minimum order is 5 copies (was 10), and bulk discounts count everything ordered that day.
+- **Lost sales** are listed one genre to a row.
+
 ## [0.2.1-alpha] - 2026-12-12
 
 ### Changed

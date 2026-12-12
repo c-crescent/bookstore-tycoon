@@ -10,11 +10,12 @@ describe('saved games', () => {
   it('replaying a save rebuilds exactly the same game', () => {
     const sim = createSim(content, 21);
     for (const cmd of starterCommands(content)) enqueue(sim, cmd);
+    enqueue(sim, { t: 'debug', op: 'addXp', value: content.levels.levels[content.levels.assistantLevel - 1]!.xp });
     enqueue(sim, { t: 'continueDay' });
     flushCommands(sim);
     // Play like the worker: batches of ticks with commands landing between them.
     step(sim, 700);
-    enqueue(sim, { t: 'setMarkup', category: 'fiction', markup: 0.2 });
+    enqueue(sim, { t: 'setMarkup', genre: 'crime', markup: 0.2 });
     enqueue(sim, { t: 'rollCandidates' });
     flushCommands(sim);
     step(sim, 400);

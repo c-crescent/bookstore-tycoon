@@ -89,7 +89,7 @@ export function Floor() {
     const piece = pieceAt(y * fl.layout.w + x);
     if (tool.mode === 'place' && buildActive()) {
       // Build tab: place the piece being held.
-      simClient.send({ t: 'place', type: tool.type, x, y, rot: tool.rot, category: tool.category, grade: tool.grade });
+      simClient.send({ t: 'place', type: tool.type, x, y, rot: tool.rot, genre: tool.genre, grade: tool.grade });
       // A piece with a limit (the till) puts the tool down once you have the most allowed.
       const def = fl.catalogue.items.find((i) => i.id === tool.type);
       const have = [...fl.layout.fixtures, ...fl.layout.decor].filter((p) => p.type === tool.type).length;

@@ -8,8 +8,8 @@ const content = loadContent();
 function run(seed: number, days: number, extra: Command[] = []): Sim {
   const sim = createStarterSim(content, seed);
   // A small scripted command log, so commands are part of what is checked.
-  enqueue(sim, { t: 'setMarkup', category: 'fiction', markup: 0.1 });
-  enqueue(sim, { t: 'placeOrder', category: 'kids', units: 50, distributorId: 'harbour-books' });
+  enqueue(sim, { t: 'setMarkup', genre: 'crime', markup: 0.1 });
+  enqueue(sim, { t: 'placeOrder', genre: 'childrens', units: 50, distributorId: 'harbour-books' });
   for (const cmd of extra) enqueue(sim, cmd);
   for (let d = 0; d < days; d++) {
     step(sim, ticksPerDay(content.balance));
@@ -22,7 +22,7 @@ describe('determinism (M0 spec §10)', () => {
   it('gives the same state for the same seed and commands', () => {
     // Hiring, expanding and building are in the log too. They change footfall, so only this check uses them.
     const extra: Command[] = [
-      { t: 'hire' }, { t: 'debug', op: 'addCash', value: 5_000_000 }, { t: 'expand', id: 'east-bay' }, { t: 'place', type: 'plant', x: 18, y: 10 },
+      { t: 'debug', op: 'addXp', value: 100_000 }, { t: 'hire' }, { t: 'debug', op: 'addCash', value: 5_000_000 }, { t: 'expand', id: 'east-bay' }, { t: 'place', type: 'plant', x: 18, y: 10 },
     ];
     expect(hashState(run(1, 7, extra).state)).toBe(hashState(run(1, 7, extra).state));
   });

@@ -1,15 +1,16 @@
 import type { Content, SegmentId } from '../../content/schemas';
 import type { SimContext } from '../context';
 import { foundChance, hypeOn, priceFactor, shelfPrice } from '../formulas';
+import { shopLevel } from '../level';
 import { hasTier, lineCost, lineId, lineLicensed, lineRrp } from '../lines';
 import { distance, pathTiles } from '../nav';
 import { chance, pickWeighted, randInt, random } from '../rng';
-import type { CategoryId, Customer, Fixture, HitTitleState, LostReason, SimState, Want } from '../state';
+import type { GenreId, Customer, Fixture, HitTitleState, LostReason, SimState, Want } from '../state';
 import { TICKS_PER_MINUTE } from '../time';
 
 /** Hits customers ask for: past their start day, and the shop holds the license to sell them. */
 export function activeHits(s: SimState): HitTitleState[] {
-  return s.store.hits.filter((h) => h.activeFromDay <= s.day && hasTier(s, h.category, h.tier));
+  return s.store.hits.filter((h) => h.activeFromDay <= s.day && hasTier(s, h.genre, h.tier));
 }
 
 /** How much a segment asks for a title: its hype times the segment's affinity. */
@@ -18,23 +19,39 @@ function hitWeight(s: SimState, h: HitTitleState, segment: SegmentId): number {
 }
 
 /**
- * Picks what a customer came in for (M0 spec §5.2): a category (60%), a hit (25%)
- * or just browsing (15%). While no hit is active its share goes to categories,
- * as in the balance workbook. Category wants follow the segment's weights.
+ * The genres this customer picks from: mostly those the shop carries (licensed, with a shelf out),
+ * sometimes another that the shop's level has opened up. Locked genres are never asked for.
+ */
+function genresAsked(s: SimState, c: Content): GenreId[] {
+  const level = shopLevel(s, c);
+  const shelved = new Set(s.store.fixtures.flatMap((f) => (f.kind === 'shelf' ? [f.genre] : [])));
+  const carried: GenreId[] = [], others: GenreId[] = [];
+  for (const g of c.genres) {
+    if (lineLicensed(s, g.id) && shelved.has(g.id)) carried.push(g.id);
+    else if (g.level <= level) others.push(g.id);
+  }
+  if (carried.length === 0) return others;
+  return others.length > 0 && chance(s.rng, c.balance.otherGenreShare) ? others : carried;
+}
+
+/**
+ * Picks what a customer came in for (M0 spec §5.2): a genre (60%), a hit (25%)
+ * or just browsing (15%). While no hit is active its share goes to genres,
+ * as in the balance workbook. Genre wants follow the segment's weights.
  */
 export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
   const shares = { ...c.balance.wantShares };
   const hits = activeHits(s);
-  // The hit share scales with total hype (a full share at 1.0); the rest goes to categories.
+  // The hit share scales with total hype (a full share at 1.0); the rest goes to genres.
   const totalHype = hits.reduce((a, h) => a + hitWeight(s, h, segment), 0);
   const hitShare = shares.hit * Math.min(1, totalHype);
-  shares.category += shares.hit - hitShare;
+  shares.genre += shares.hit - hitShare;
   shares.hit = hitShare;
-  const kind = pickWeighted(s.rng, ['category', 'hit', 'browse'] as const, shares);
-  if (kind === 'category') {
-    const ids = c.categories.map((x) => x.id);
-    const weights = Object.fromEntries(c.categories.map((x) => [x.id, x.segmentWeights[segment]]));
-    return { kind, category: pickWeighted(s.rng, ids, weights) };
+  const kind = pickWeighted(s.rng, ['genre', 'hit', 'browse'] as const, shares);
+  if (kind === 'genre') {
+    const ids = genresAsked(s, c);
+    const weights = Object.fromEntries(c.genres.map((x) => [x.id, x.segmentWeights[segment]]));
+    return { kind, genre: pickWeighted(s.rng, ids, weights) };
   }
   if (kind === 'hit') {
     const pick = pickWeighted(s.rng, hits.map((h) => String(h.id)), Object.fromEntries(hits.map((h) => [String(h.id), hitWeight(s, h, segment)])));
@@ -46,21 +63,21 @@ export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
 function candidates(s: SimState, want: Want): Fixture[] {
   const fx = s.store.fixtures;
   // A shelf whose books the shop has no license for can never be stocked, so it is not worth walking to.
-  if (want.kind === 'category') return fx.filter((f) => f.kind === 'shelf' && f.category === want.category && lineLicensed(s, f.category, f.grade));
+  if (want.kind === 'genre') return fx.filter((f) => f.kind === 'shelf' && f.genre === want.genre && lineLicensed(s, f.genre));
   if (want.kind === 'hit') return fx.filter((f) => f.kind === 'feature');
-  return fx.filter((f) => (f.kind === 'shelf' && lineLicensed(s, f.category, f.grade)) || f.kind === 'feature');
+  return fx.filter((f) => (f.kind === 'shelf' && lineLicensed(s, f.genre)) || f.kind === 'feature');
 }
 
-function wantCategory(s: SimState, want: Want): CategoryId | null {
-  if (want.kind === 'category') return want.category;
-  if (want.kind === 'hit') return s.store.hits.find((h) => h.id === want.hitId)?.category ?? null;
+function wantGenre(s: SimState, want: Want): GenreId | null {
+  if (want.kind === 'genre') return want.genre;
+  if (want.kind === 'hit') return s.store.hits.find((h) => h.id === want.hitId)?.genre ?? null;
   return null;
 }
 
-export function recordLost(s: SimState, cu: Customer, reason: LostReason, category: CategoryId | null): void {
-  if (category === null) return;
+export function recordLost(s: SimState, cu: Customer, reason: LostReason, genre: GenreId | null): void {
+  if (genre === null) return;
   const row = s.dayStats.lost[reason];
-  row[category] = (row[category] ?? 0) + 1;
+  row[genre] = (row[genre] ?? 0) + 1;
   cu.marker = 'unmet';
 }
 
@@ -70,8 +87,8 @@ export function recordLost(s: SimState, cu: Customer, reason: LostReason, catego
  */
 export function startSeeking(s: SimState, ctx: SimContext, cu: Customer): void {
   let list = candidates(s, cu.want).filter((f) => distance(ctx.nav, `f:${f.id}`, cu.tile) >= 0);
-  if (cu.want.kind === 'category') {
-    // With both used and new shelves for the category, the segment's taste for used books decides which.
+  if (cu.want.kind === 'genre') {
+    // With both used and new shelves for the genre, the segment's taste for used books decides which.
     const used = list.filter((f) => f.kind === 'shelf' && f.grade === 'used');
     if (used.length > 0 && used.length < list.length) {
       const seg = ctx.content.segments.find((x) => x.id === cu.segment)!;
@@ -79,7 +96,7 @@ export function startSeeking(s: SimState, ctx: SimContext, cu: Customer): void {
     }
   }
   if (list.length === 0) {
-    recordLost(s, cu, 'not_stocked', wantCategory(s, cu.want));
+    recordLost(s, cu, 'not_stocked', wantGenre(s, cu.want));
     leave(cu);
     return;
   }
@@ -119,7 +136,7 @@ export function returnBasket(s: SimState, cu: Customer): void {
 
 /**
  * The buy decision when browsing ends (M0 spec §5.2), matching the workbook's Demand sheet:
- * - category want: found chance × baseBuyChance × priceFactor × moodFactor
+ * - genre want: found chance × baseBuyChance × priceFactor × moodFactor
  * - hit want: hitFoundChance (if its copies are on the table) × the same
  * - browser: browseBuyChance for one book from the browsed shelf
  * A failed want records one lost-sale reason. Failing the plain base chance at a fair
@@ -139,18 +156,18 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
 
   let found: number;
   let markup: number;
-  const category = wantCategory(s, cu.want)!;
-  if (cu.want.kind === 'category') {
+  const genre = wantGenre(s, cu.want)!;
+  if (cu.want.kind === 'genre') {
     if (f.kind !== 'shelf') return;
     found = foundChance(f.units, f.capacity, b);
-    markup = s.store.markup[lineId(f.category, f.grade)] ?? 0;
+    markup = s.store.markup[lineId(f.genre, f.grade)] ?? 0;
   } else {
     const hitId = cu.want.hitId;
     const hit = s.store.hits.find((h) => h.id === hitId)!;
     const onTable = f.kind === 'feature' && f.hitId === hitId && f.units > 0;
     if (!onTable) {
       const everStocked = hit.sold > 0 || hit.storage > 0 || s.store.fixtures.some((x) => x.kind === 'feature' && x.hitId === hitId);
-      recordLost(s, cu, everStocked ? 'out_of_stock' : 'not_stocked', category);
+      recordLost(s, cu, everStocked ? 'out_of_stock' : 'not_stocked', genre);
       return;
     }
     found = b.hitFoundChance;
@@ -158,7 +175,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   }
 
   if (!chance(s.rng, found)) {
-    recordLost(s, cu, 'out_of_stock', category);
+    recordLost(s, cu, 'out_of_stock', genre);
     return;
   }
   const pf = priceFactor(markup, seg.tolerance, b);
@@ -166,24 +183,24 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   const fair = b.baseBuyChance * b.moodFactor * solo;
   const u = random(s.rng);
   if (u < Math.min(1, fair * pf)) take(s, ctx, cu, f);
-  else if (pf < 1 && u < fair) recordLost(s, cu, 'too_pricey', category);
+  else if (pf < 1 && u < fair) recordLost(s, cu, 'too_pricey', genre);
 }
 
 /** Takes one copy off a fixture into the basket, at today's price and the current average cost. */
 function take(s: SimState, ctx: SimContext, cu: Customer, f: Fixture): void {
   if (f.kind === 'till' || f.units <= 0) return;
   if (f.kind === 'shelf') {
-    const line = lineId(f.category, f.grade);
+    const line = lineId(f.genre, f.grade);
     const pool = s.store.pools[line];
     cu.basket.push({
-      category: f.category, stock: line, hitId: null,
-      price: shelfPrice(lineRrp(ctx.content, f.category, f.grade), s.store.markup[line] ?? 0),
-      cost: pool?.avgCost ?? lineCost(ctx.content, f.category, f.grade), fixtureId: f.id,
+      genre: f.genre, stock: line, hitId: null,
+      price: shelfPrice(lineRrp(ctx.content, f.genre, f.grade), s.store.markup[line] ?? 0),
+      cost: pool?.avgCost ?? lineCost(ctx.content, f.genre, f.grade), fixtureId: f.id,
     });
   } else {
     const hit = s.store.hits.find((h) => h.id === f.hitId);
     if (!hit) return;
-    cu.basket.push({ category: hit.category, stock: '', hitId: hit.id, price: shelfPrice(hit.rrp, hit.markup), cost: hit.cost, fixtureId: f.id });
+    cu.basket.push({ genre: hit.genre, stock: '', hitId: hit.id, price: shelfPrice(hit.rrp, hit.markup), cost: hit.cost, fixtureId: f.id });
   }
   f.units--;
   cu.marker = 'none';
@@ -203,14 +220,14 @@ function impulseBuys(s: SimState, ctx: SimContext, cu: Customer): void {
   const near = (f: Fixture) => f.tiles.some((t) => path.some((p) => Math.abs((t % w) - (p % w)) + Math.abs(Math.floor(t / w) - Math.floor(p / w)) <= b.impulse.reach));
   for (const f of s.store.fixtures) {
     if (f.kind === 'till' || f.units <= 0 || f.id === cu.targetFixture || !near(f)) continue;
-    if (f.kind === 'shelf' && !lineLicensed(s, f.category, f.grade)) continue; // no selling off a shelf you are not licensed for
+    if (f.kind === 'shelf' && !lineLicensed(s, f.genre)) continue; // no selling off a shelf you are not licensed for
     let p: number;
     if (f.kind === 'feature') {
       const hit = s.store.hits.find((h) => h.id === f.hitId);
       if (!hit) continue;
       p = b.impulse.feature * f.visibility * priceFactor(hit.markup, seg.tolerance, b);
     } else if (cu.want.kind === 'browse') {
-      p = b.impulse.shelf * priceFactor(s.store.markup[lineId(f.category, f.grade)] ?? 0, seg.tolerance, b);
+      p = b.impulse.shelf * priceFactor(s.store.markup[lineId(f.genre, f.grade)] ?? 0, seg.tolerance, b);
     } else continue;
     if (chance(s.rng, Math.min(1, p))) {
       take(s, ctx, cu, f);

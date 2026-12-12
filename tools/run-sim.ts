@@ -10,7 +10,7 @@ import { loadContent } from '../src/content/load';
 import { createStarterSim, enqueue, hashState, step } from '../src/sim';
 import { LOST_REASONS, type DayStats } from '../src/sim/state';
 import { TICKS_PER_MINUTE, ticksPerDay, weekday } from '../src/sim/time';
-import { botDayEnd, botSetup, type Policy } from './bot';
+import { botDayEnd, botSetup, botTick, type Policy } from './bot';
 
 const { values } = parseArgs({
   options: {
@@ -36,7 +36,11 @@ function runSeed(seed: number) {
   const sim = createStarterSim(content, seed);
   for (const cmd of botSetup(content, markup)) enqueue(sim, cmd);
   for (let d = 0; d < days; d++) {
-    step(sim, perDay);
+    // The bot looks round every ten game minutes, to switch jobs while it works alone.
+    for (let t = 0; t < perDay; t += 10 * TICKS_PER_MINUTE) {
+      for (const cmd of botTick(sim.state, content)) enqueue(sim, cmd);
+      step(sim, Math.min(10 * TICKS_PER_MINUTE, perDay - t));
+    }
     const st = sim.state.history[sim.state.history.length - 1]!;
     for (const cmd of botDayEnd(policy, sim.state, content, st, Number(values.hire))) enqueue(sim, cmd);
     enqueue(sim, { t: 'continueDay' });

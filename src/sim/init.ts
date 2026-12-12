@@ -7,11 +7,11 @@ import { parseLayout } from './store';
 
 export function newDayStats(day: number, c: Content): DayStats {
   const lost = {} as DayStats['lost'];
-  for (const r of LOST_REASONS) lost[r] = Object.fromEntries(c.categories.map((x) => [x.id, 0]));
+  for (const r of LOST_REASONS) lost[r] = Object.fromEntries(c.genres.map((x) => [x.id, 0]));
   return {
     day, visitors: 0, visitorsBySegment: {}, visitorsByHour: Array(c.balance.closeHour - c.balance.openHour).fill(0),
     departed: 0, visitTicks: 0, peakInStore: 0, served: 0, queueTicks: 0,
-    unitsByCategory: Object.fromEntries(c.categories.map((x) => [x.id, 0])),
+    unitsByGenre: Object.fromEntries(c.genres.map((x) => [x.id, 0])),
     buyers: 0, unitsSold: 0, impulseUnits: 0, revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, lost,
   };
 }
@@ -26,10 +26,10 @@ export function createState(c: Content, seed: number): SimState {
   const layout = parseLayout(c);
   const b = c.balance;
 
-  // One storage pool and one markup per stock line (new and used copies of each category).
+  // One storage pool and one markup per stock line (new and used copies of each genre).
   const pools: SimState['store']['pools'] = {};
   const markup: SimState['store']['markup'] = {};
-  for (const cat of c.categories) {
+  for (const cat of c.genres) {
     for (const g of GRADES) {
       pools[lineId(cat.id, g)] = { units: 0, avgCost: lineCost(c, cat.id, g) };
       markup[lineId(cat.id, g)] = 0;
@@ -37,7 +37,7 @@ export function createState(c: Content, seed: number): SimState {
   }
 
   const hits = c.hits.map((h) => ({
-    id: id(), key: h.id, title: h.title, author: h.author, category: h.category, rrp: h.rrp, cost: h.cost,
+    id: id(), key: h.id, title: h.title, author: h.author, genre: h.genre, rrp: h.rrp, cost: h.cost,
     tier: h.tier, affinity: { ...(h.segmentAffinity ?? {}) },
     activeFromDay: h.hype.startDay, hype: { ...h.hype }, markup: 0, storage: 0, sold: 0,
   }));
@@ -58,8 +58,8 @@ export function createState(c: Content, seed: number): SimState {
     nextId,
     cash: b.startingCashCents,
     reputation: b.reputation.start,
-    licenses: Object.fromEntries(c.categories.map((x) => [x.id, 0])),
-    store: { ...layout, expansions: [], pools, hits, markup, tillQueue: [] },
+    licenses: Object.fromEntries(c.genres.map((x) => [x.id, 0])),
+    store: { ...layout, salesCents: 0, expansions: [], pools, hits, markup, tillQueue: [] },
     customers: [],
     staff,
     playerName: 'You',
@@ -67,6 +67,7 @@ export function createState(c: Content, seed: number): SimState {
     named: false,
     candidates: [],
     orders: [],
+    orderedToday: 0,
     ledger: { revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, purchases: 0, expansions: 0, furniture: 0, licenses: 0 },
     dayStats: newDayStats(1, c),
     history: [],

@@ -1,0 +1,52 @@
+{
+  "$note": "Shop levels. xp is total sales in dollars; genreLicenseCents is the price of a genre license (new and used books) at a level that opens genres. assistantLevel is when an assistant can be hired; furniture levels are minLevel in furniture.json.",
+  "assistantLevel": 5,
+  "levels": [
+    {
+      "xp": 0,
+      "genreLicenseCents": 20000
+    },
+    {
+      "xp": 600,
+      "genreLicenseCents": 25000
+    },
+    {
+      "xp": 1500,
+      "genreLicenseCents": 30000
+    },
+    {
+      "xp": 2700,
+      "genreLicenseCents": 35000
+    },
+    {
+      "xp": 4200
+    },
+    {
+      "xp": 6000,
+      "genreLicenseCents": 40000
+    },
+    {
+      "xp": 8200,
+      "genreLicenseCents": 45000
+    },
+    {
+      "xp": 10800,
+      "genreLicenseCents": 50000
+    },
+    {
+      "xp": 13800,
+      "genreLicenseCents": 55000
+    },
+    {
+      "xp": 17200
+    },
+    {
+      "xp": 21000,
+      "genreLicenseCents": 60000
+    },
+    {
+      "xp": 25500,
+      "genreLicenseCents": 70000
+    }
+  ]
+}

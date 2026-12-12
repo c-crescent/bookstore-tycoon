@@ -16,6 +16,7 @@ export function dayEnd(s: SimState, c: Content): void {
   // Faster staff cost more: the wage scales with the average of their two speeds.
   st.wages = s.staff.filter((x) => !x.isOwner).reduce((a, x) => a + dailyWage(c, x.checkout, x.restock), 0);
   s.candidates = []; // tomorrow brings a new set of applicants
+  s.orderedToday = 0;
   st.rent = s.day % 7 === 0 ? b.rentPerWeekCents + expansionTotals(s, c).rentPerWeek : 0;
   st.utilities = b.utilitiesPerDayCents;
 

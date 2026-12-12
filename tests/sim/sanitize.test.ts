@@ -40,8 +40,8 @@ describe('numbers and other command fields', () => {
   it('refuses NaN, infinity and odd values instead of poisoning the state', () => {
     const sim = createSim(content, 1);
     sim.state.cash = 1_000_000;
-    expect(send(sim, { t: 'setMarkup', category: 'fiction', markup: NaN })).toMatch(/number/);
-    expect(send(sim, { t: 'setMarkup', category: 'fiction', markup: '0.1' })).toMatch(/number/);
+    expect(send(sim, { t: 'setMarkup', genre: 'crime', markup: NaN })).toMatch(/number/);
+    expect(send(sim, { t: 'setMarkup', genre: 'crime', markup: '0.1' })).toMatch(/number/);
     expect(send(sim, { t: 'setHitMarkup', hitId: sim.state.store.hits[0]!.id, markup: Infinity })).toMatch(/number/);
     expect(send(sim, { t: 'setSpeed', speed: 1e9 })).toMatch(/speed/);
     expect(send(sim, { t: 'setSpeed', speed: NaN })).toMatch(/speed/);
@@ -51,8 +51,8 @@ describe('numbers and other command fields', () => {
     // Placement at a fractional or NaN spot is refused, not a crash.
     for (const x of [1.5, NaN, -1]) expect(send(sim, { t: 'place', type: 'plant', x, y: 9 })).not.toBeNull();
     // Huge orders are refused.
-    expect(send(sim, { t: 'buyLicense', category: 'fiction', tier: 'used' })).toBeNull();
-    expect(send(sim, { t: 'placeOrder', category: 'fiction', grade: 'used', units: 1e15, distributorId: 'harbour-books' })).toMatch(/at most/);
+    expect(send(sim, { t: 'buyLicense', genre: 'crime', tier: 'genre' })).toBeNull();
+    expect(send(sim, { t: 'placeOrder', genre: 'crime', grade: 'used', units: 1e15, distributorId: 'harbour-books' })).toMatch(/at most/);
   });
 });
 

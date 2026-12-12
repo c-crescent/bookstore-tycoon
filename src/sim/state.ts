@@ -4,27 +4,27 @@ import type { RngState } from './rng';
 /** Money is always integer cents (M0 spec §3.1). */
 export type Cents = number;
 export type Tick = number;
-export type CategoryId = string;
+export type GenreId = string;
 export type Speed = 0 | 0.5 | 1 | 2 | 4;
 
 /** `locked` is warehouse space the player has not opened up yet: nobody can walk there. `street` is outside: customers arrive from it and leave back to it. */
 export type TileKind = 'wall' | 'floor' | 'entrance' | 'plant' | 'fixture' | 'locked' | 'street';
 export interface Tile { kind: TileKind; fixtureId: number | null }
 
-/** New books, or second-hand ones (the `used` license). */
+/** New books, or second-hand ones (a genre license covers both). */
 export type Grade = 'new' | 'used';
 
 /** Every placed piece has its catalogue `type`, and `rot` 1 when turned a quarter (w and h swapped). */
 interface Placed { id: number; type: string; rot: 0 | 1; tiles: number[] }
 export type Fixture =
-  | (Placed & { kind: 'shelf'; category: CategoryId; grade: Grade; units: number; capacity: number })
-  | (Placed & { kind: 'feature'; hitId: number | null; units: number; capacity: number; visibility: number })
+  | (Placed & { kind: 'shelf'; genre: GenreId; grade: Grade; units: number; capacity: number })
+  | (Placed & { kind: 'feature'; hitId: number | null; /** The hit the player chose for it, or null to let the staff pick. */ pick: number | null; units: number; capacity: number; visibility: number })
   | (Placed & { kind: 'till'; staffId: number | null });
 
 /** Furniture that only decorates and blocks the way (a plant): its tiles are `plant` tiles. */
 export type Decor = Placed;
 
-/** Pooled storage stock for one category, at a moving average unit cost. */
+/** Pooled storage stock for one genre, at a moving average unit cost. */
 export interface StockPool { units: number; avgCost: Cents }
 
 export interface HitTitleState {
@@ -32,7 +32,7 @@ export interface HitTitleState {
   key: string;
   title: string;
   author: string;
-  category: CategoryId;
+  genre: GenreId;
   rrp: Cents;
   cost: Cents;
   /** The license tier needed to order it, and how much each segment asks for it (1 if absent). */
@@ -47,7 +47,7 @@ export interface HitTitleState {
 }
 
 export interface BasketLine {
-  category: CategoryId;
+  genre: GenreId;
   /** The stock line the copy came from (see lines.ts), so it goes back to the right storage pool. */
   stock: string;
   hitId: number | null;
@@ -58,7 +58,7 @@ export interface BasketLine {
 }
 
 export type Want =
-  | { kind: 'category'; category: CategoryId }
+  | { kind: 'genre'; genre: GenreId }
   | { kind: 'hit'; hitId: number }
   | { kind: 'browse' };
 
@@ -126,8 +126,8 @@ export interface StaffCandidate { id: number; name: string; checkout: number; re
 
 export interface PendingOrder {
   id: number;
-  kind: 'category' | 'hit';
-  target: CategoryId | number;
+  kind: 'genre' | 'hit';
+  target: GenreId | number;
   units: number;
   unitCost: Cents;
   /** The sim tick it is delivered at. */
@@ -148,7 +148,7 @@ export interface DayStats {
   /** Customers who paid at the till, and ticks they spent queueing. */
   served: number;
   queueTicks: number;
-  unitsByCategory: Record<CategoryId, number>;
+  unitsByGenre: Record<GenreId, number>;
   buyers: number;
   unitsSold: number;
   /** Copies added to baskets as impulse buys (a subset of the copies taken). */
@@ -158,7 +158,7 @@ export interface DayStats {
   wages: Cents;
   rent: Cents;
   utilities: Cents;
-  lost: Record<LostReason, Record<CategoryId, number>>;
+  lost: Record<LostReason, Record<GenreId, number>>;
 }
 
 export interface Ledger { revenue: Cents; cogs: Cents; wages: Cents; rent: Cents; utilities: Cents; purchases: Cents; expansions: Cents; furniture: Cents; licenses: Cents }
@@ -182,8 +182,8 @@ export interface SimState {
   nextId: number;
   cash: Cents;
   reputation: number;
-  /** Licenses owned per category: how many tiers are bought (0–4, see TIER_IDS). */
-  licenses: Record<CategoryId, number>;
+  /** Licenses owned per genre: how many tiers are bought (0–3, see TIER_IDS). */
+  licenses: Record<GenreId, number>;
   store: {
     w: number;
     h: number;
@@ -193,6 +193,8 @@ export interface SimState {
     entranceTiles: number[];
     /** Where customers appear and disappear: the street tiles at its left and right ends, and the bottom row beside the door. */
     streetTiles: number[];
+    /** Everything this shop has sold, in cents. It is the shop's XP (see level.ts) and only goes up. */
+    salesCents: Cents;
     /** Ids of the expansions bought, in order. */
     expansions: string[];
     /** Storage stock by stock line id (`fiction`, `fiction:used`). */
@@ -210,6 +212,8 @@ export interface SimState {
   /** Today's applicants (empty until the player looks; cleared at closing time and when one is hired). */
   candidates: StaffCandidate[];
   orders: PendingOrder[];
+  /** Genre copies ordered today: bulk discounts go by the whole day's order. */
+  orderedToday: number;
   ledger: Ledger;
   dayStats: DayStats;
   history: DayStats[];

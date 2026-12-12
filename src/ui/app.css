@@ -43,6 +43,7 @@ input.pricebox { width: 4.8em; }
 button.syncbtn { padding: 0.2rem 0.4rem; color: var(--muted); }
 input.qtybox { width: 4em; }
 .pricecell, .ordercell { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.xpbar { width: 40px; vertical-align: middle; }
 td progress { width: 100%; max-width: 70px; }
 th, td { text-align: left; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 500; }
@@ -57,7 +58,7 @@ select:disabled { opacity: 0.5; }
 button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 a { color: var(--accent); }
 .modal { position: fixed; inset: 0; background: rgb(0 0 0 / 0.55); display: grid; place-items: center; z-index: 20; }
-.card { background: var(--panel); border: 1px solid var(--border); padding: 1.25rem 1.5rem; border-radius: 8px; min-width: 300px; }
+.card { max-height: calc(100vh - 3rem); overflow-y: auto; box-sizing: border-box; background: var(--panel); border: 1px solid var(--border); padding: 1.25rem 1.5rem; border-radius: 8px; min-width: 300px; }
 .error { position: fixed; bottom: 1rem; right: 1rem; max-width: 480px; background: var(--panel); border: 1px solid var(--warn); padding: 0.75rem 1rem; border-radius: 6px; z-index: 30; }
 .warn { color: var(--warn); font-size: 0.85rem; margin: 6px 0; }
 .tip { position: absolute; pointer-events: none; background: #05070b; border: 1px solid var(--border); color: #fff; font-size: 0.8rem; line-height: 1.3; padding: 4px 8px; border-radius: 4px; max-width: 260px; z-index: 7; }
@@ -101,7 +102,7 @@ a { color: var(--accent); }
 .gamemenu { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
 .gamemenu .confirm { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; }
 button.danger { border-color: var(--warn); color: var(--warn); }
-@media (max-width: 1150px) { .topleft .wide { display: none; } .topleft { gap: 0.75rem; } }
+@media (max-width: 1750px) { .topleft .wide { display: none; } .topleft { gap: 0.75rem; } }
 /* Naming the player and the shop */
 .namecard { width: min(420px, calc(100% - 2rem)); display: flex; flex-direction: column; gap: 0.75rem; }
 .namecard h2 { margin: 0; }
@@ -110,7 +111,7 @@ button.danger { border-color: var(--warn); color: var(--warn); }
 .namecard input:focus, .namesection input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .namebtns { display: flex; justify-content: space-between; gap: 0.5rem; }
 .namesection { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem; }
-.storename { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+.storename { flex: 0 1 auto; min-width: 6rem; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 /* Scenario goal and result */
 .goal { margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
 .goal p { margin: 0.25rem 0; }

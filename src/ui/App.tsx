@@ -44,6 +44,10 @@ function TopBar() {
         <strong className="storename" title={`${snap.storeName}, run by ${snap.playerName}`}>{snap.storeName}</strong>
         <strong>Day {snap.day} · {snap.weekday} · {snap.clock}</strong>
         <span>Cash {money0(snap.cash)}</span>
+        <span title={snap.shop.xpNext === null ? `${snap.shop.xp} XP: the top level` : `${snap.shop.xp} of ${snap.shop.xpNext} XP (1 XP per $1 of sales)`}>
+          Level {snap.shop.level}{' '}
+          <progress className="xpbar" aria-label="XP to the next level" max={snap.shop.xpNext === null ? 1 : snap.shop.xpNext - snap.shop.xpFrom} value={snap.shop.xpNext === null ? 1 : snap.shop.xp - snap.shop.xpFrom} />
+        </span>
         <span title="Reputation"><span className="wide">Reputation </span>★ {snap.reputation.toFixed(2)}</span>
       </div>
       <span className="speeds">
@@ -129,14 +133,18 @@ function StockPanel() {
                 <td>{c.shelf}/{c.capacity}</td>
                 <td>{c.storage}</td>
                 <td>{money(c.avgCost)}</td>
-                <PricingCells name={c.name} markup={c.markup} price={c.price} rrp={c.rrp} onMarkup={(m) => simClient.send({ t: 'setMarkup', category: c.category, grade: c.grade, markup: m })}
-                  syncTitle="Use this markup on all stock" onSync={(m) => lines.forEach((l) => simClient.send({ t: 'setMarkup', category: l.category, grade: l.grade, markup: m }))} />
-                <td><OrderCell name={c.name} unitCost={c.unitCost} min={snap.minOrder} onOrder={(n) => simClient.send({ t: 'placeOrder', category: c.category, grade: c.grade, units: n, distributorId: 'harbour-books' })} /></td>
+                <PricingCells name={c.name} markup={c.markup} price={c.price} rrp={c.rrp} onMarkup={(m) => simClient.send({ t: 'setMarkup', genre: c.genre, grade: c.grade, markup: m })}
+                  syncTitle="Use this markup on all stock" onSync={(m) => lines.forEach((l) => simClient.send({ t: 'setMarkup', genre: l.genre, grade: l.grade, markup: m }))} />
+                <td><OrderCell name={c.name} unitCost={c.unitCost} min={snap.minOrder} onOrder={(n) => simClient.send({ t: 'placeOrder', genre: c.genre, grade: c.grade, units: n, distributorId: 'harbour-books' })} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
+      <p className="muted">
+        Ordered today: {snap.orderedToday} copies. Bulk discounts count everything ordered in a day:
+        {' '}{snap.discountTiers.filter((t) => t.discount > 0).map((t) => `${Math.round(t.discount * 100)}% from ${t.fromUnits}`).join(', ')}.
+      </p>
       {snap.orders.length > 0 && (
         <p className="muted">On order: {snap.orders.map((o) => `${o.units} ${o.label} (${o.arrives})`).join(', ')}</p>
       )}
@@ -173,6 +181,9 @@ function StaffPanel() {
         </tbody>
       </table>
       {!tillCovered && <p className="warn">Nobody is on the till: customers will queue and give up.</p>}
+      {snap.staff.length < 2 && snap.shop.level < snap.hireLevel && (
+        <p className="muted">You can hire an assistant at shop level {snap.hireLevel}. Until then, switch yourself between Till and Restock.</p>
+      )}
       {snap.canHire && !hiring && <button onClick={() => { simClient.send({ t: 'rollCandidates' }); setHiring(true); }}>Hire an assistant…</button>}
       {snap.canHire && hiring && snap.candidates.length > 0 && (
         <div className="hiring">
@@ -202,45 +213,50 @@ function StaffPanel() {
 
 function HitsPanel() {
   const snap = useGame((s) => s.snap);
-  if (!snap || snap.hits.length === 0) return null;
+  if (!snap) return null;
+  const owned = snap.hits.filter((h) => snap.licenses.some((l) => l.genre === h.genre && l.level >= 1));
+  if (owned.length === 0) return <section className="panel"><p className="muted">Buy a genre license to see its titles.</p></section>;
   return (
     <section className="panel">
       <table className="t-hits">
         <thead><tr><th>Title</th><th>Hype now</th><th>Table</th><th>Storage</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
         <tbody>
-          {snap.hits.map((h) => (
+          {owned.map((h) => (
             <tr key={h.id}>
               <td>
                 <strong>{h.title}</strong>{h.tier === 'premium' && <span className="tag"> collector</span>}<br />
                 <span className="muted">{h.author} · cost {money(h.cost)}</span>
-                {!h.licensed && <><br /><span className="warn">Needs the {snap.categories.find((c) => c.id === h.category)?.name} {h.tier} license</span></>}
+                {!h.licensed && <><br /><span className="warn">Needs the {snap.genres.find((c) => c.id === h.genre)?.name} {h.tier} license</span></>}
               </td>
               <td>{h.active ? <><progress max={1} value={Math.min(1, h.hype)} /> {h.hype.toFixed(2)}</> : h.licensed ? `from day ${h.activeFromDay}` : '—'}</td>
               <td>{h.onTable}</td>
               <td>{h.storage}</td>
               <td>{h.sold}</td>
               <PricingCells name={h.title} markup={h.markup} price={h.price} rrp={h.rrp} onMarkup={(m) => simClient.send({ t: 'setHitMarkup', hitId: h.id, markup: m })}
-                syncTitle="Use this markup on all hit titles" onSync={(m) => snap.hits.forEach((x) => simClient.send({ t: 'setHitMarkup', hitId: x.id, markup: m }))} />
+                syncTitle="Use this markup on all hit titles" onSync={(m) => owned.forEach((x) => simClient.send({ t: 'setHitMarkup', hitId: x.id, markup: m }))} />
               <td><OrderCell name={h.title} unitCost={h.cost} initial={10} disabled={!h.licensed} onOrder={(n) => simClient.send({ t: 'orderHit', hitId: h.id, units: n })} /></td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="muted">Orders arrive an hour later, or as the shop opens if it is closed. Staff put the active hit with the most copies on an empty feature table, so you need a feature table. Hits need the category's Hits license; collector editions need Premium.</p>
+      <p className="muted">Orders arrive an hour later, or as the shop opens if it is closed. Staff put the active hit with the most copies on an empty feature table, so you need a feature table. Hits need the genre's Hits license (shop level 3); collector editions need Premium (level 6). Click a feature table to choose its title.</p>
     </section>
   );
 }
 
 const REASON_LABEL: Record<LostReason, string> = { out_of_stock: 'Out of stock', too_pricey: 'Too pricey', not_stocked: 'Not stocked', queue: 'Queue' };
 
-function LostTable({ lost, categories }: { lost: DayStats['lost']; categories: { id: string; name: string }[] }) {
-  const total = LOST_REASONS.reduce((a, r) => a + categories.reduce((b, c) => b + (lost[r][c.id] ?? 0), 0), 0);
+function LostTable({ lost, genres }: { lost: DayStats['lost']; genres: { id: string; name: string }[] }) {
+  // One row per genre that lost a sale, the worst first.
+  const count = (id: string) => LOST_REASONS.reduce((a, r) => a + (lost[r][id] ?? 0), 0);
+  const rows = genres.filter((c) => count(c.id) > 0).sort((a, b) => count(b.id) - count(a.id));
+  const total = rows.reduce((a, c) => a + count(c.id), 0);
   return (
     <table className="t-lost">
-      <thead><tr><th>Lost sales ({total})</th>{categories.map((c) => <th key={c.id}>{c.name}</th>)}</tr></thead>
+      <thead><tr><th>Lost sales ({total})</th>{LOST_REASONS.map((r) => <th key={r}>{REASON_LABEL[r]}</th>)}</tr></thead>
       <tbody>
-        {LOST_REASONS.map((r) => (
-          <tr key={r}><td>{REASON_LABEL[r]}</td>{categories.map((c) => <td key={c.id}>{lost[r][c.id] || '·'}</td>)}</tr>
+        {rows.map((c) => (
+          <tr key={c.id}><td>{c.name}</td>{LOST_REASONS.map((r) => <td key={r}>{lost[r][c.id] || '·'}</td>)}</tr>
         ))}
       </tbody>
     </table>
@@ -289,7 +305,7 @@ function TodayPanel() {
         Average wait {t.served ? `${Math.round(t.queueTicks / t.served / TICKS_PER_MINUTE)} min` : '—'} ·
         Average visit {t.departed ? `${Math.round(t.visitTicks / t.departed / TICKS_PER_MINUTE)} min` : '—'}
       </p>
-      <LostTable lost={t.lost} categories={snap.categories} />
+      <LostTable lost={t.lost} genres={snap.genres} />
       <p className="muted">Arrivals by hour: {t.visitorsByHour.join(' ')}</p>
     </section>
   );
@@ -371,12 +387,18 @@ function DayReport() {
     <div className="modal" role="dialog" aria-label="Day report">
       <div className="card">
         <h2>Day {y.day} report</h2>
+        {snap.shop.levelledUpYesterday && (
+          <p className="owned" role="status">
+            <strong>Level up: your shop is now level {snap.shop.level}.</strong>
+            {snap.shop.unlocks.map((u) => ` ${u}`)}
+          </p>
+        )}
         <p>Visitors {y.visitors} · Buyers {y.buyers} · Books {y.unitsSold} (impulse {y.impulseUnits})</p>
         {snap.hits.some((h) => h.active) && <p className="muted">Hits: {snap.hits.filter((h) => h.active).map((h) => `${h.title} ${h.sold} sold, hype ${h.hype.toFixed(2)}`).join(' · ')}</p>}
         <p>Revenue {money0(y.revenue)} · Cost of books {money0(y.cogs)}</p>
         <p>Wages {money0(y.wages)} · Rent {money0(y.rent)} · Utilities {money0(y.utilities)}</p>
         <p><strong>Profit {money0(profit)}</strong></p>
-        <LostTable lost={y.lost} categories={snap.categories} />
+        <LostTable lost={y.lost} genres={snap.genres} />
         <p>
           <OpenButton label={`Open day ${snap.day}`} />{' '}
           <button onClick={() => useGame.setState({ reportOpen: false })}>Build or change things first</button>
@@ -398,6 +420,7 @@ function DevPanel() {
       <p>
         <button disabled={snap.speed !== 0} title="Pause first" onClick={() => simClient.step(TICKS_PER_MINUTE)}>Step 1 min</button>{' '}
         <button onClick={() => simClient.send({ t: 'debug', op: 'addCash', value: 100000 })}>+$1,000</button>{' '}
+        <button onClick={() => simClient.send({ t: 'debug', op: 'addXp', value: 1000 })}>+1,000 XP</button>{' '}
         <button onClick={() => simClient.exportRepro()}>Export repro</button>
       </p>
       <p>

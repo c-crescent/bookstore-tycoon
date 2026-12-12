@@ -8,7 +8,6 @@ import { starterCommands } from '../../src/sim/starter';
 const content = loadContent();
 const perDay = ticksPerDay(content.balance);
 
-const lost = (s: SimState, r: LostReason) => Object.values(s.dayStats.lost[r]).reduce((a, n) => a + n, 0);
 const lostHist = (s: SimState, r: LostReason) => s.history.reduce((a, d) => a + Object.values(d.lost[r]).reduce((x, y) => x + y, 0), 0);
 
 /** Every copy in the shop: shelves, feature tables, storage and customers' baskets. */
@@ -39,10 +38,11 @@ describe('buying and the till (M0 week 3)', () => {
         const L = sim.state.ledger;
         expect(sim.state.cash).toBe(b.startingCashCents + L.revenue - L.purchases - L.wages - L.rent - L.utilities - L.expansions - L.furniture - L.licenses);
       }
-      enqueue(sim, { t: 'placeOrder', category: 'fiction', units: 20, distributorId: content.distributors[0]!.id });
+      enqueue(sim, { t: 'placeOrder', genre: 'crime', units: 20, distributorId: content.distributors[0]!.id });
       if (d === 0) {
+        sim.state.store.salesCents = 10_000_00;
         enqueue(sim, { t: 'place', type: 'plant', x: 18, y: 10 });
-        enqueue(sim, { t: 'buyLicense', category: 'fiction', tier: 'hits' });
+        enqueue(sim, { t: 'buyLicense', genre: 'crime', tier: 'hits' });
       }
       enqueue(sim, { t: 'continueDay' });
     }
@@ -60,7 +60,7 @@ describe('buying and the till (M0 week 3)', () => {
     expect(st.revenue).toBeGreaterThan(0);
     expect(st.cogs).toBeGreaterThan(0);
     expect(st.cogs).toBeLessThan(st.revenue);
-    expect(Object.values(st.unitsByCategory).reduce((a, n) => a + n, 0)).toBe(st.unitsSold);
+    expect(Object.values(st.unitsByGenre).reduce((a, n) => a + n, 0)).toBe(st.unitsSold);
     expect(stockCount(sim.state)).toBe(before - st.unitsSold);
     expect(sim.state.customers).toHaveLength(0);
   });
@@ -79,7 +79,7 @@ describe('buying and the till (M0 week 3)', () => {
   it('high prices lose sales as too pricey, and sell fewer books', () => {
     const plain = createStarterSim(content, 7);
     const dear = createStarterSim(content, 7);
-    for (const cat of content.categories) enqueue(dear, { t: 'setMarkup', category: cat.id, markup: 0.4 });
+    for (const cat of content.genres) enqueue(dear, { t: 'setMarkup', genre: cat.id, markup: 0.4 });
     runDays(plain, 2);
     runDays(dear, 2);
     expect(lostHist(plain.state, 'too_pricey')).toBe(0);
@@ -91,7 +91,8 @@ describe('buying and the till (M0 week 3)', () => {
   it('a hit nobody ordered is lost as not stocked once it is asked for', () => {
     const sim = createStarterSim(content, 8);
     const hit = sim.state.store.hits[0]!;
-    enqueue(sim, { t: 'buyLicense', category: hit.category, tier: 'hits' }); // asked for only once the shop is licensed for hits
+    sim.state.store.salesCents = 10_000_00; // hits open at level 3
+    enqueue(sim, { t: 'buyLicense', genre: hit.genre, tier: 'hits' }); // asked for only once the shop is licensed for hits
     sim.state.day = hit.hype.peakDay; // full hype, so plenty of hit wants
     step(sim, perDay);
     expect(Object.values(sim.state.history[0]!.lost.not_stocked).reduce((a, n) => a + n, 0)).toBeGreaterThan(5);
@@ -99,9 +100,11 @@ describe('buying and the till (M0 week 3)', () => {
 
   it('an ordered hit goes on the feature table and sells at RRP × (1 + markup)', () => {
     const sim = createStarterSim(content, 9);
+    sim.state.store.salesCents = 100_000_00; // past every level
     enqueue(sim, { t: 'hire' }); // the owner works the till, so an assistant puts the copies out
     const hit = sim.state.store.hits[0]!;
-    enqueue(sim, { t: 'buyLicense', category: hit.category, tier: 'hits' });
+    sim.state.store.salesCents = 10_000_00; // hits open at level 3
+    enqueue(sim, { t: 'buyLicense', genre: hit.genre, tier: 'hits' });
     sim.state.day = hit.activeFromDay - 1;
     enqueue(sim, { t: 'orderHit', hitId: hit.id, units: 25 });
     enqueue(sim, { t: 'setHitMarkup', hitId: hit.id, markup: 0.1 });
@@ -117,7 +120,7 @@ describe('buying and the till (M0 week 3)', () => {
       for (const cu of sim.state.customers) for (const l of cu.basket) if (l.hitId === hit.id) prices.add(l.price);
     }
     expect(hit.sold).toBeGreaterThan(0);
-    expect(lost(sim.state, 'not_stocked')).toBe(0);
+    expect(sim.state.dayStats.lost.not_stocked[hit.genre] ?? 0).toBe(0);
     expect([...prices]).toEqual([Math.round(hit.rrp * 1.1)]);
   });
 
@@ -135,7 +138,7 @@ describe('buying and the till (M0 week 3)', () => {
 });
 
 describe('deliveries', () => {
-  const order = (sim: ReturnType<typeof createSim>) => enqueue(sim, { t: 'placeOrder', category: 'fiction', units: 10, distributorId: 'harbour-books' });
+  const order = (sim: ReturnType<typeof createSim>) => enqueue(sim, { t: 'placeOrder', genre: 'crime', units: 10, distributorId: 'harbour-books' });
 
   it('arrives one game hour after an order placed while open', () => {
     const sim = createSim(content, 1);

@@ -1,9 +1,10 @@
 import type { Content, FurnitureItem } from '../content/schemas';
 import { footprint, furnitureDef } from './footprint';
 import type { SimContext } from './context';
+import { shopLevel } from './level';
 import { lineId, lineLicensed } from './lines';
 import { buildNav, type Nav } from './nav';
-import type { CategoryId, Decor, Fixture, Grade, SimState, Tile } from './state';
+import type { GenreId, Decor, Fixture, Grade, SimState, Tile } from './state';
 import { leave, returnBasket, startSeeking } from './systems/customerAI';
 
 type Store = SimState['store'];
@@ -67,23 +68,24 @@ function setTiles(grid: Tile[], tiles: number[], tile: Tile): void {
   for (const t of tiles) grid[t] = tile;
 }
 
-function makePiece(def: FurnitureItem, id: number, rot: 0 | 1, tiles: number[], opts: { category?: CategoryId; grade?: Grade }): Fixture | Decor {
+function makePiece(def: FurnitureItem, id: number, rot: 0 | 1, tiles: number[], opts: { genre?: GenreId; grade?: Grade }): Fixture | Decor {
   const base = { id, type: def.id, rot, tiles };
   const capacity = def.capacityPerTile * tiles.length;
-  if (def.kind === 'shelf') return { ...base, kind: 'shelf', category: opts.category!, grade: opts.grade ?? 'new', units: 0, capacity };
-  if (def.kind === 'feature') return { ...base, kind: 'feature', hitId: null, units: 0, capacity, visibility: def.visibility ?? 1 };
+  if (def.kind === 'shelf') return { ...base, kind: 'shelf', genre: opts.genre!, grade: opts.grade ?? 'new', units: 0, capacity };
+  if (def.kind === 'feature') return { ...base, kind: 'feature', hitId: null, pick: null, units: 0, capacity, visibility: def.visibility ?? 1 };
   if (def.kind === 'till') return { ...base, kind: 'till', staffId: null };
   return base;
 }
 
-export interface PlaceArgs { type: string; x: number; y: number; rot: 0 | 1; category?: CategoryId; grade?: Grade }
+export interface PlaceArgs { type: string; x: number; y: number; rot: 0 | 1; genre?: GenreId; grade?: Grade }
 
 /** Buys and places a piece. Returns an error message or null. */
 export function placeFurniture(s: SimState, c: Content, a: PlaceArgs): string | null {
   const def = furnitureDef(c, a.type);
   if (!def) return 'Unknown furniture';
+  if (shopLevel(s, c) < def.minLevel) return `Reach shop level ${def.minLevel} first`;
   if (def.maxCount !== undefined && countOf(s, def.id) >= def.maxCount) return `You can only have ${def.maxCount} ${def.name.toLowerCase()}`;
-  if (def.kind === 'shelf' && !c.categories.some((x) => x.id === a.category)) return 'Pick a category for the shelf';
+  if (def.kind === 'shelf' && !c.genres.some((x) => x.id === a.genre)) return 'Pick a genre for the shelf';
   const tiles = footprint(def, a.rot, a.x, a.y, s.store.w, s.store.h);
   const bad = tilesProblem(s, tiles);
   if (bad) return bad;
@@ -128,7 +130,7 @@ export function moveFurniture(s: SimState, c: Content, id: number, x: number, y:
 /** Puts a shelf's books back in the storage pool of its line. */
 function unloadShelf(s: SimState, f: Fixture): void {
   if (f.kind === 'shelf') {
-    const pool = s.store.pools[lineId(f.category, f.grade)];
+    const pool = s.store.pools[lineId(f.genre, f.grade)];
     if (pool) pool.units += f.units;
     f.units = 0;
   } else if (f.kind === 'feature') {
@@ -159,13 +161,23 @@ export function sellFurniture(s: SimState, c: Content, id: number): string | nul
 }
 
 /** Changes what a shelf holds. Its books go back to storage first. */
-export function setShelf(s: SimState, c: Content, id: number, category: CategoryId, grade: Grade): string | null {
+export function setShelf(s: SimState, c: Content, id: number, genre: GenreId, grade: Grade): string | null {
   const f = s.store.fixtures.find((x) => x.id === id);
   if (!f || f.kind !== 'shelf') return 'That is not a shelf';
-  if (!c.categories.some((x) => x.id === category)) return 'Unknown category';
+  if (!c.genres.some((x) => x.id === genre)) return 'Unknown genre';
   unloadShelf(s, f);
-  f.category = category;
+  f.genre = genre;
   f.grade = grade;
+  return null;
+}
+
+/** Chooses which hit a feature table shows. Other copies on it go back to storage. */
+export function setTable(s: SimState, id: number, hitId: number | null): string | null {
+  const f = s.store.fixtures.find((x) => x.id === id);
+  if (!f || f.kind !== 'feature') return 'That is not a feature table';
+  if (hitId !== null && !s.store.hits.some((h) => h.id === hitId)) return 'Unknown title';
+  if (hitId !== null && f.hitId !== hitId) unloadShelf(s, f);
+  f.pick = hitId;
   return null;
 }
 
@@ -200,7 +212,7 @@ export function rehome(s: SimState, ctx: SimContext, changed: number | null): vo
   else s.store.tillQueue = s.store.tillQueue.filter((id) => s.customers.some((cu) => cu.id === id && cu.phase === 'queue'));
 }
 
-/** Everything that stops the shop opening: a till, a clear way to it, and a shelf with a licensed category. */
+/** Everything that stops the shop opening: a till, a clear way to it, and a shelf with a licensed genre. */
 export function openBlockers(s: SimState, nav: Nav = buildNav(s.store)): string[] {
   const out: string[] = [];
   const exit = nav.fields.get('exit')!;
@@ -210,7 +222,7 @@ export function openBlockers(s: SimState, nav: Nav = buildNav(s.store)): string[
   else if (!reach(till.id)) out.push('Leave a clear way from the door to the till.');
   const shelves = s.store.fixtures.filter((f) => f.kind === 'shelf');
   if (shelves.length === 0) out.push('Place a shelf.');
-  else if (!shelves.some((f) => f.kind === 'shelf' && lineLicensed(s, f.category, f.grade) && reach(f.id))) {
+  else if (!shelves.some((f) => f.kind === 'shelf' && lineLicensed(s, f.genre) && reach(f.id))) {
     out.push('Buy a license for the books on one of your shelves (Licenses tab).');
   }
   return out;

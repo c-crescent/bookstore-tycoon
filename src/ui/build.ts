@@ -51,7 +51,7 @@ export function ghostFor(): { tiles: number[]; ok: boolean; color?: string } | n
   }
   const busy = g.frame?.busy ?? [];
   const ok = tiles.every((t) => own.includes(t) || (grid[t]?.kind === 'floor' && !busy.includes(t)));
-  return { tiles, ok, color: tool.mode === 'place' ? g.floor.categoryColors[tool.category]?.[0] : undefined };
+  return { tiles, ok, color: tool.mode === 'place' ? g.floor.genreColors[tool.genre]?.[0] : undefined };
 }
 
 export function rotateTool(): void {

@@ -27,7 +27,7 @@
     },
     {
       "id": "berlin", "name": "Back to School", "city": "Berlin", "country": "Germany", "lat": 52.52, "lon": 13.40, "pin": { "dx": 20, "dy": -18 }, "labelSide": "n",
-      "teaches": "Category licenses, seasonality",
+      "teaches": "Genre licenses, seasonality",
       "blurb": "Term starts and the students arrive with reading lists. Stock the right shelves before they do.",
       "stars": ["Net worth $40k by week 8", "Also make textbooks at least 25% of sales", "Finish by week 7"],
       "unlocks": ["Textbooks license", "Campus store"],

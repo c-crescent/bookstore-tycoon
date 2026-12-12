@@ -17,7 +17,7 @@ export type ToWorker =
 
 export type FromWorker =
   /** Sent at start and again whenever the layout changes (an expansion was bought). */
-  | { t: 'ready'; epoch: number; layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'decor'>; zones: Zone[]; tillSpots: number[]; catalogue: { items: FurnitureItem[]; sellBackShare: number }; categoryColors: Record<string, [string, string]>; segmentColors: Record<string, string> }
+  | { t: 'ready'; epoch: number; layout: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'decor'>; zones: Zone[]; tillSpots: number[]; catalogue: { items: FurnitureItem[]; sellBackShare: number }; genreColors: Record<string, [string, string]>; genreShort: Record<string, string>; segmentColors: Record<string, string> }
   | { t: 'ui'; snap: UiSnapshot; epoch: number }
   | { t: 'frame'; frame: RenderFrame }
   /** A till sale, for the floating "+$" (x, y in tile units). Sales within one loop are summed. */

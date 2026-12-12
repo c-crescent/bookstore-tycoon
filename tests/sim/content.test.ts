@@ -4,9 +4,9 @@ import { loadContent } from '../../src/content/load';
 describe('content', () => {
   const c = loadContent();
 
-  it('has category weights that sum to 1 for every segment', () => {
+  it('has genre weights that sum to 1 for every segment', () => {
     for (const seg of c.segments) {
-      const sum = c.categories.reduce((a, cat) => a + cat.segmentWeights[seg.id], 0);
+      const sum = c.genres.reduce((a, cat) => a + cat.segmentWeights[seg.id], 0);
       expect(sum, seg.id).toBeCloseTo(1, 6);
     }
   });
@@ -15,7 +15,7 @@ describe('content', () => {
     const mean = c.balance.hourCurve.reduce((a, b) => a + b, 0) / c.balance.hourCurve.length;
     expect(mean).toBeCloseTo(0.85, 6);
     const w = c.balance.wantShares;
-    expect(w.category + w.hit + w.browse).toBeCloseTo(1, 6);
+    expect(w.genre + w.hit + w.browse).toBeCloseTo(1, 6);
   });
 });
 

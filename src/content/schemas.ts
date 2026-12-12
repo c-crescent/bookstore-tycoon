@@ -9,16 +9,20 @@ const cents = z.number().int().nonnegative();
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const perSegment = z.object(Object.fromEntries(segmentIds.map((s) => [s, share])) as Record<SegmentId, typeof share>);
 
-export const Category = z.object({
+export const Genre = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
+  /** A few capitals drawn on its shelves (thirty colours are too many to tell apart). */
+  short: z.string().min(1).max(8),
+  /** The shop level its license can be bought at. */
+  level: z.number().int().positive(),
   color: hex,
   colorDark: hex,
   rrp: cents,
   cost: cents,
   segmentWeights: perSegment,
 });
-export type Category = z.infer<typeof Category>;
+export type Genre = z.infer<typeof Genre>;
 
 export const Segment = z.object({
   id: SegmentId,
@@ -26,7 +30,7 @@ export const Segment = z.object({
   color: hex,
   tolerance: z.number().min(0).max(1),
   patienceMin: z.number().positive(),
-  /** Chance this segment goes to a used-books shelf when the category has both used and new shelves. */
+  /** Chance this segment goes to a used-books shelf when the genre has both used and new shelves. */
   usedShare: share,
 });
 export type Segment = z.infer<typeof Segment>;
@@ -36,7 +40,9 @@ export const Balance = z.object({
   closeHour: z.number().int().min(1).max(24),
   hourCurve: z.array(z.number().nonnegative()),
   weekdayFactor: z.array(z.number().nonnegative()).length(7),
-  wantShares: z.object({ category: share, hit: share, browse: share }),
+  wantShares: z.object({ genre: share, hit: share, browse: share }),
+  /** Share of genre wants for a genre you have opened up by level but do not carry. */
+  otherGenreShare: share,
   foundChance: share,
   hitFoundChance: share,
   baseBuyChance: share,
@@ -76,12 +82,13 @@ export const Distributor = z.object({
 });
 export type Distributor = z.infer<typeof Distributor>;
 
-/** License tiers, in the order they are bought (each needs the one before). */
-export const TIER_IDS = ['used', 'basic', 'hits', 'premium'] as const;
+/** License tiers of a genre, in the order they are bought (each needs the one before). `genre` covers new and used books. */
+export const TIER_IDS = ['genre', 'hits', 'premium'] as const;
 export type TierId = (typeof TIER_IDS)[number];
 
 export const Licenses = z.object({
-  tiers: z.array(z.object({ id: z.enum(TIER_IDS), name: z.string().min(1), description: z.string(), cost: cents })).length(TIER_IDS.length),
+  /** `cost` and `minLevel` of the genre tier are unused: its price and level come from the genre (see levels.json). */
+  tiers: z.array(z.object({ id: z.enum(TIER_IDS), name: z.string().min(1), description: z.string(), cost: cents, minLevel: z.number().int().positive() })).length(TIER_IDS.length),
   /** Used copies: share of the new RRP they sell at, and of the new unit cost they cost. */
   usedRrpShare: z.number().positive().max(1),
   usedCostShare: z.number().positive().max(1),
@@ -99,6 +106,8 @@ export const FurnitureItem = z.object({
   capacityPerTile: z.number().int().nonnegative(),
   visibility: z.number().positive().optional(),
   maxCount: z.number().int().positive().optional(),
+  /** The shop level it can be bought at. */
+  minLevel: z.number().int().positive().default(1),
 });
 export type FurnitureItem = z.infer<typeof FurnitureItem>;
 
@@ -113,7 +122,7 @@ export const HitTitle = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   author: z.string().min(1),
-  category: z.string().min(1),
+  genre: z.string().min(1),
   /** The license tier needed to order it: `hits` for ordinary hits, `premium` for collector editions. */
   tier: z.enum(['hits', 'premium']).default('hits'),
   /** Multiplies how much a segment asks for this title (default 1). */
@@ -129,6 +138,14 @@ export const HitTitle = z.object({
   }),
 });
 export type HitTitle = z.infer<typeof HitTitle>;
+
+/** Shop levels, from level 1 up: the sales (in dollars, 1 XP each) each needs, and what a genre license of that level costs. */
+export const Levels = z.object({
+  /** The level at which an assistant can be hired. */
+  assistantLevel: z.number().int().positive(),
+  levels: z.array(z.object({ xp: z.number().int().nonnegative(), genreLicenseCents: cents.optional() })).min(1),
+}).refine((l) => l.levels[0]!.xp === 0 && l.levels.every((x, i) => i === 0 || x.xp > l.levels[i - 1]!.xp), { message: 'level 1 needs 0 xp, and each level more than the one before' });
+export type Levels = z.infer<typeof Levels>;
 
 /** A bay of the warehouse the player can open up. Its rows overwrite a rectangle of the layout (the old wall included). */
 export const Expansion = z.object({
@@ -203,13 +220,14 @@ export const Campaign = z.object({ scenarios: z.array(Scenario).length(10) })
 export type Campaign = z.infer<typeof Campaign>;
 
 export interface Content {
-  categories: Category[];
+  genres: Genre[];
   segments: Segment[];
   balance: Balance;
   distributors: Distributor[];
   hits: HitTitle[];
   furniture: Furniture;
   licenses: Licenses;
+  levels: Levels;
   /** The store of the scenario being played. */
   store: StoreLayout;
   /** The scenario being played, and the whole campaign (for the world map). */

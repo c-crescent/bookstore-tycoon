@@ -27,7 +27,7 @@ export function tills(s: SimState, ctx: SimContext): void {
     if (cu.phase !== 'queue') continue;
     cu.patience--;
     if (cu.patience <= 0) {
-      for (const line of cu.basket) recordLost(s, cu, 'queue', line.category);
+      for (const line of cu.basket) recordLost(s, cu, 'queue', line.genre);
       returnBasket(s, cu);
       q.splice(q.indexOf(id), 1);
       leave(cu);
@@ -81,7 +81,7 @@ export function pay(s: SimState, cu: Customer): void {
   for (const line of cu.basket) {
     revenue += line.price;
     cogs += line.cost;
-    st.unitsByCategory[line.category] = (st.unitsByCategory[line.category] ?? 0) + 1;
+    st.unitsByGenre[line.genre] = (st.unitsByGenre[line.genre] ?? 0) + 1;
     if (line.hitId !== null) {
       const hit = s.store.hits.find((h) => h.id === line.hitId);
       if (hit) hit.sold++;
@@ -93,6 +93,7 @@ export function pay(s: SimState, cu: Customer): void {
   st.buyers++;
   st.served++;
   s.cash += revenue;
+  s.store.salesCents += revenue;
   s.ledger.revenue += revenue;
   s.ledger.cogs += cogs;
   cu.basket = [];

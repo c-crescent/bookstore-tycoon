@@ -19,7 +19,7 @@ describe('customers (M0 week 2)', () => {
     expect(bad).toEqual([]);
   });
 
-  it('go to a shelf of the category they want, browse, and leave', () => {
+  it('go to a shelf of the genre they want, browse, and leave', () => {
     const sim = createStarterSim(content, 2);
     const seen = new Map<number, Set<string>>();
     for (let i = 0; i < 4 * TICKS_PER_HOUR; i++) {
@@ -27,9 +27,9 @@ describe('customers (M0 week 2)', () => {
       for (const cu of sim.state.customers) {
         if (!seen.has(cu.id)) seen.set(cu.id, new Set());
         seen.get(cu.id)!.add(cu.phase);
-        if (cu.phase === 'browse' && cu.want.kind === 'category') {
+        if (cu.phase === 'browse' && cu.want.kind === 'genre') {
           const f = sim.state.store.fixtures.find((x) => x.id === cu.targetFixture);
-          expect(f?.kind === 'shelf' && f.category).toBe(cu.want.category);
+          expect(f?.kind === 'shelf' && f.genre).toBe(cu.want.genre);
           expect(sim.nav.access.get(f!.id)).toContain(cu.tile);
         }
       }

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
-import type { CategoryId, Grade, Speed } from '../sim/state';
+import type { GenreId, Grade, Speed } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
 import { applyTheme, storedTheme } from './theme';
 import type { Progress } from '../sim/progress';
@@ -15,7 +15,7 @@ export interface WindowState { open: boolean; pos: { x: number; y: number } | nu
 /** What a click on the floor does in the Build tab. */
 export type BuildTool =
   | { mode: 'select' }
-  | { mode: 'place'; type: string; category: CategoryId; grade: Grade; rot: 0 | 1 }
+  | { mode: 'place'; type: string; genre: GenreId; grade: Grade; rot: 0 | 1 }
   | { mode: 'move'; id: number; rot: 0 | 1 };
 
 interface GameStore {
@@ -52,8 +52,8 @@ interface GameStore {
   selectedId: number | null;
   /** The staff member (or the owner) whose panel is open. */
   selectedStaffId: number | null;
-  /** Category and grade used for the next shelf placed. */
-  shelfPref: { category: CategoryId | null; grade: Grade };
+  /** Genre and grade used for the next shelf placed. */
+  shelfPref: { genre: GenreId | null; grade: Grade };
   hover: { x: number; y: number } | null;
   /** The day report modal is showing (it can be tucked away to build, then reopened). */
   reportOpen: boolean;
@@ -93,7 +93,7 @@ export const useGame = create<GameStore>(() => ({
   windows: initialWindows(), zTop: 1, savedAt: null, progress: loadProgress(), profile: loadProfile(), devOpenAll: false, resultOpen: false,
   // A link with ?seed= is a repeatable game and goes straight to the floor.
   screen: new URLSearchParams(location.search).has('seed') ? 'game' : 'map', mapSelected: null,
-  tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
+  tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { genre: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
 }));
 
 const patch = (id: WindowId, change: Partial<WindowState>) =>

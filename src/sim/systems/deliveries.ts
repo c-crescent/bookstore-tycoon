@@ -6,7 +6,7 @@ export function deliveries(s: SimState): void {
   if (due.length === 0) return;
   s.orders = s.orders.filter((o) => o.arrivesTick > s.tick);
   for (const o of due) {
-    if (o.kind === 'category') {
+    if (o.kind === 'genre') {
       const pool = s.store.pools[o.target as string];
       if (!pool) continue;
       const units = pool.units + o.units;

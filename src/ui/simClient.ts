@@ -30,7 +30,7 @@ function keepResult(id: string, stars: 0 | 1 | 2 | 3) {
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
   if ((msg.t === 'ready' || msg.t === 'ui') && msg.epoch !== epoch) return;
-  if (msg.t === 'ready') useGame.setState({ floor: { layout: msg.layout, zones: msg.zones, tillSpots: msg.tillSpots, catalogue: msg.catalogue, categoryColors: msg.categoryColors, segmentColors: msg.segmentColors } });
+  if (msg.t === 'ready') useGame.setState({ floor: { layout: msg.layout, zones: msg.zones, tillSpots: msg.tillSpots, catalogue: msg.catalogue, genreColors: msg.genreColors, genreShort: msg.genreShort, segmentColors: msg.segmentColors } });
   else if (msg.t === 'ui') {
     // A day just ended: show its report.
     const was = useGame.getState().snap;

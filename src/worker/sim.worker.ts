@@ -30,14 +30,15 @@ function postUi() {
 function postLayout() {
   if (!sim) return;
   const content = sim.content;
-  const categoryColors = Object.fromEntries(content.categories.map((c) => [c.id, [c.color, c.colorDark] as [string, string]]));
+  const genreColors = Object.fromEntries(content.genres.map((c) => [c.id, [c.color, c.colorDark] as [string, string]]));
+  const genreShort = Object.fromEntries(content.genres.map((c) => [c.id, c.short]));
   const segmentColors = Object.fromEntries(content.segments.map((x) => [x.id, x.color]));
   const { w, h, grid, fixtures, decor, expansions } = sim.state.store;
   const zones = content.store.expansions.map((e) => ({
     id: e.id, name: e.name, cost: e.cost, owned: expansions.includes(e.id), requires: e.requires,
     x: e.x, y: e.y, w: e.rows[0]!.length, h: e.rows.length,
   }));
-  ctx.postMessage({ t: 'ready', epoch, layout: { w, h, grid, fixtures, decor }, zones, tillSpots: [...sim.nav.tillSpots.values()].flat(), catalogue: content.furniture, categoryColors, segmentColors });
+  ctx.postMessage({ t: 'ready', epoch, layout: { w, h, grid, fixtures, decor }, zones, tillSpots: [...sim.nav.tillSpots.values()].flat(), catalogue: content.furniture, genreColors, genreShort, segmentColors });
   postedLayout = sim.layoutVersion;
 }
 

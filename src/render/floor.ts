@@ -27,7 +27,9 @@ export interface FloorLayout {
   zones: Zone[];
   /** The tiles to work a till from. */
   tillSpots: number[];
-  categoryColors: Record<string, [string, string]>;
+  genreColors: Record<string, [string, string]>;
+  /** A short label per genre, drawn along its shelves. */
+  genreShort: Record<string, string>;
   segmentColors: Record<string, string>;
 }
 
@@ -213,7 +215,7 @@ export class FloorRenderer {
         const px = (tile % w) * TILE + 6 * k, py = Math.floor(tile / w) * TILE + 7 * k;
         const fw = TILE - 12 * k, fh = TILE - 14 * k;
         if (f.kind === 'shelf') {
-          const [light, dark] = this.floor.categoryColors[f.category] ?? ['#999', '#777'];
+          const [light, dark] = this.floor.genreColors[f.genre] ?? ['#999', '#777'];
           g.fillStyle = palette.emptyShelf;
           g.fillRect(px, py, fw, fh);
           // Book spines fill from the left as stock rises.
@@ -240,6 +242,26 @@ export class FloorRenderer {
           g.fillText('$', px + fw / 2, py + fh / 2);
         }
       }
+    }
+    // The genre's name along each shelf: thirty colours cannot be told apart.
+    for (const f of this.floor.layout.fixtures) {
+      if (f.kind !== 'shelf') continue;
+      const xs = f.tiles.map((t) => t % w), ys = f.tiles.map((t) => Math.floor(t / w));
+      const wide = (Math.max(...xs) - Math.min(...xs) + 1) * TILE, tall = (Math.max(...ys) - Math.min(...ys) + 1) * TILE;
+      const label = this.floor.genreShort[f.genre] ?? '';
+      g.save();
+      g.translate(Math.min(...xs) * TILE + wide / 2, Math.min(...ys) * TILE + tall / 2);
+      if (tall > wide) g.rotate(-Math.PI / 2);
+      g.font = `bold ${Math.max(8, Math.round(12 * k))}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineWidth = Math.max(2, 3 * k);
+      g.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+      g.fillStyle = '#ffffff';
+      const max = Math.max(wide, tall) - 8 * k;
+      g.strokeText(label, 0, 0, max);
+      g.fillText(label, 0, 0, max);
+      g.restore();
     }
     // Used shelves carry a small "U" on their first tile.
     for (const f of this.floor.layout.fixtures) {

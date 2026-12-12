@@ -83,16 +83,17 @@ function ratio(f: Fixture): number {
   return f.kind === 'till' || f.capacity <= 0 ? 1 : f.units / f.capacity;
 }
 
-/** The best hit to put out: active first, then the most copies in storage. */
-function bestHit(s: SimState) {
-  return [...s.store.hits]
-    .filter((h) => h.storage > 0)
+/** The hit to put on a table: the one the player chose, else active first, then the most copies in storage. */
+function bestHit(s: SimState, table: Fixture) {
+  const pick = table.kind === 'feature' ? table.pick : null;
+  return s.store.hits
+    .filter((h) => h.storage > 0 && (pick === null || h.id === pick))
     .sort((a, b) => Number(b.activeFromDay <= s.day) - Number(a.activeFromDay <= s.day) || b.storage - a.storage || a.id - b.id)[0];
 }
 
 function hasStock(s: SimState, f: Fixture): boolean {
-  if (f.kind === 'shelf') return (s.store.pools[lineId(f.category, f.grade)]?.units ?? 0) > 0 && lineLicensed(s, f.category, f.grade);
-  if (f.kind === 'feature') return f.units === 0 ? !!bestHit(s) : (s.store.hits.find((h) => h.id === f.hitId)?.storage ?? 0) > 0;
+  if (f.kind === 'shelf') return (s.store.pools[lineId(f.genre, f.grade)]?.units ?? 0) > 0 && lineLicensed(s, f.genre);
+  if (f.kind === 'feature') return f.units === 0 ? !!bestHit(s, f) : (s.store.hits.find((h) => h.id === f.hitId)?.storage ?? 0) > 0;
   return false;
 }
 
@@ -114,7 +115,7 @@ function pickTarget(s: SimState, ctx: SimContext, st: Staff): Fixture | null {
 /** Moves one copy from storage to the fixture. False when it is full or storage has none. */
 function moveOne(s: SimState, f: Fixture): boolean {
   if (f.kind === 'shelf') {
-    const pool = s.store.pools[lineId(f.category, f.grade)];
+    const pool = s.store.pools[lineId(f.genre, f.grade)];
     if (!pool || pool.units <= 0 || f.units >= f.capacity) return false;
     pool.units--;
     f.units++;
@@ -122,7 +123,7 @@ function moveOne(s: SimState, f: Fixture): boolean {
   }
   if (f.kind === 'feature') {
     if (f.units === 0) {
-      const pick = bestHit(s);
+      const pick = bestHit(s, f);
       if (!pick) return false;
       f.hitId = pick.id;
     }
