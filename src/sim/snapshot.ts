@@ -2,7 +2,7 @@ import { dailyWage } from './hiring';
 import type { Content } from '../content/schemas';
 import { hypeOn, shelfPrice } from './formulas';
 import { openBlockers } from './build';
-import { starterCost } from './starter';
+import { starterCost, untouched } from './starter';
 import { GRADES, hasTier, lineCost, lineId, lineLicensed, lineRrp } from './lines';
 import { expansionBlock, expansionTotals } from './store';
 import type { Customer, DayStats, Grade, SimState, Speed } from './state';
@@ -26,6 +26,8 @@ export interface UiSnapshot {
   openBlockers: string[];
   /** What the suggested layout costs (furniture, licenses and opening stock). */
   suggestedCost: number;
+  /** False once anything has been bought: the suggested shop is for a fresh start only. */
+  suggestedAvailable: boolean;
   hits: { id: number; title: string; author: string; category: string; tier: 'hits' | 'premium'; licensed: boolean; activeFromDay: number; active: boolean; hype: number; backroom: number; onTable: number; sold: number; markup: number; price: number; cost: number }[];
   orders: { id: number; label: string; units: number; arrivesDay: number }[];
   staff: { id: number; name: string; isOwner: boolean; role: 'till' | 'stock'; checkout: number; restock: number; doing: string }[];
@@ -58,7 +60,7 @@ export interface CustomerToken {
 export interface RenderFrame {
   tick: number;
   fixtures: { id: number; fill: number; tip: string }[];
-  staff: { id: number; x: number; y: number; isOwner: boolean }[];
+  staff: { id: number; x: number; y: number; isOwner: boolean; role: 'till' | 'stock' }[];
   customers: CustomerToken[];
 }
 
@@ -97,6 +99,7 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     }),
     openBlockers: s.awaitingContinue ? openBlockers(s) : [],
     suggestedCost: starterCost(c),
+    suggestedAvailable: untouched(s),
     hits: s.store.hits.map((h) => ({
       id: h.id, title: h.title, author: h.author, category: h.category, tier: h.tier, licensed: hasTier(s, h.category, h.tier),
       activeFromDay: h.activeFromDay, active: h.activeFromDay <= s.day && hasTier(s, h.category, h.tier), hype: hypeOn(h.hype, s.day),
@@ -160,7 +163,7 @@ export function renderFrame(s: SimState, c: Content): RenderFrame {
   return {
     tick: s.tick,
     fixtures: s.store.fixtures.map((f) => ({ id: f.id, fill: f.kind === 'till' ? 1 : f.capacity > 0 ? f.units / f.capacity : 0, tip: fixtureTip(f) })),
-    staff: s.staff.map((x) => ({ id: x.id, x: x.x, y: x.y, isOwner: x.isOwner })),
+    staff: s.staff.map((x) => ({ id: x.id, x: x.x, y: x.y, isOwner: x.isOwner, role: x.role })),
     customers: s.customers.map((cu) => ({
       id: cu.id, x: cu.x, y: cu.y, segment: cu.segment, marker: cu.marker, phase: cu.phase,
       tip: `${c.segments.find((x) => x.id === cu.segment)?.name ?? cu.segment} · ${wantLabel(cu)} · ${PHASE_LABEL[cu.phase]} · mood ${cu.mood.toFixed(2)}`,

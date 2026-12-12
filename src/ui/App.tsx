@@ -461,7 +461,7 @@ export function App() {
       } else if (e.key === 'Escape') {
         // Put the tool down first, then deselect, then close the menu.
         if (g.tool.mode !== 'select') useGame.setState({ tool: { mode: 'select' } });
-        else if (g.selectedId !== null) useGame.setState({ selectedId: null });
+        else if (g.selectedId !== null || g.selectedStaffId !== null) useGame.setState({ selectedId: null, selectedStaffId: null });
         else useGame.setState({ manageOpen: false });
       }
     };

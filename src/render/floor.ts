@@ -14,6 +14,8 @@ export interface DrawExtras {
   /** Build mode: the piece being placed (green if it fits, red if not) and the piece selected. */
   ghost?: { tiles: number[]; ok: boolean; color?: string };
   selected?: number[];
+  /** The staff member whose panel is open: drawn with an extra ring. */
+  selectedStaffId?: number | null;
 }
 
 /** A bay that can be opened, as a rectangle of the grid (tile units). */
@@ -253,7 +255,7 @@ export class FloorRenderer {
       g.strokeText('U', ux, uy);
       g.fillText('U', ux, uy);
     }
-    if (frame) { this.drawCustomers(g, frame); this.drawStaff(g, frame); }
+    if (frame) { this.drawCustomers(g, frame); this.drawStaff(g, frame, extras.selectedStaffId ?? null); }
     this.drawBuild(g, extras);
     if (frame && extras.debugLabels) this.drawLabels(g, frame);
     for (const f of extras.floats ?? []) {
@@ -304,34 +306,73 @@ export class FloorRenderer {
   }
 
   /** Staff are dark with a yellow outline; the owner is white with a teal outline (GDD §6.0). */
-  private drawStaff(g: CanvasRenderingContext2D, frame: RenderFrame): void {
-    const TILE = this.tile;
+  private drawStaff(g: CanvasRenderingContext2D, frame: RenderFrame, selectedId: number | null): void {
+    const TILE = this.tile, k = this.k;
     for (const st of frame.staff) {
+      const ring = st.isOwner ? '#1aa6a0' : palette.staffOutline;
+      const x = st.x * TILE, y = st.y * TILE, r = TILE * 0.38;
       g.beginPath();
-      g.arc(st.x * TILE, st.y * TILE, TILE * 0.3, 0, Math.PI * 2);
+      g.arc(x, y, r, 0, Math.PI * 2);
       g.fillStyle = st.isOwner ? '#ffffff' : palette.staff;
       g.fill();
-      g.lineWidth = 3 * this.k;
-      g.strokeStyle = st.isOwner ? '#1aa6a0' : palette.staffOutline;
+      // A heavy ring with a thin dark edge, so staff stand out from the (smaller, softer) customers.
+      g.lineWidth = 4.5 * k;
+      g.strokeStyle = ring;
       g.stroke();
+      g.beginPath();
+      g.arc(x, y, r + 2.5 * k, 0, Math.PI * 2);
+      g.lineWidth = 1 * k;
+      g.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+      g.stroke();
+      if (st.id === selectedId) {
+        g.beginPath();
+        g.arc(x, y, r + 7 * k, 0, Math.PI * 2);
+        g.lineWidth = 2.5 * k;
+        g.strokeStyle = '#f5c542';
+        g.setLineDash([5 * k, 4 * k]);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      // Role badge: $ for the till, a few book spines for restocking.
+      const br = TILE * 0.17, bx = x + r * 0.8, by = y - r * 0.8;
+      g.beginPath();
+      g.arc(bx, by, br, 0, Math.PI * 2);
+      g.fillStyle = ring;
+      g.fill();
+      g.lineWidth = 1.5 * k;
+      g.strokeStyle = palette.tillText;
+      g.stroke();
+      g.fillStyle = palette.tillText;
+      if (st.role === 'till') {
+        g.font = `bold ${Math.round(br * 1.5)}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('$', bx, by + 0.5 * k);
+      } else {
+        const w = br * 0.4, h = br * 1.2;
+        for (let i = -1; i <= 1; i++) g.fillRect(bx + i * w * 1.3 - w / 2, by - h / 2 + (i === 0 ? -0.15 * h : 0), w, h);
+      }
     }
   }
 
-  /** Tokens (M0 spec §7 layer 3): segment-coloured circles with a white outline. */
+  /** Tokens (M0 spec §7 layer 3): small, softened segment-coloured circles with a thin white outline. */
   private drawCustomers(g: CanvasRenderingContext2D, frame: RenderFrame): void {
     const TILE = this.tile, k = this.k;
-    const r = TILE * 0.3;
+    const r = TILE * 0.22;
     for (const cu of frame.customers) {
       // Customers don't block each other, so spread overlapping tokens a little (by id, no randomness).
       const ox = (((cu.id * 37) % 9) - 4) * k, oy = (((cu.id * 53) % 9) - 4) * k;
       const cx = cu.x * TILE + ox, cy = cu.y * TILE + oy;
       g.beginPath();
       g.arc(cx, cy, r, 0, Math.PI * 2);
+      // Customers are small and a little see-through: staff are the ones that should catch the eye.
+      g.globalAlpha = 0.88;
       g.fillStyle = this.floor.segmentColors[cu.segment] ?? '#888';
       g.fill();
-      g.lineWidth = 2 * k;
+      g.lineWidth = 1.5 * k;
       g.strokeStyle = palette.tokenOutline;
       g.stroke();
+      g.globalAlpha = 1;
       if (cu.marker === 'unmet' || cu.marker === 'happy' || cu.marker === 'waiting') {
         const glyph = cu.marker === 'unmet' ? '!' : cu.marker === 'happy' ? '$' : '…';
         g.fillStyle = cu.marker === 'unmet' ? palette.markerUnmet : cu.marker === 'happy' ? palette.markerHappy : palette.markerBrowse;

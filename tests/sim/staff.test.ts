@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content/load';
-import { createStarterSim, enqueue, step } from '../../src/sim';
 import { applyCommand } from '../../src/sim/commands';
+import { createStarterSim, enqueue, step } from '../../src/sim';
 import type { SimState } from '../../src/sim/state';
 import { ticksPerDay } from '../../src/sim/time';
 
@@ -48,7 +48,7 @@ describe('staff restocking (M0 week 4)', () => {
     expect(total()).toBe(start - sim.state.dayStats.unitsSold);
   });
 
-  it('the owner goes to a till spot and staffs the till; sent elsewhere, they restock', () => {
+  it('the owner goes to a till spot and staffs the till; switched to restock, they fill shelves', () => {
     const sim = createStarterSim(content, 4);
     const owner = sim.state.staff[0]!;
     const till = sim.state.store.fixtures.find((f) => f.kind === 'till')!;
@@ -64,40 +64,29 @@ describe('staff restocking (M0 week 4)', () => {
     expect(owner.duty).toBe(true);
     expect(owner.task).toBeNull();
     expect(shelf.units).toBe(0);
-    // Click a free floor tile: off duty, and restocking takes over.
-    const free = sim.state.store.grid.findIndex((t, i) => t.kind === 'floor' && !spots.includes(i) && i % sim.state.store.w === 14 && Math.floor(i / sim.state.store.w) === 10);
-    const w = sim.state.store.w;
-    enqueue(sim, { t: 'moveStaff', staffId: owner.id, x: free % w, y: Math.floor(free / w) });
-    step(sim, 1);
-    expect(owner.role).toBe('stock');
+    // Switch to restocking: off duty, and the shelves get filled.
+    enqueue(sim, { t: 'assignStaff', staffId: owner.id, role: 'stock' });
     step(sim, 600);
     expect(owner.duty).toBe(false);
     expect(shelf.units).toBeGreaterThan(0);
-    // And back to the second spot.
-    enqueue(sim, { t: 'moveStaff', staffId: owner.id, x: spots[1]! % w, y: Math.floor(spots[1]! / w) });
-    step(sim, 600);
-    expect(owner.role).toBe('till');
-    expect(owner.tile).toBe(spots[1]);
+    // And back on the till: they return to a spot.
+    enqueue(sim, { t: 'assignStaff', staffId: owner.id, role: 'till' });
+    step(sim, 900);
+    expect(spots).toContain(owner.tile);
     expect(owner.duty).toBe(true);
   });
 
-  it('an assistant on the till role takes the free spot; moves onto fixtures or a taken spot are refused', () => {
+  it('an assistant on the till role takes the spot the owner is not using', () => {
     const sim = createStarterSim(content, 4);
     enqueue(sim, { t: 'hire' });
     step(sim, 0);
     const [owner, helper] = sim.state.staff as [SimState['staff'][number], SimState['staff'][number]];
     const till = sim.state.store.fixtures.find((f) => f.kind === 'till')!;
     const [a, b] = sim.nav.tillSpots.get(till.id)!;
-    const w = sim.state.store.w;
-    const at = (t: number) => ({ x: t % w, y: Math.floor(t / w) });
     enqueue(sim, { t: 'assignStaff', staffId: helper.id, role: 'till' });
     step(sim, 600);
     expect(new Set([owner.tile, helper.tile])).toEqual(new Set([a, b]));
     expect(owner.duty && helper.duty).toBe(true);
-    const move = (staffId: number, tile: number) => applyCommand(sim.state, content, { t: 'moveStaff', staffId, ...at(tile) });
-    expect(move(owner.id, helper.tile)).toMatch(/already working/);
-    expect(move(owner.id, till.tiles[0]!)).toMatch(/free spot/);
-    expect(move(owner.id, 0)).toMatch(/free spot/); // a wall
   });
 
   it('hires differ in speed within the content range, and the owner is the 1.0 baseline', () => {

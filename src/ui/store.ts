@@ -31,6 +31,8 @@ interface GameStore {
   /** Build mode: the active tool, the selected piece and the tile under the pointer. */
   tool: BuildTool;
   selectedId: number | null;
+  /** The staff member (or the owner) whose panel is open. */
+  selectedStaffId: number | null;
   /** Category and grade used for the next shelf placed. */
   shelfPref: { category: CategoryId | null; grade: Grade };
   hover: { x: number; y: number } | null;
@@ -49,5 +51,5 @@ applyTheme(initialTheme);
 export const useGame = create<GameStore>(() => ({
   snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [],
   // The shop starts closed and empty, so the game opens on the Build tab.
-  manageOpen: true, manageTab: 'build', managePos: null, tool: { mode: 'select' }, selectedId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
+  manageOpen: true, manageTab: 'build', managePos: null, tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
 }));

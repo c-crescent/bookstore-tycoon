@@ -1,6 +1,7 @@
 import type { Content } from '../content/schemas';
 import { discountedUnitCost } from './formulas';
 import type { Command } from './commands';
+import type { SimState } from './state';
 
 /**
  * The old pre-built shop as commands: used and basic licenses for every category, the
@@ -17,6 +18,13 @@ export function starterCommands(c: Content): Command[] {
   const units = c.store.starter.stockPerCategory;
   if (units >= dist.minOrder) for (const cat of c.categories) cmds.push({ t: 'placeOrder', category: cat.id, units, distributorId: dist.id });
   return cmds;
+}
+
+/** True while nothing has been bought: no furniture, licenses, bays or stock orders. Only then is the suggested shop on offer. */
+export function untouched(s: SimState): boolean {
+  const l = s.ledger;
+  return s.store.fixtures.length === 0 && s.store.decor.length === 0 && s.store.expansions.length === 0
+    && Object.values(s.licenses).every((v) => v === 0) && l.purchases === 0 && l.furniture === 0 && l.licenses === 0 && l.expansions === 0;
 }
 
 /** What the suggested layout costs: furniture, licenses and stock. */

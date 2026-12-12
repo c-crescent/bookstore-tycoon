@@ -3,11 +3,10 @@ import { TIER_IDS } from '../content/schemas';
 import { moveFurniture, openBlockers, placeFurniture, sellFurniture, setShelf, type PlaceArgs } from './build';
 import { discountedUnitCost } from './formulas';
 import { newStaff } from './init';
-import { buildNav, fieldToTile } from './nav';
 import { CANDIDATES_PER_DAY, rollCandidate } from './hiring';
 import { MARKUP_MAX, MARKUP_MIN } from './limits';
 import { gradeTier, hasTier, lineCost, lineId, tierLevel } from './lines';
-import { starterCommands } from './starter';
+import { starterCommands, untouched } from './starter';
 import { applyExpansion, expansionBlock } from './store';
 import type { CategoryId, Grade, SimState, Speed } from './state';
 import { deliveries } from './systems/deliveries';
@@ -31,8 +30,6 @@ export type Command =
   /** Hires one of today's applicants; with no id, a random one (bots and tests). */
   | { t: 'hire'; candidateId?: number }
   | { t: 'assignStaff'; staffId: number; role: 'till' | 'stock' }
-  /** Sends a staff member to a free floor tile. A till's work spot puts them on till duty; anywhere else they restock. */
-  | { t: 'moveStaff'; staffId: number; x: number; y: number }
   | { t: 'expand'; id: string }
   | { t: 'continueDay' }
   | { t: 'debug'; op: 'addCash' | 'stepTicks'; value: number };
@@ -107,22 +104,6 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       st.dest = null;
       return null;
     }
-    case 'moveStaff': {
-      const st = s.staff.find((x) => x.id === cmd.staffId);
-      if (!st) return 'Unknown staff member';
-      const { w, h } = s.store;
-      if (!Number.isInteger(cmd.x) || !Number.isInteger(cmd.y) || cmd.x < 0 || cmd.y < 0 || cmd.x >= w || cmd.y >= h) return 'That is outside the shop';
-      const tile = cmd.y * w + cmd.x;
-      if (s.store.grid[tile]!.kind !== 'floor') return 'Pick a free spot on the shop floor';
-      const nav = buildNav(s.store);
-      if (fieldToTile(nav, tile)[st.tile]! < 0) return 'There is no way to get there';
-      const spot = [...nav.tillSpots.values()].some((t) => t.includes(tile));
-      if (spot && s.staff.some((o) => o !== st && o.role === 'till' && (o.dest === tile || o.tile === tile))) return 'Someone is already working that spot';
-      st.dest = tile;
-      st.task = null;
-      st.role = spot ? 'till' : 'stock';
-      return null;
-    }
     case 'expand': {
       const exp = c.store.expansions.find((e) => e.id === cmd.id);
       if (!exp) return 'Unknown expansion';
@@ -152,6 +133,7 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
     case 'sell': return sellFurniture(s, c, cmd.id);
     case 'setShelf': return setShelf(s, c, cmd.id, cmd.category, cmd.grade);
     case 'starterShop': {
+      if (!untouched(s)) return 'The suggested shop is only for a fresh start: you have already bought something';
       for (const sub of starterCommands(c)) {
         const err = applyCommand(s, c, sub);
         if (err) return err;

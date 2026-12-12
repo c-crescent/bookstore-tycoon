@@ -81,14 +81,21 @@ export function BuildPanel() {
   };
   return (
     <section className="panel">
-      <h2>Build</h2>
+      <div className="panelhead">
+        <h2>Build</h2>
+        {/* A big, one-off decision: it stands out, and goes away (greyed) once you have bought anything. */}
+        <button
+          className="primary suggest"
+          disabled={!snap.suggestedAvailable || snap.cash < snap.suggestedCost}
+          title={!snap.suggestedAvailable ? 'Only for a fresh start: you have already bought something'
+            : snap.cash < snap.suggestedCost ? 'Not enough cash'
+            : 'Buys used and basic licenses for every category, a till, shelves, a feature table, plants and 150 books of each category'}
+          onClick={() => simClient.send({ t: 'starterShop' })}>
+          Use the suggested shop ({money0(snap.suggestedCost)})
+        </button>
+      </div>
       <p>Cash {money0(snap.cash)}. Pick a piece, then click the floor to place it. <strong>R</strong> turns it, right-click puts it down. Open floor only: bays you have not opened are off limits.</p>
-      {placed.length === 0 && (
-        <p>
-          <button disabled={snap.cash < snap.suggestedCost} onClick={() => simClient.send({ t: 'starterShop' })}>Use the suggested shop ({money0(snap.suggestedCost)})</button>{' '}
-          <span className="muted">Buys used and basic licenses for every category, a till, shelves, a feature table, plants and 150 books of each category.</span>
-        </p>
-      )}
+      {snap.suggestedAvailable && <p className="muted">The suggested shop buys used and basic licenses for every category, a till, shelves, a feature table, plants and 150 books of each category.</p>}
       <table className="t-build">
         <thead><tr><th>Piece</th><th>Size</th><th>Holds</th><th>Price</th><th>Have</th><th /></tr></thead>
         <tbody>

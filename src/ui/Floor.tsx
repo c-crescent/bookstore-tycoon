@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PiecePopup } from './PiecePopup';
+import { StaffPopup } from './StaffPopup';
 import { FloorRenderer } from '../render/floor';
 import { buildActive, ghostFor, pieceAt, pieceById } from './build';
 import { FLOAT_MS, simClient } from './simClient';
@@ -36,6 +37,7 @@ export function Floor() {
         debugLabels: g.debugLabels, floats,
         ghost: ghostFor() ?? undefined,
         selected: g.selectedId !== null ? pieceById(g.selectedId)?.tiles : undefined,
+        selectedStaffId: g.selectedStaffId,
       });
       raf = requestAnimationFrame(draw);
     };
@@ -69,7 +71,7 @@ export function Floor() {
       const f = fl.layout.fixtures.find((x) => x.tiles.includes(tile));
       text = f ? (frame.fixtures.find((x) => x.id === f.id)?.tip ?? null) : null;
     }
-    if (!text && fl.tillSpots.includes(Math.floor(ty) * fl.layout.w + Math.floor(tx))) text = 'Till spot · click to work the till here';
+    if (!text && fl.tillSpots.includes(Math.floor(ty) * fl.layout.w + Math.floor(tx))) text = 'Till spot · whoever is on the till role works from here';
     if (!text) {
       const z = fl.zones.find((x) => !x.owned && tx >= x.x && tx < x.x + x.w && ty >= x.y && ty < x.y + x.h && fl.layout.grid[Math.floor(ty) * fl.layout.w + Math.floor(tx)]?.kind === 'locked');
       if (z) text = `${z.name} · click to see the upgrade`;
@@ -99,18 +101,15 @@ export function Floor() {
       useGame.setState({ tool: { mode: 'select' }, selectedId: tool.id });
       return;
     }
-    // Clicking a piece selects it (its panel opens beside it); clicking anywhere else deselects.
-    if (piece) { useGame.setState({ selectedId: piece.id }); return; }
-    if (g.selectedId !== null) useGame.setState({ selectedId: null });
+    // Clicking a person opens their panel (till or restock); clicking a piece selects it; clicking anywhere else deselects.
+    const who = g.frame?.staff.find((st) => Math.hypot(st.x - tx, st.y - ty) < 0.5);
+    if (who) { useGame.setState({ selectedStaffId: who.id, selectedId: null }); return; }
+    if (piece) { useGame.setState({ selectedId: piece.id, selectedStaffId: null }); return; }
+    if (g.selectedId !== null || g.selectedStaffId !== null) useGame.setState({ selectedId: null, selectedStaffId: null });
     if (buildActive()) return;
     const kind = fl.layout.grid[y * fl.layout.w + x]?.kind;
     // Clicking a closed bay opens the Store tab.
     if (kind === 'locked') useGame.setState({ manageOpen: true, manageTab: 'store' });
-    // Clicking free floor sends the owner there: a till spot means serving, anywhere else restocking.
-    else if (kind === 'floor') {
-      const owner = g.frame?.staff.find((st) => st.isOwner);
-      if (owner) simClient.send({ t: 'moveStaff', staffId: owner.id, x, y });
-    }
   };
 
   // Right-click in build mode puts the tool down.
@@ -126,6 +125,7 @@ export function Floor() {
       <div className="floorbox">
         <canvas ref={canvasRef} className="floor" aria-label="Shop floor" onMouseMove={onMove} onMouseLeave={() => { setTip(null); useGame.setState({ hover: null }); }} onClick={onClick} onContextMenu={onContext} />
         <PiecePopup tile={tile} />
+        <StaffPopup tile={tile} />
         {tip && <div className="tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
       </div>
     </div>
