@@ -4,6 +4,17 @@ All notable changes to Corners, Margins & Pages. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.4.1-alpha] - 2026-12-12
+
+Saved games from earlier builds cannot be loaded.
+
+### Changed
+
+- **More visitors buy.** A shop that keeps its licenses up to date and its shelves stocked now sells to about 70% of visitors once it has an assistant (about 40–50% before), and a little under that while you work alone.
+- **Hit requests follow your tables.** Customers after a hit mostly ask for one on a feature table, not any title you hold a license for.
+- **Day report.** Its one button, **Go to Day 2** (and so on), takes you to the next morning with the shop closed, ready to set up and open as on day 1.
+- **No solo penalty.** Working alone no longer lowers the chance a customer buys; queues still do.
+
 ## [0.4.0-alpha] - 2026-12-12
 
 Saved games from earlier builds cannot be loaded.

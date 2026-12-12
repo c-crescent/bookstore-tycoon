@@ -113,6 +113,7 @@ button.danger { border-color: var(--warn); color: var(--warn); }
 .namecard label, .namesection label { display: flex; flex-direction: column; gap: 0.25rem; color: var(--muted); font-size: 0.85rem; }
 .namecard input, .namesection input { font: inherit; font-size: 1rem; color: var(--text); background: var(--page); border: 1px solid var(--border); border-radius: 4px; padding: 0.4rem 0.5rem; }
 .namecard input:focus, .namesection input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.reportbtns { display: flex; justify-content: flex-end; }
 .namebtns { display: flex; justify-content: space-between; gap: 0.5rem; }
 .namesection { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem; }
 .storename { flex: 0 1 auto; min-width: 6rem; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }

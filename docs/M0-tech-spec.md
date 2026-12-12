@@ -227,7 +227,7 @@ function priceFactor(m: number, tol: number): number {
 }
 ```
 
-- **Buy chance** = found × **baseBuyChance (0.55)** × priceFactor × staffHelp (1.0 in M0) × moodFactor (≈ 0.95). Rolled once per want. Browsers buy one book with a chance of 0.30. Together with impulse buys, that comes to about **0.5 books per visitor**.
+- **Buy chance** = found × **baseBuyChance (0.85)** × priceFactor × staffHelp (1.0 in M0) × moodFactor (≈ 0.95). Rolled once per want. Browsers buy one book with a chance of 0.30. Together with impulse buys, that comes to about **0.5 books per visitor**.
 - **Lost-sale reason**, in order: no shelf for that category → `not_stocked`; found roll failed → `not_found` ("couldn't find it") if the shelf is at least 30% full or the hit is on the table, else `out_of_stock`; price roll failed → `too_pricey` (only if priceFactor < 1, otherwise it counts as out of stock); left the queue → `queue`. Each lost sale goes into `DayStats.lost[reason][category]`, and the token shows a red "!" marker as it leaves.
 
 As built (week 3), in `src/sim/systems/customerAI.ts`:

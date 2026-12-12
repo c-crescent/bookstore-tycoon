@@ -35,6 +35,17 @@ function genresAsked(s: SimState, c: Content): GenreId[] {
 }
 
 /**
+ * The hits this customer picks from: mostly those on a feature table, sometimes any licensed one,
+ * as with genres. With none on show, any.
+ */
+function hitsAsked(s: SimState, c: Content, hits: HitTitleState[]): HitTitleState[] {
+  const shown = new Set(s.store.fixtures.flatMap((f) => (f.kind === 'feature' ? [f.hitId] : [])));
+  const carried = hits.filter((h) => shown.has(h.id));
+  if (carried.length === 0 || carried.length === hits.length) return hits;
+  return chance(s.rng, c.balance.otherGenreShare) ? hits : carried;
+}
+
+/**
  * Picks what a customer came in for (M0 spec §5.2): a genre (60%), a hit (25%)
  * or just browsing (15%). While no hit is active its share goes to genres,
  * as in the balance workbook. Genre wants follow the segment's weights.
@@ -54,7 +65,8 @@ export function chooseWant(s: SimState, c: Content, segment: SegmentId): Want {
     return { kind, genre: pickWeighted(s.rng, ids, weights) };
   }
   if (kind === 'hit') {
-    const pick = pickWeighted(s.rng, hits.map((h) => String(h.id)), Object.fromEntries(hits.map((h) => [String(h.id), hitWeight(s, h, segment)])));
+    const asked = hitsAsked(s, c, hits);
+    const pick = pickWeighted(s.rng, asked.map((h) => String(h.id)), Object.fromEntries(asked.map((h) => [String(h.id), hitWeight(s, h, segment)])));
     return { kind, hitId: Number(pick) };
   }
   return { kind: 'browse' };

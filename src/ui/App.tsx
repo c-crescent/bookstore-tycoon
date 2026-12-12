@@ -369,7 +369,7 @@ function ClosedBar() {
   return (
     <div className="closedbar" role="status">
       <span>
-        <strong>{y ? `Day ${y.day} is over.` : 'Your shop is closed.'}</strong>{' '}
+        <strong>Your shop is closed.</strong>{' '}
         {!y && 'Set it up (Build and Licenses), order some stock, then open.'}
       </span>
       <OpenButton label={`Open day ${snap.day}`} />
@@ -400,9 +400,9 @@ function DayReport() {
         <p>Wages {money0(y.wages)} · Rent {money0(y.rent)} · Utilities {money0(y.utilities)}</p>
         <p><strong>Profit {money0(dayProfit(y))}</strong></p>
         <LostTable lost={y.lost} genres={snap.genres} />
-        <p>
-          <OpenButton label={`Open day ${snap.day}`} />{' '}
-          <button onClick={() => useGame.setState({ reportOpen: false })}>Build or change things first</button>
+        <p className="reportbtns">
+          {/* The sim is already on the next day and closed: this only puts the report away. */}
+          <button className="primary" autoFocus onClick={() => useGame.setState({ reportOpen: false })}>Go to Day {snap.day}</button>
         </p>
       </div>
     </div>
