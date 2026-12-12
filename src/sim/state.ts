@@ -182,7 +182,7 @@ export interface SimState {
     fixtures: Fixture[];
     decor: Decor[];
     entranceTiles: number[];
-    /** Where customers appear and disappear: the street tiles at its left and right ends. */
+    /** Where customers appear and disappear: the street tiles at its left and right ends, and the bottom row beside the door. */
     streetTiles: number[];
     /** Ids of the expansions bought, in order. */
     expansions: string[];

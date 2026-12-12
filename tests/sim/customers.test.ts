@@ -49,7 +49,7 @@ describe('customers (M0 week 2)', () => {
     expect(sim.state.customers).toHaveLength(0);
     const avgMin = day.visitTicks / day.departed / TICKS_PER_MINUTE;
     expect(avgMin).toBeGreaterThan(10);
-    expect(avgMin).toBeLessThan(75); // includes the walk in from the street and back out
+    expect(avgMin).toBeLessThan(110); // includes the walk along the street from its end to the door and back out
     expect(day.peakInStore).toBeGreaterThan(1);
   });
 });
@@ -57,7 +57,7 @@ describe('customers (M0 week 2)', () => {
 describe('the street', () => {
   it('customers appear on the street, walk in through the door, and leave back to it', () => {
     const sim = createStarterSim(content, 6);
-    const { grid, w, h } = sim.state.store;
+    const { grid, w } = sim.state.store;
     const kind = (t: number) => grid[t]!.kind;
     const seen = new Map<number, { first: number; sawDoor: boolean; sawShop: boolean }>();
     for (let i = 0; i < ticksPerDay(content.balance) - 1; i += 2) {
@@ -72,10 +72,11 @@ describe('the street', () => {
     expect(seen.size).toBeGreaterThan(30);
     for (const [id, r] of seen) {
       expect(kind(r.first), `customer ${id} started on the street`).toBe('street');
-      expect(r.first % w === 0 || r.first % w === w - 1, `customer ${id} started at an end of the street`).toBe(true);
+      expect(sim.state.store.streetTiles, `customer ${id} started at a spawn point`).toContain(r.first);
     }
-    const ends = new Set([...seen.values()].map((r) => (r.first % w === 0 ? 'left' : 'right')));
-    expect(ends).toEqual(new Set(['left', 'right']));
+    // Customers come from the left end, the right end and the bottom by the door.
+    const sources = new Set([...seen.values()].map((r) => (r.first % w === 0 ? 'left' : r.first % w === w - 1 ? 'right' : 'bottom')));
+    expect(sources).toEqual(new Set(['left', 'right', 'bottom']));
     expect([...seen.values()].filter((r) => r.sawDoor && r.sawShop).length).toBeGreaterThan(20);
     expect(sim.state.history[0]!.departed).toBe(sim.state.history[0]!.visitors);
   });

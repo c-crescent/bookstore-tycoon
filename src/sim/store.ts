@@ -3,6 +3,9 @@ import type { SimState, Tile } from './state';
 
 type Store = SimState['store'];
 
+/** How far along the street from the door customers appear and leave. */
+const STREET_REACH = 1;
+
 /**
  * Parses terrain rows placed at (ox, oy) of a grid `gridW` wide. Furniture is not in the
  * layout text: the player places it (see build.ts).
@@ -29,10 +32,14 @@ export function parseLayout(content: Content): Pick<Store, 'w' | 'h' | 'grid' | 
   const parsed = parseRows(content, rows, 0, 0, w);
   const grid: Tile[] = new Array(w * rows.length);
   for (const c of parsed.cells) grid[c.index] = c.tile;
-  // Customers appear at, and disappear into, both ends of the street, and walk along it to the door.
+  // Customers appear at, and disappear into, three places: both ends of the street (they walk along it
+  // to the door) and the bottom of the street beside the door.
   const h = rows.length;
   const streetTiles: number[] = [];
-  for (let y = 0; y < h; y++) for (const x of [0, w - 1]) if (grid[y * w + x]!.kind === 'street') streetTiles.push(y * w + x);
+  const isStreet = (x: number, y: number) => grid[y * w + x]!.kind === 'street';
+  for (let y = 0; y < h; y++) for (const x of [0, w - 1]) if (isStreet(x, y)) streetTiles.push(y * w + x);
+  const xs = parsed.entranceTiles.map((t) => t % w);
+  for (let x = Math.max(1, Math.min(...xs) - STREET_REACH); x <= Math.min(w - 2, Math.max(...xs) + STREET_REACH); x++) if (isStreet(x, h - 1)) streetTiles.push((h - 1) * w + x);
   return { w, h, grid, fixtures: [], decor: [], entranceTiles: parsed.entranceTiles, streetTiles };
 }
 

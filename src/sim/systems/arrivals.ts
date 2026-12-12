@@ -20,10 +20,13 @@ export function arrivals(s: SimState, ctx: SimContext): void {
   if (!chance(s.rng, rate / TICKS_PER_HOUR)) return;
 
   const segment = pickWeighted(s.rng, SEGMENT_ORDER, c.store.segmentMix);
-  // Customers walk in from the street.
-  const kerb = s.store.streetTiles;
-  const tile = kerb[randInt(s.rng, 0, kerb.length - 1)]!;
+  // Customers walk in from the street: from its left end, its right end or the bottom by the door, each as likely as the others.
   const w = s.store.w;
+  const sources = [(t: number) => t % w === 0, (t: number) => t % w === w - 1, (t: number) => t % w > 0 && t % w < w - 1]
+    .map((is) => s.store.streetTiles.filter(is))
+    .filter((g) => g.length > 0);
+  const group = sources[randInt(s.rng, 0, sources.length - 1)]!;
+  const tile = group[randInt(s.rng, 0, group.length - 1)]!;
   const customer = {
     id: s.nextId++,
     segment,

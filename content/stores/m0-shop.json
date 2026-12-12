@@ -1,7 +1,7 @@
 {
   "id": "m0-shop",
   "name": "Corner Shop",
-  "$layoutFrom": "The starting shop (12x8, bottom middle of a 36x14 warehouse, with two rows of street along the bottom: customers arrive from there and leave back to it). The rest of the warehouse is locked ('#') until an expansion is bought; each expansion's rows overwrite a rectangle, opening the old wall. Furniture is placed by the player; 'starter' is the old pre-built shop, for the suggested layout and for tests.",
+  "$layoutFrom": "The starting shop (12x8 of floor, no wall tiles: the renderer draws a border wherever floor meets locked space or the street, bottom middle of a 36x14 warehouse, with two rows of street along the bottom: customers arrive from there and leave back to it). The rest of the warehouse is locked ('#') until an expansion is bought; each expansion's rows overwrite a rectangle, opening the old wall. Furniture is placed by the player; 'starter' is the old pre-built shop, for the suggested layout and for tests.",
   "footfallPerHour": 9,
   "segmentMix": {
     "students": 0.25,
@@ -12,7 +12,6 @@
     "tourists": 0
   },
   "legend": {
-    "W": "wall",
     ".": "floor",
     "D": "entrance",
     "#": "locked",
@@ -25,14 +24,14 @@
     "####################################",
     "####################################",
     "####################################",
-    "############WWWWWWWWWWWW############",
-    "############W..........W############",
-    "############W..........W############",
-    "############W..........W############",
-    "############W..........W############",
-    "############W..........W############",
-    "############W..........W############",
-    "############WWWWWDDWWWWW############",
+    "############............############",
+    "############............############",
+    "############............############",
+    "############............############",
+    "############............############",
+    "############............############",
+    "############............############",
+    "############.....DD.....############",
     "====================================",
     "===================================="
   ],
@@ -48,14 +47,14 @@
       "x": 0,
       "y": 6,
       "rows": [
-        "WWWWWWWWWWWWW",
-        "W............",
-        "W............",
-        "W............",
-        "W............",
-        "W............",
-        "W............",
-        "WWWWWWWWWWWWW"
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        "............."
       ]
     },
     {
@@ -69,14 +68,14 @@
       "x": 23,
       "y": 6,
       "rows": [
-        "WWWWWWWWWWWWW",
-        "............W",
-        "............W",
-        "............W",
-        "............W",
-        "............W",
-        "............W",
-        "WWWWWWWWWWWWW"
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        "............."
       ]
     },
     {
@@ -90,13 +89,13 @@
       "x": 12,
       "y": 0,
       "rows": [
-        "WWWWWWWWWWWW",
-        "W..........W",
-        "W..........W",
-        "W..........W",
-        "W..........W",
-        "W..........W",
-        "W..........W"
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
       ]
     },
     {
@@ -113,13 +112,13 @@
       "x": 0,
       "y": 0,
       "rows": [
-        "WWWWWWWWWWWWW",
-        "W............",
-        "W............",
-        "W............",
-        "W............",
-        "W............",
-        "W............"
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        "............."
       ]
     },
     {
@@ -136,13 +135,13 @@
       "x": 23,
       "y": 0,
       "rows": [
-        "WWWWWWWWWWWWW",
-        "............W",
-        "............W",
-        "............W",
-        "............W",
-        "............W",
-        "............W"
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        ".............",
+        "............."
       ]
     }
   ],

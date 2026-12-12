@@ -1,10 +1,11 @@
 /** Style B ("schematic") colours, from the art-style canvas mock-up. The values are swapped in place when the colour theme changes (see ui/theme.ts). */
-export type PaletteKey = 'floor' | 'gridLine' | 'wall' | 'pavement' | 'pavementLine' | 'road' | 'roadLine' | 'locked' | 'lockedHatch' | 'zone' | 'entrance' | 'plant' | 'till' | 'tillText' | 'feature' | 'featureTop' | 'emptyShelf' | 'staff' | 'staffOutline' | 'owner' | 'ownerOutline' | 'tokenOutline' | 'markerBrowse' | 'markerUnmet' | 'markerHappy';
+export type PaletteKey = 'floor' | 'gridLine' | 'wall' | 'wallLine' | 'pavement' | 'pavementLine' | 'road' | 'roadLine' | 'locked' | 'lockedHatch' | 'zone' | 'entrance' | 'plant' | 'till' | 'tillText' | 'feature' | 'featureTop' | 'emptyShelf' | 'staff' | 'staffOutline' | 'owner' | 'ownerOutline' | 'tokenOutline' | 'markerBrowse' | 'markerUnmet' | 'markerHappy';
 
 export const palette: Record<PaletteKey, string> = {
   floor: '#f3f1ec',
   gridLine: '#e2ded6',
   wall: '#2b2f36',
+  wallLine: '#2b2f36',
   pavement: '#bdb8ad',
   pavementLine: '#aca79b',
   road: '#4b515b',

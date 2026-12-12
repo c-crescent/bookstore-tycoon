@@ -10,6 +10,9 @@ export interface Nav {
   w: number;
   h: number;
   walkable: boolean[];
+  /** Street tiles and doorway tiles. Walls are not tiles: you can step between the street and the shop only through a doorway. */
+  street: boolean[];
+  door: boolean[];
   /** Walkable tiles next to each fixture, by fixture id. */
   access: Map<number, number[]>;
   /** Distance maps by goal key ("f:<fixtureId>", "exit"); -1 = unreachable. */
@@ -27,17 +30,21 @@ const MAX_QUEUE_SLOTS = 16;
 /** Neighbour offsets in a fixed order (up, right, down, left). */
 const DIRS: readonly [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-export function neighbours(nav: Pick<Nav, 'w' | 'h'>, tile: number): number[] {
+export function neighbours(nav: Pick<Nav, 'w' | 'h' | 'street' | 'door'>, tile: number): number[] {
   const x = tile % nav.w, y = Math.floor(tile / nav.w);
   const out: number[] = [];
   for (const [dx, dy] of DIRS) {
     const nx = x + dx, ny = y + dy;
-    if (nx >= 0 && ny >= 0 && nx < nav.w && ny < nav.h) out.push(ny * nav.w + nx);
+    if (nx < 0 || ny < 0 || nx >= nav.w || ny >= nav.h) continue;
+    const n = ny * nav.w + nx;
+    // The wall between the street and the shop has a gap only at the door.
+    if (nav.street[tile] !== nav.street[n] && !nav.door[tile] && !nav.door[n]) continue;
+    out.push(n);
   }
   return out;
 }
 
-export function bfs(nav: Pick<Nav, 'w' | 'h' | 'walkable'>, targets: number[]): Int32Array {
+export function bfs(nav: Pick<Nav, 'w' | 'h' | 'walkable' | 'street' | 'door'>, targets: number[]): Int32Array {
   const dist = new Int32Array(nav.w * nav.h).fill(-1);
   const queue: number[] = [];
   for (const t of targets) {
@@ -58,7 +65,8 @@ export function bfs(nav: Pick<Nav, 'w' | 'h' | 'walkable'>, targets: number[]): 
 export function buildNav(store: Pick<SimState['store'], 'w' | 'h' | 'grid' | 'fixtures' | 'entranceTiles' | 'streetTiles'>): Nav {
   const { w, h, grid } = store;
   const walkable = grid.map((t) => t.kind === 'floor' || t.kind === 'entrance' || t.kind === 'street');
-  const nav: Nav = { w, h, walkable, access: new Map(), fields: new Map(), till: null, queueSlots: [], tillSpots: new Map() };
+  const street = grid.map((t) => t.kind === 'street'), door = grid.map((t) => t.kind === 'entrance');
+  const nav: Nav = { w, h, walkable, street, door, access: new Map(), fields: new Map(), till: null, queueSlots: [], tillSpots: new Map() };
   for (const f of store.fixtures) {
     const acc = new Set<number>();
     for (const t of f.tiles) for (const n of neighbours(nav, t)) if (walkable[n]) acc.add(n);

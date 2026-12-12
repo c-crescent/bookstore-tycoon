@@ -55,7 +55,7 @@ export function applyTheme(id: string): void {
   for (const [k, v] of Object.entries(t.ui)) root.setProperty(`--${k.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`, v);
   const f = t.floor;
   const next: Partial<Record<PaletteKey, string>> = {
-    floor: f.floor, gridLine: f.grid, wall: f.wall, locked: f.locked, lockedHatch: f.hatch,
+    floor: f.floor, gridLine: f.grid, wall: f.wall, wallLine: t.ui.muted, locked: f.locked, lockedHatch: f.hatch,
     pavement: f.street, pavementLine: f.grid, road: f.road, roadLine: f.line,
     zone: t.ui.muted, till: f.till, tillText: t.ui.page, emptyShelf: t.ui.raised,
     staff: '#0b0c0e', markerBrowse: t.ui.text, markerUnmet: t.ui.warn, markerHappy: t.ui.good,

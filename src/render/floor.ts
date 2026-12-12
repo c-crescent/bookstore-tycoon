@@ -107,27 +107,70 @@ export class FloorRenderer {
         }
       }
     }
+    this.drawWalls(g);
     this.drawZones(g);
     return c;
+  }
+
+  /**
+   * Walls are not tiles: the shop floor runs right to its edge and a border is drawn on every
+   * tile side that meets closed warehouse, the street or the edge of the map. The door's tile is left open.
+   */
+  private drawWalls(g: CanvasRenderingContext2D): void {
+    const { w, h, grid } = this.floor.layout;
+    const TILE = this.tile, bw = Math.max(2, Math.round(3 * this.k));
+    const inShop = (x: number, y: number) => {
+      const kind = grid[y * w + x]?.kind;
+      return kind === 'floor' || kind === 'plant' || kind === 'fixture' || kind === 'entrance';
+    };
+    const closed = (x: number, y: number) => x < 0 || y < 0 || x >= w || y >= h || !inShop(x, y);
+    g.fillStyle = palette.wallLine;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!inShop(x, y) || grid[y * w + x]!.kind === 'entrance') continue;
+        const px = x * TILE, py = y * TILE;
+        if (closed(x, y - 1)) g.fillRect(px, py, TILE, bw);
+        if (closed(x, y + 1)) g.fillRect(px, py + TILE - bw, TILE, bw);
+        if (closed(x - 1, y)) g.fillRect(px, py, bw, TILE);
+        if (closed(x + 1, y)) g.fillRect(px + TILE - bw, py, bw, TILE);
+      }
+    }
   }
 
   /** Dashed outline and a price tag on each bay that is still closed. */
   private drawZones(g: CanvasRenderingContext2D): void {
     const TILE = this.tile, k = this.k;
-    for (const z of this.floor.zones) {
+    const { w: gw, grid } = this.floor.layout;
+    // Each closed tile belongs to one bay, so the outlines never overlap: the plain bays claim
+    // theirs first, and the bays that join two others get what is left.
+    const claimed = new Set<number>();
+    const bounds = new Map<string, { x0: number; y0: number; x1: number; y1: number }>();
+    for (const z of [...this.floor.zones].sort((a, b) => a.requires.length - b.requires.length)) {
       if (z.owned) continue;
+      const b = { x0: Infinity, y0: Infinity, x1: -1, y1: -1 };
+      for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) {
+        const t = y * gw + x;
+        if (grid[t]?.kind !== 'locked' || claimed.has(t)) continue;
+        claimed.add(t);
+        b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y);
+      }
+      if (b.x1 >= 0) bounds.set(z.id, b);
+    }
+    for (const z of this.floor.zones) {
+      const b = bounds.get(z.id);
+      if (z.owned || !b) continue;
       const ready = z.requires.every((r) => this.floor.zones.find((x) => x.id === r)?.owned);
       g.save();
       g.globalAlpha = ready ? 1 : 0.55;
       g.setLineDash([8 * k, 6 * k]);
       g.lineWidth = 2;
       g.strokeStyle = palette.zone;
-      g.strokeRect((z.x + 1) * TILE + 2, (z.y + 1) * TILE + 2, (z.w - 2) * TILE - 4, (z.h - 2) * TILE - 4);
+      g.strokeRect(b.x0 * TILE + 2, b.y0 * TILE + 2, (b.x1 - b.x0 + 1) * TILE - 4, (b.y1 - b.y0 + 1) * TILE - 4);
       g.setLineDash([]);
       g.fillStyle = palette.zone;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const cx = (z.x + z.w / 2) * TILE, cy = (z.y + z.h / 2) * TILE;
+      const cx = ((b.x0 + b.x1 + 1) / 2) * TILE, cy = ((b.y0 + b.y1 + 1) / 2) * TILE;
       g.font = `bold ${Math.round(18 * k)}px system-ui, sans-serif`;
       g.fillText(z.name, cx, cy - 12 * k);
       g.font = `${Math.round(14 * k)}px system-ui, sans-serif`;

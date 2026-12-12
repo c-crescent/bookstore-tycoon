@@ -136,10 +136,11 @@ describe('placing furniture', () => {
     expect(send(sim, { t: 'place', type: 'shelf-1', x: 15, y: 10, category: 'fiction' })).toMatch(/cash/);
   });
 
-  it('refuses locked floor, walls, the door, other pieces and the edge', () => {
+  it('refuses locked floor, the street, the door, other pieces and the edge', () => {
     const sim = createSim(content, 1);
     expect(send(sim, { t: 'place', type: 'shelf-1', x: 3, y: 9, category: 'fiction' })).toMatch(/not open/);
-    expect(send(sim, { t: 'place', type: 'shelf-1', x: 12, y: 9, category: 'fiction' })).toMatch(/Walls/);
+    expect(send(sim, { t: 'place', type: 'shelf-1', x: 11, y: 9, category: 'fiction' })).toMatch(/not open/);
+    expect(send(sim, { t: 'place', type: 'shelf-1', x: 17, y: 14, category: 'fiction' })).toMatch(/street/);
     expect(send(sim, { t: 'place', type: 'shelf-1', x: 17, y: 13, category: 'fiction' })).toMatch(/door/);
     expect(send(sim, { t: 'place', type: 'shelf-1', x: 35, y: 9, category: 'fiction' })).toMatch(/not open|fit/);
     expect(send(sim, { t: 'place', type: 'shelf-3', x: 34, y: 9, category: 'fiction' })).toMatch(/fit/);
@@ -161,13 +162,15 @@ describe('placing furniture', () => {
   it('refuses a piece that would cut off another from the door', () => {
     const sim = createSim(content, 1);
     expect(send(sim, { t: 'place', type: 'shelf-3', x: 13, y: 12, category: 'fiction' })).toBeNull();
-    // Shelves right over the doorway would seal the room, leaving the first shelf unreachable.
-    expect(send(sim, { t: 'place', type: 'shelf-3', x: 16, y: 12, category: 'fiction' })).toMatch(/cut off/);
-    expect(sim.state.store.fixtures).toHaveLength(1);
-    expect(sim.state.store.grid[12 * 36 + 16]!.kind).toBe('floor');
+    // Shelves on both sides of the doorway are fine, but filling the tiles in front of it would seal the room.
+    expect(send(sim, { t: 'place', type: 'shelf-1', x: 16, y: 13, category: 'fiction' })).toBeNull();
+    expect(send(sim, { t: 'place', type: 'shelf-1', x: 19, y: 13, category: 'fiction' })).toBeNull();
+    expect(send(sim, { t: 'place', type: 'shelf-2', x: 17, y: 12, category: 'fiction' })).toMatch(/cut off/);
+    expect(sim.state.store.fixtures).toHaveLength(3);
+    expect(sim.state.store.grid[12 * 36 + 17]!.kind).toBe('floor');
     // Moving the first one into the way is refused too, and nothing changes.
-    expect(send(sim, { t: 'place', type: 'till', x: 16, y: 9 })).toBeNull();
-    expect(send(sim, { t: 'move', id: fixtureAt(sim, 13, 12)!.id, x: 16, y: 12, rot: 0 })).toMatch(/cut off/);
+    expect(send(sim, { t: 'place', type: 'till', x: 14, y: 9 })).toBeNull();
+    expect(send(sim, { t: 'move', id: fixtureAt(sim, 13, 12)!.id, x: 17, y: 12, rot: 0 })).toMatch(/cut off/);
     expect(fixtureAt(sim, 13, 12)).toBeDefined();
   });
 });
@@ -244,7 +247,7 @@ describe('changing the shop while it is open', () => {
   it('selling the till sends queued customers away with their books put back', () => {
     const sim = createStarterSim(content, 9);
     for (const x of sim.state.staff) x.role = 'stock'; // nobody serves, so a queue builds
-    step(sim, 3000);
+    for (let i = 0; i < 3000 && sim.state.store.tillQueue.length === 0; i++) step(sim, 1); // until somebody is waiting
     expect(sim.state.store.tillQueue.length).toBeGreaterThan(0);
     const books = stock(sim.state);
     send(sim, { t: 'sell', id: sim.state.store.fixtures.find((f) => f.kind === 'till')!.id });

@@ -5,7 +5,7 @@ import { TICKS_PER_MINUTE } from '../time';
 import { arrived } from './customerAI';
 
 /** Customers cover the street this many times faster than the shop floor: it is a long way from either end, and not what is being simulated. */
-const STREET_SPEED = 8;
+const STREET_SPEED = 2;
 
 /**
  * Moves walking customers along their flow field at a fixed speed (M0 spec §4.2 step 5).
