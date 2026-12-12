@@ -5,7 +5,8 @@ import { openBlockers } from './build';
 import { starterCost, untouched } from './starter';
 import { GRADES, hasTier, lineCost, lineId, lineLicensed, lineRrp } from './lines';
 import { expansionBlock, expansionTotals } from './store';
-import type { Customer, DayStats, Grade, SimState, Speed } from './state';
+import type { Customer, DayStats, Grade, ScenarioResult, SimState, Speed } from './state';
+import { goalDays, totalProfit } from './goals';
 import { clock, weekday } from './time';
 
 /** Panel data, sent to the UI at about 4 Hz (M0 spec §6.2). */
@@ -49,6 +50,11 @@ export interface UiSnapshot {
   inStore: number;
   today: DayStats;
   yesterday: DayStats | null;
+  /** The scenario being played, and how far along its goal is (null if it has none). */
+  scenario: { id: string; name: string; city: string; stars: [string, string, string] };
+  goal: { weeks: number; targetsCents: [number, number, number]; profit: number; daysDone: number; daysTotal: number } | null;
+  /** Set once the goal has been judged. */
+  result: ScenarioResult | null;
 }
 
 export interface CustomerToken {
@@ -145,6 +151,9 @@ export function uiSnapshot(s: SimState, c: Content): UiSnapshot {
     inStore: s.customers.length,
     today: s.dayStats,
     yesterday: s.history[s.history.length - 1] ?? null,
+    scenario: { id: c.scenario.id, name: c.scenario.name, city: c.scenario.city, stars: c.scenario.stars },
+    goal: c.scenario.goal ? { weeks: c.scenario.goal.weeks, targetsCents: c.scenario.goal.targetsCents, profit: totalProfit(s), daysDone: s.history.length, daysTotal: goalDays(c) } : null,
+    result: s.result,
   };
 }
 

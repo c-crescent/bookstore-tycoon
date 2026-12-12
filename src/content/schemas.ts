@@ -166,6 +166,46 @@ export const StoreLayout = z.object({
   .refine((s) => s.expansions.every((e) => e.requires.every((r) => r !== e.id && s.expansions.some((x) => x.id === r))), { message: 'an expansion requires an unknown id' });
 export type StoreLayout = z.infer<typeof StoreLayout>;
 
+/** One scenario of the campaign: a city on the world map and what is played there. */
+export const Scenario = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  name: z.string().min(1),
+  city: z.string().min(1),
+  country: z.string().min(1),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  /** Where the pin is drawn, as a shift (in map units, 1200 wide) from the true spot, so crowded cities (Europe) do not overlap. A leader line joins them. */
+  pin: z.object({ dx: z.number(), dy: z.number() }).default({ dx: 0, dy: 0 }),
+  /** Which side of its pin the map label goes: north, south, east or west. */
+  labelSide: z.enum(['n', 's', 'e', 'w']),
+  teaches: z.string().min(1),
+  blurb: z.string().min(1),
+  /** What earns 1, 2 and 3 stars, as shown on the briefing card. */
+  stars: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
+  unlocks: z.array(z.string().min(1)),
+  /** How the stars are earned, for the sim to check; null while the scenario is not built. Only profit goals exist so far. */
+  goal: z.object({
+    kind: z.literal('profit'),
+    /** Judged when this many weeks of trading have closed. */
+    weeks: z.number().int().positive(),
+    /** Total profit (revenue less cost of books, wages, rent and utilities) for 1, 2 and 3 stars. */
+    targetsCents: z.tuple([z.number().int().positive(), z.number().int().positive(), z.number().int().positive()]),
+  }).nullable().default(null),
+  /** The store layout file it is played in (see load.ts), or null while the scenario is not built yet ("Coming soon"). */
+  store: z.string().min(1).nullable(),
+  release: z.enum(['launch', 'update1', 'update2']),
+  /** Part of the free web version. */
+  freeWeb: z.boolean(),
+});
+export type Scenario = z.infer<typeof Scenario>;
+
+export const Campaign = z.object({ scenarios: z.array(Scenario).length(10) })
+  .refine((c) => new Set(c.scenarios.map((x) => x.id)).size === c.scenarios.length, { message: 'scenario ids must be unique' })
+  .refine((c) => new Set(c.scenarios.map((x) => x.city)).size === c.scenarios.length, { message: 'each scenario needs its own city' })
+  .refine((c) => c.scenarios.every((x) => x.store === null || x.goal !== null), { message: 'a playable scenario needs a goal' })
+  .refine((c) => c.scenarios.every((x) => x.goal === null || (x.goal.targetsCents[0] < x.goal.targetsCents[1] && x.goal.targetsCents[1] < x.goal.targetsCents[2])), { message: 'star targets must rise' });
+export type Campaign = z.infer<typeof Campaign>;
+
 export interface Content {
   categories: Category[];
   segments: Segment[];
@@ -174,6 +214,10 @@ export interface Content {
   hits: HitTitle[];
   furniture: Furniture;
   licenses: Licenses;
+  /** The store of the scenario being played. */
   store: StoreLayout;
+  /** The scenario being played, and the whole campaign (for the world map). */
+  scenario: Scenario;
+  campaign: Scenario[];
   hash: string;
 }

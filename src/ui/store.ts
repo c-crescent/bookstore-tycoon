@@ -3,6 +3,9 @@ import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
 import type { CategoryId, Grade, Speed } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
 import { applyTheme, storedTheme } from './theme';
+import type { Progress } from '../sim/progress';
+import { loadProgress } from './progressStorage';
+import { loadProfile, type Profile } from './profile';
 
 import { WINDOWS, type WindowId } from './windows';
 
@@ -30,6 +33,18 @@ interface GameStore {
   windows: Record<WindowId, WindowState>;
   /** The highest z handed out so far: focusing a window gives it the next one. */
   zTop: number;
+  /** Dev only: every city counts as open on the world map (not saved). */
+  devOpenAll: boolean;
+  /** Who is playing (asked for once, then kept for every scenario). */
+  profile: Profile;
+  /** Which screen is showing: the world map (the start screen) or the game. */
+  screen: 'map' | 'game';
+  /** The city picked on the world map, whose briefing is open. */
+  mapSelected: string | null;
+  /** Stars and unlocks across the campaign. */
+  progress: Progress;
+  /** The scenario result screen is showing (it appears when the goal is judged, and can be put away). */
+  resultOpen: boolean;
   /** When the game was last saved from the options menu (ms), for the "Saved" note. */
   savedAt: number | null;
   /** Build mode: the active tool, the selected piece and the tile under the pointer. */
@@ -75,7 +90,9 @@ function initialWindows(): Record<WindowId, WindowState> {
 
 export const useGame = create<GameStore>(() => ({
   snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [],
-  windows: initialWindows(), zTop: 1, savedAt: null,
+  windows: initialWindows(), zTop: 1, savedAt: null, progress: loadProgress(), profile: loadProfile(), devOpenAll: false, resultOpen: false,
+  // A link with ?seed= is a repeatable game and goes straight to the floor.
+  screen: new URLSearchParams(location.search).has('seed') ? 'game' : 'map', mapSelected: null,
   tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
 }));
 
@@ -127,6 +144,6 @@ export function frontWindow(): WindowId | null {
 
 /** A new game: forget the old one's selection, tools and open reports. */
 export function resetForNewGame(): void {
-  useGame.setState({ tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, hover: null, reportOpen: false, floats: [], error: null, snap: null, frame: null, prevFrame: null });
+  useGame.setState({ tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, hover: null, reportOpen: false, resultOpen: false, floats: [], error: null, snap: null, frame: null, prevFrame: null });
   openWindow('build');
 }

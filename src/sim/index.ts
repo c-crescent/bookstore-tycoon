@@ -103,6 +103,8 @@ export function step(sim: Sim, n: number): number {
 /** What a saved game is: the seed and every command with its tick. Replaying it rebuilds the state exactly. */
 export interface SaveGame {
   v: 1;
+  /** The scenario it was played in (saves from before scenarios existed lack it and mean the first). */
+  scenario?: string;
   seed: number;
   contentHash: string;
   /** The tick the game had reached, which may be past the last command. */
@@ -111,7 +113,7 @@ export interface SaveGame {
 }
 
 export function saveOf(sim: Sim): SaveGame {
-  return { v: 1, seed: sim.state.seed, contentHash: sim.state.contentHash, tick: sim.state.tick, log: sim.log.map((e) => ({ tick: e.tick, cmd: e.cmd })) };
+  return { v: 1, scenario: sim.content.scenario.id, seed: sim.state.seed, contentHash: sim.state.contentHash, tick: sim.state.tick, log: sim.log.map((e) => ({ tick: e.tick, cmd: e.cmd })) };
 }
 
 /** Rebuilds a game from a save: runs to each command's tick, applies it, and ends at the saved tick. */

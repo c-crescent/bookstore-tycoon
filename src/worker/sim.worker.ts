@@ -21,9 +21,10 @@ let carry = 0;
 let lastUi = 0;
 let postedLayout = -1;
 let looping = false;
+let epoch = 0;
 
 function postUi() {
-  if (sim) ctx.postMessage({ t: 'ui', snap: uiSnapshot(sim.state, sim.content) });
+  if (sim) ctx.postMessage({ t: 'ui', snap: uiSnapshot(sim.state, sim.content), epoch });
 }
 
 function postLayout() {
@@ -36,7 +37,7 @@ function postLayout() {
     id: e.id, name: e.name, cost: e.cost, owned: expansions.includes(e.id), requires: e.requires,
     x: e.x, y: e.y, w: e.rows[0]!.length, h: e.rows.length,
   }));
-  ctx.postMessage({ t: 'ready', layout: { w, h, grid, fixtures, decor }, zones, tillSpots: [...sim.nav.tillSpots.values()].flat(), catalogue: content.furniture, categoryColors, segmentColors });
+  ctx.postMessage({ t: 'ready', epoch, layout: { w, h, grid, fixtures, decor }, zones, tillSpots: [...sim.nav.tillSpots.values()].flat(), catalogue: content.furniture, categoryColors, segmentColors });
   postedLayout = sim.layoutVersion;
 }
 
@@ -77,7 +78,8 @@ ctx.onmessage = (e) => {
   const msg = e.data;
   if (msg.t === 'init') {
     try {
-      const content = loadContent();
+      epoch = msg.epoch;
+      const content = loadContent(msg.save?.scenario ?? msg.scenario);
       if (msg.save && !parseSave(msg.save)) throw new Error('That saved game is damaged, so a new game was started.');
       if (msg.save && msg.save.contentHash !== content.hash) throw new Error('That saved game is from an older version of the shop, so a new game was started.');
       sim = msg.save ? replaySave(content, msg.save) : createSim(content, msg.seed);
@@ -90,7 +92,7 @@ ctx.onmessage = (e) => {
       if (msg.save) {
         // A save that cannot be loaded (old version, damaged): say so and fall back to a new game.
         ctx.postMessage({ t: 'error', message: err instanceof Error ? err.message : String(err) });
-        ctx.onmessage?.({ data: { t: 'init', seed: msg.seed } } as MessageEvent<ToWorker>);
+        ctx.onmessage?.({ data: { t: 'init', seed: msg.seed, scenario: msg.scenario, epoch: msg.epoch } } as MessageEvent<ToWorker>);
         return;
       }
       ctx.postMessage({ t: 'error', message: String(err), problems: err instanceof ContentError ? err.problems : undefined });

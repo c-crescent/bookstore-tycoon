@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { hasSave, simClient } from './simClient';
+import { CAMPAIGN } from './campaign';
 import { useGame } from './store';
 import { THEMES, applyTheme } from './theme';
 
 /** The cog in the top bar: a small popover of options (for now, the colour theme). */
-export function OptionsMenu() {
+export function OptionsMenu({ inGame = true }: { inGame?: boolean }) {
   const [open, setOpen] = useState(false);
   const theme = useGame((s) => s.theme);
   const savedAt = useGame((s) => s.savedAt);
+  const scenarioId = useGame((s) => s.snap?.scenario.id ?? CAMPAIGN[0]!.id);
   // New game asks twice, because it also throws the saved game away.
   const [confirming, setConfirming] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -33,15 +35,15 @@ export function OptionsMenu() {
         <div className="optionsmenu" role="dialog" aria-label="Options">
           <h2>Options</h2>
           <div className="gamemenu">
-            <button onClick={() => simClient.save()}>Save game</button>
-            <span className="muted" role="status">{savedAt ? 'Saved ✓' : hasSave() ? 'A saved game is kept in this browser' : 'Not saved yet'}</span>
-            {confirming ? (
+            {inGame && <button onClick={() => simClient.save()}>Save game</button>}
+            {inGame && <span className="muted" role="status">{savedAt ? 'Saved ✓' : hasSave(scenarioId) ? 'A saved game is kept in this browser' : 'Not saved yet'}</span>}
+            {inGame && (confirming ? (
               <span className="confirm">
-                <span className="warn">Start over and delete the saved game?</span>
-                <button className="danger" onClick={() => { setConfirming(false); setOpen(false); simClient.newGame(); }}>Yes, new game</button>
+                <span className="warn">Start this scenario over and delete its saved game?</span>
+                <button className="danger" onClick={() => { setConfirming(false); setOpen(false); simClient.restart(scenarioId); }}>Yes, start over</button>
                 <button onClick={() => setConfirming(false)}>Cancel</button>
               </span>
-            ) : <button onClick={() => setConfirming(true)}>New game…</button>}
+            ) : <button onClick={() => setConfirming(true)}>Restart scenario…</button>)}
             <a href="how-to-play.html" target="_blank" rel="noreferrer">How to play</a>
           </div>
           <fieldset>

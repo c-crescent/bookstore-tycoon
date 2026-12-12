@@ -1,6 +1,6 @@
 # Corners, Margins & Pages — Game Design Document
 
-*Version 0.12, 2026-12-11. Status: core design decided across twelve Q&A rounds, plus decisions made during the M0 build (see §20); numbers are starting values for tuning, not final balance.*
+*Version 0.13, 2026-12-12. Status: core design decided across twelve Q&A rounds, plus decisions made during the M0 build and the world map and ten-scenario campaign (see §20); numbers are starting values for tuning, not final balance.*
 
 ---
 
@@ -14,7 +14,7 @@
 |---|---|
 | Time | Real-time day cycle with pause, 1×, 2× and 4× |
 | Visuals | Schematic shapes (style B): flat code-drawn tiles and tokens, no bespoke art, no emoji |
-| Structure | Scenario campaign. Scenarios are linked: completing them unlocks licenses, fixtures, store types and maps |
+| Structure | Scenario campaign of **ten scenarios, one per city on a world map**, unlocked in order. Completing them unlocks licenses, fixtures and store types |
 | Scenario length | 1–2 hours |
 | Stock | Bulk stock by genre, plus individual fictional hit titles |
 | Pricing | Per-item prices for hit titles, per-category markup for genre stock, several customer segments |
@@ -328,7 +328,7 @@ The layout editor works while paused or live. Moving a stocked shelf costs a sma
 
 ### 9.1 The city map
 
-Each scenario has a **city map**: a schematic district map in style B, with districts drawn as flat polygons. It is a **location picker only**: you open it to look at districts and lease a vacant unit. It doesn't show live store status; that lives in the chain dashboard (§9.3), which is a table. Each district has:
+Each scenario has a **city map** (not to be confused with the **world map** that picks the scenario, §14.5): a schematic district map in style B, with districts drawn as flat polygons. It is a **location picker only**: you open it to look at districts and lease a vacant unit. It doesn't show live store status; that lives in the chain dashboard (§9.3), which is a table. Each district has:
 
 - **Rent** per tile per week
 - **Footfall** curve by time of day and season
@@ -450,46 +450,68 @@ Each scenario sets: a city map, a starting store and cash, which categories, lic
 
 **Goal types:** reach a net worth · earn $X profit in one month · reach reputation X · own N stores · sell N copies of a featured title · run without loans · beat a target with a constraint (for example "no feature tables").
 
-**Star rating:** 1 star for the main goal, 2 for the main goal plus a bonus goal, 3 for both goals plus finishing early.
+**Star rating:** 1 star for the main goal, 2 for the main goal plus a bonus goal, 3 for both goals plus finishing early. **Scenario 1 is the exception:** its stars are three profit tiers, because its balance model is built around them (see the balance model notes below).
 
 **Difficulty:** there is one fixed difficulty, tuned so that 1 star is approachable for a first-time tycoon player and 3 stars is a real challenge. There are no difficulty presets or sliders; the scenario order and the star tiers carry the curve. (Sandbox keeps its own custom settings, since it has no stars.)
 
-### 14.2 Proposed campaign (draft)
+### 14.2 Campaign (ten scenarios, one per city)
 
-Because the game is built **solo and part-time** (§19), the **launch campaign has 8 scenarios**. Four more come in free post-launch updates, and they bring the content they unlock with them.
+The campaign has **10 scenarios**, each set in a popular city and placed on the world map (§14.5). Because the game is built **solo and part-time** (§19), **8 ship at launch**; scenario 9 comes in free Update 1 and scenario 10 in Update 2, each bringing the content it unlocks.
 
-| # | Scenario | Teaches | Goal (1★) | Unlocks | Release |
-|---|---|---|---|---|---|
-| 1 | **Grand Opening** (tutorial) | Ordering, pricing, tills, first hire | Profit $3,000 in 4 weeks (2★ $4,500, 3★ $6,500) | — | Launch (free web) |
-| 2 | **First Hire** | Staff, traits, morale | Reputation 60 with 3+ staff | Recruitment agency | Launch (free web) |
-| 3 | **Release Day** | Hit titles, preorders, feature tables | Sell 500 copies of a launch title | Publisher deals | Launch (free web) |
-| 4 | **Back to School** | Category license, seasonality | Net worth $40k by week 8 | Textbooks license, Campus store | Launch |
-| 5 | **Coffee & Chapters** | Café permit, layout editor | Café earns 25% of revenue | Café permit, decor tier 2 | Launch |
-| 6 | **Second Shop** | Multiple locations, store manager | Own 2 profitable stores | Managers, Station kiosk | Launch |
-| 7 | **The Holiday Rush** | Marketing, events, stock planning | $60k revenue in the holiday month | Events permit, Loyalty scheme | Launch |
-| 8 | **Flagship** (launch finale) | Everything, a small chain | Run 3 stores including a flagship; net worth $300k | Flagship, Central purchasing, Sandbox | Launch |
-| 9 | **Old Town Treasures** | Rare books, collectors | Rare category margin $20k | Rare license, Historic quarter | Update 1 |
-| 10 | **Mall Rats** | High rent, high footfall | Mall store profitable for 4 weeks in a row | Mall store | Update 1 |
-| 11 | **Hard Times** | Loans, cost cutting, recovery | Survive 10 weeks with negative trends | Extended hours | Update 2 |
-| 12 | **Chain Reaction** (new finale) | Warehouse, regional office | Own 5 stores, brand 60 | Warehouse, Regional office, Airport | Update 2 |
-| — | **Sandbox** | — | Custom settings | — | Launch (after scenario 8) |
+**Hiring is open from day 1 of scenario 1.** The first hire is part of the tutorial, so scenario 2 teaches running a whole team instead.
 
-**Held back for post-launch updates:** the Rare & antiquarian license, the Mall and Airport store types, the warehouse, the regional office, extended hours, and the trait and event packs. Systems that only these use (for example warehouse stock transfers) are not built for launch.
+All numbers below are starting values: each scenario gets a balance model and bot-runner pass like scenario 1 before it ships. 1★ is the main goal; 2★ and 3★ are stricter. Outside scenario 1, 2★ adds a bonus condition and 3★ adds finishing early (or the stated stretch).
+
+| # | City | Scenario | Teaches | 1★ | 2★ | 3★ | Unlocks | Release |
+|---|---|---|---|---|---|---|---|---|
+| 1 | London | **Grand Opening** (tutorial) | Ordering, pricing, tills, hiring | Profit $3,000 in 4 weeks | $4,500 | $6,500 | — | Launch (free web) |
+| 2 | Paris | **The Team** | More than one assistant, traits, morale, shifts | Reputation 60 with 3+ staff by week 6 | Wages under 35% of revenue in the last week | Done by week 5 | Recruitment agency | Launch (free web) |
+| 3 | New York | **Release Day** | Hit titles, preorders, feature tables | Sell 500 copies of the launch title within 2 weeks of release | Never out of stock on release day | 700 copies | Publisher deals | Launch (free web) |
+| 4 | Berlin | **Back to School** | Category license, seasonality | Net worth $40k by week 8 | Textbooks at least 25% of sales | By week 7 | Textbooks license, Campus store | Launch |
+| 5 | Istanbul | **Coffee & Chapters** | Café permit, layout editor | Café earns 25% of revenue for 2 weeks running | Reputation 65 as well | By week 8 | Café permit, decor tier 2 | Launch |
+| 6 | Sydney | **Second Shop** | Multiple locations, store manager | 2 stores, each profitable 2 weeks in a row | Second store run by a manager | By week 8 | Managers, Station kiosk | Launch |
+| 7 | Tokyo | **The Holiday Rush** | Marketing, events, stock planning | $60k revenue in the holiday month | Lost sales from stockouts under 5% in the last week | $80k | Events permit, Loyalty scheme | Launch |
+| 8 | Rome | **Old Town Treasures** | Rare books, collectors | $20k margin from rare books | Collector satisfaction above a set bar | No loans taken | Rare license, Historic quarter, Sandbox | Launch (finale for now) |
+| 9 | Dubai | **Mall Rats** | High rent, high footfall | Mall store profitable 4 weeks in a row | Conversion above a set rate | Done within 10 weeks | Mall store, Extended hours | Update 1 |
+| 10 | Hong Kong | **Chain Reaction** (finale) | Warehouse, regional office, loans and recovery | 5 stores, brand 60, net worth $300k | Recover from the mid-game downturn with no emergency loan | No loans at all | Flagship, Central purchasing, Warehouse, Regional office, Airport | Update 2 |
+| — | **Sandbox** | — | — | Custom settings | — | — | — | Launch (after scenario 8) |
+
+The loan-and-recovery challenge that used to be its own scenario ("Hard Times") now lives in scenario 10's 2★, and the two old finales ("Flagship" and "Chain Reaction") are merged into scenario 10.
+
+**Held back for post-launch updates:** the Mall and Airport store types, the Flagship, the warehouse, the regional office, central purchasing, extended hours, and the trait and event packs. Systems that only these use (for example warehouse stock transfers) are not built for launch. The Rare & antiquarian license is **in the launch scope**, because scenario 8 needs it.
 
 **Free web version:** scenarios 1–3, about 3–5 hours. It ends on scenario 3's publisher-deal unlock, which leads into the Steam campaign. It **releases first**, before the Steam page exists (§18). Steam: the full campaign, Sandbox and achievements.
 
 **Scenario 1 pacing (target):** 4 in-game weeks, about 45–60 real minutes.
-- Days 1–4: the owner runs the till and restocks alone. The tutorial covers one system per day: ordering, shelving, pricing, the day report.
-- Around day 5: traffic grows until queues regularly pass 4 customers. The advisor suggests the first hire, which is now clearly worth its wage.
-- Weeks 2–4: a second hire, the first bulk order at a discount tier, and the owner moving "to the office". The scenario ends with the goal in reach for anyone who followed the prompts.
+- Days 1–4: the owner runs the till and restocks alone, although a hire is possible from day 1. The tutorial covers one system per day: ordering, shelving, pricing, the day report.
+- Around day 5: traffic grows until queues regularly pass 4 customers. The advisor suggests the first hire, picked from that day's three applicants, which is now clearly worth its wage. (The balance model's tuned play hires on day 3.)
+- Weeks 2–4: the first bulk order at a discount tier, and the owner moving "to the office". The scenario ends with the goal in reach for anyone who followed the prompts.
 
 ### 14.3 Campaign ending
 
-After the final scenario (scenario 8 at launch, scenario 12 once Update 2 adds it) the campaign ends with a short **"Bookshop of the Year" ceremony**, drawn in the schematic style. It sums up the player's campaign: total stores, best-selling title, biggest flop survived, stars earned, and quotes from favourite regulars. Credits follow, and then Sandbox unlocks.
+After the final available scenario (scenario 8 at launch, then 9, then 10 once Update 2 adds it; at launch the ceremony ends with a note that more cities are coming) the campaign ends with a short **"Bookshop of the Year" ceremony**, drawn in the schematic style. It sums up the player's campaign: total stores, best-selling title, biggest flop survived, stars earned, and quotes from favourite regulars. Credits follow, and then Sandbox unlocks.
 
 ### 14.4 Persistent unlocks
 
 Unlocks are **availability**, not power: they add options that later scenarios can enable or restrict. Players don't carry money or stores between scenarios. This keeps scenarios balanced while still rewarding campaign progress.
+
+---
+
+### 14.5 The world map
+
+The campaign is chosen on a **world map** (also called the metamap). It is the start screen and the screen you return to between scenarios.
+
+- **Look:** schematic style B. A dot-matrix world drawn from a small land mask, with ten numbered pins joined by a dashed route in scenario order. It follows the colour theme.
+- **States:** a *locked* city is dim with a padlock; an *available* city has a pulsing ring; a *cleared* city shows its stars, and the route up to it is drawn solid. Cities whose scenario is not built yet show "Coming soon" and can't be played.
+- **Briefing:** pressing a city opens a card with the scenario name, what it teaches, its goals, your stars and best result, and a Play or Continue button.
+- **Unlocking:** city N opens when city N−1 is cleared with at least 1★. The tutorial's **skip** button (§16) clears London without stars and opens Paris. Scenarios 9 and 10 appear from launch as "Coming soon".
+- **Free web version:** cities 4–10 appear as a teaser that points to the Steam release.
+- **Saves:** each scenario has its own save slot (Continue resumes it, Start over or Restart scenario replaces it) and leaving for the map saves a game that has been started. Campaign progress (stars and persistent unlocks, §14.4) is stored separately from game saves.
+- **Names:** the player's name is asked once, for the campaign; the shop's name is asked at the start of each scenario. Both can be changed later.
+- **Accessibility:** pins are buttons in scenario order, reachable with Tab, opened with Enter; hovering or focusing a pin shows its name and goal.
+- **After a scenario:** a result screen shows stars and unlocks, then the map, where the route draws on to the next city.
+- **Crowded cities:** where pins would overlap (London, Paris, Berlin, Rome), a pin is drawn at a small offset from the true spot with a short leader line. The offsets are data (`pin` in `campaign.json`).
+- **Dev switches (development builds only):** "open all" treats every city as open; "reset progress" forgets all stars and unlocks. They never appear in the released game.
 
 ---
 
@@ -636,7 +658,7 @@ There is **no telemetry** in any build. Balancing relies on playtests, the headl
 | About −9 months | **Steam page live** (typographic capsule, trailer from the web version). A newsletter goes out to the list on the same day. The web end screen switches to "Wishlist on Steam" |
 | About −3 months | Steam Next Fest with a Steam demo (the same scenarios 1–3) |
 | 0 | **Steam launch**: 8 scenarios, Sandbox, achievements, Deck Verified |
-| +3 and +6 months | Free Update 1 and Update 2 (scenarios 9–12) |
+| +3 and +6 months | Free Update 1 (scenario 9) and Update 2 (scenario 10) |
 
 **Risk to watch:** players who try the web version long before a store page exists may not come back. The follow, newsletter and Discord prompt, and a save that carries over (§17.3), are there to win them back at launch.
 
@@ -667,11 +689,11 @@ There is **no telemetry** in any build. Balancing relies on playtests, the headl
 | **M1 — Vertical slice** | ~3 months | Style B floor, ordering, pricing, the owner token, staff hiring and shifts, scenario 1 | Playtesters finish scenario 1 without help in about 1 hour |
 | **M2 — Free web release** | ~4 months | Hit titles, publisher deals, the layout editor, events, scenarios 2–3, saves, string tables | **Free web version out (scenarios 1–3)** |
 | **M3 — Depth & chain** | ~5 months | Licenses, café, marketing, weather, regulars, city map, multi-store, managers, statistical sim, scenarios 4–7. **Steam page goes live** during this milestone | 3 stores at 4× hold 60 fps |
-| **M4 — Launch campaign** | ~3 months | Scenario 8, Sandbox, ending ceremony, balance pass with the bot runner, onboarding polish, audio | All 8 scenarios can reach 3 stars |
+| **M4 — Launch campaign** | ~3 months | World map, scenario 8 (with the Rare license), Sandbox, ending ceremony, balance pass with the bot runner, onboarding polish, audio | All 8 scenarios can reach 3 stars |
 | **M5 — Steam** | ~3 months | Electron build, Steamworks, achievements, cloud saves, gamepad and Steam Deck pass, mod loader, Next Fest demo | Release candidate; passes Steam Deck Verified review |
-| **Post-launch** | — | Update 1 (scenarios 9–10), Update 2 (scenarios 11–12), calm mode, the player scenario editor and Steam Workshop if sales justify it, more languages | — |
+| **Post-launch** | — | Update 1 (scenario 9), Update 2 (scenario 10), calm mode, the player scenario editor and Steam Workshop if sales justify it, more languages | — |
 
-**Scope cuts made for a solo part-time schedule:** 8 launch scenarios instead of 12, about 12 traits instead of 20, about 30 achievements instead of 40, and the warehouse, regional office, Mall, Airport and Rare books moved to updates. **Next to cut if the schedule slips** (in this order): weather, regulars' comments, café menu depth, the event planning card (fall back to a one-click card).
+**Scope cuts made for a solo part-time schedule:** 8 launch scenarios instead of 10, about 12 traits instead of 20, about 30 achievements instead of 40, and the warehouse, regional office, Mall, Airport, Flagship and central purchasing moved to updates. **Next to cut if the schedule slips** (in this order): weather, regulars' comments, café menu depth, the event planning card (fall back to a one-click card).
 
 ---
 
@@ -697,7 +719,7 @@ There is **no telemetry** in any build. Balancing relies on playtests, the headl
 | # | Question | Decision | Alternatives considered |
 |---|---|---|---|
 | 11 | Owner token | **Staff shape, white fill, teal outline, star** (§6.0) | Unique shape; staff token with a floating marker |
-| 12 | Scenario 1 pacing | **4 weeks, first hire around day 5** (§14.2) | 2 weeks with an early hire; 6 weeks with a late hire |
+| 12 | Scenario 1 pacing | **4 weeks, hiring open from day 1, prompted around day 5** (§14.2) | 2 weeks with an early hire; 6 weeks with a late hire |
 | 13 | Hit-title flops | **About 10%, always foreshadowed** (§4.2) | Only size varies; frequent unannounced flops |
 | 14 | Manager autonomy | **Day-to-day within a weekly budget; big decisions as inbox suggestions** (§6.3) | Day-to-day only; full autonomy option |
 | 15 | Steam achievements | **About 40: progress plus playful** (§18) | Progress only; 80+ challenge set |
@@ -769,6 +791,19 @@ There is **no telemetry** in any build. Balancing relies on playtests, the headl
 | 46 | Hit titles in M0 | **Build basic hits early, in week 3**: hit stock on the feature table, ordering, and flat demand. The hype curve stays in week 7 | Hit share 0 until week 7; leave hit wants as lost sales |
 | 47 | Getting M0 to testers | **GitHub Pages, deployed from the repo** ([github.com/c-crescent/bookstore-tycoon](https://github.com/c-crescent/bookstore-tycoon)) | Unlisted itch.io page; running it locally with each tester |
 | 48 | Customers in the shop at closing | **Last orders:** anyone holding books pays on the way out; anyone still searching leaves empty-handed | Put every basket back (about 6% of sales lost); stop letting people in 30 minutes before closing |
+
+### Round 13: the world map
+
+| # | Question | Decision | Alternatives considered |
+|---|---|---|---|
+| 49 | Campaign size | **10 scenarios, one per world city; 8 at launch** (§14.2). "Hard Times" folds into scenario 10's 2★, and "Flagship" and "Chain Reaction" merge | Keep 12 scenarios; 10 all at launch |
+| 50 | Scenario selection | **A world map with numbered pins, unlocked in order** (§14.5) | A plain list; a map with free choice |
+| 51 | Hiring in scenario 1 | **Open from day 1**; scenario 2 becomes "The Team" (§14.2) | Hiring locked until day 5 |
+| 52 | Scenario 1 stars | **Keep the balance model's profit tiers** ($3,000, $4,500, $6,500) (§14.1) | Bonus-and-early-finish pattern like the others |
+| 53 | Rare license | **Moves into launch scope**, because scenario 8 (Rome) needs it (§14.2) | Put Rome in Update 1 and launch with 7 scenarios |
+| 54 | Names | **Player name once, shop name per scenario** (§14.5) | Ask both every time |
+| 55 | Unbuilt scenarios | **Shown as "Coming soon" and not playable**, even once the city before is cleared (§14.5) | Playable placeholder scenarios; hide them until built |
+| 56 | Saves and the map | **One save slot per scenario; leaving for the map saves a started game; "Restart scenario" deletes that slot** (§14.5) | One save for the whole campaign; timed autosave |
 
 ### Scenario 1 balance model (after round 12)
 

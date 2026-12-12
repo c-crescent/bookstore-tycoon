@@ -1,0 +1,85 @@
+{
+  "scenarios": [
+    {
+      "id": "london", "name": "Grand Opening", "city": "London", "country": "United Kingdom", "lat": 51.51, "lon": -0.13, "pin": { "dx": -34, "dy": -14 }, "labelSide": "w",
+      "teaches": "Ordering, pricing, tills, hiring",
+      "blurb": "A corner shop on a busy high street, and an empty shelf to fill. Learn the basics, hire your first helper, and turn a profit in four weeks.",
+      "stars": ["Profit $3,000 in 4 weeks", "Profit $4,500 in 4 weeks", "Profit $6,500 in 4 weeks"],
+      "unlocks": [],
+      "goal": { "kind": "profit", "weeks": 4, "targetsCents": [300000, 450000, 650000] },
+      "store": "m0-shop", "release": "launch", "freeWeb": true
+    },
+    {
+      "id": "paris", "name": "The Team", "city": "Paris", "country": "France", "lat": 48.86, "lon": 2.35, "pin": { "dx": -26, "dy": 24 }, "labelSide": "s",
+      "teaches": "More than one assistant, traits, morale, shifts",
+      "blurb": "A Left Bank shop that outgrows one helper. Build a team people want to work with.",
+      "stars": ["Reputation 60 with 3+ staff by week 6", "Also keep wages under 35% of revenue in the last week", "Finish by week 5"],
+      "unlocks": ["Recruitment agency"],
+      "store": null, "release": "launch", "freeWeb": true
+    },
+    {
+      "id": "new-york", "name": "Release Day", "city": "New York", "country": "United States", "lat": 40.71, "lon": -74.01, "labelSide": "w",
+      "teaches": "Hit titles, preorders, feature tables",
+      "blurb": "The big book of the season lands on Tuesday. Be ready for the queue round the block.",
+      "stars": ["Sell 500 copies of the launch title within 2 weeks of release", "Also never run out on release day", "Sell 700 copies"],
+      "unlocks": ["Publisher deals"],
+      "store": null, "release": "launch", "freeWeb": true
+    },
+    {
+      "id": "berlin", "name": "Back to School", "city": "Berlin", "country": "Germany", "lat": 52.52, "lon": 13.40, "pin": { "dx": 20, "dy": -18 }, "labelSide": "n",
+      "teaches": "Category licenses, seasonality",
+      "blurb": "Term starts and the students arrive with reading lists. Stock the right shelves before they do.",
+      "stars": ["Net worth $40k by week 8", "Also make textbooks at least 25% of sales", "Finish by week 7"],
+      "unlocks": ["Textbooks license", "Campus store"],
+      "store": null, "release": "launch", "freeWeb": false
+    },
+    {
+      "id": "istanbul", "name": "Coffee & Chapters", "city": "Istanbul", "country": "Türkiye", "lat": 41.01, "lon": 28.98, "labelSide": "e",
+      "teaches": "Café permit, layout editor",
+      "blurb": "Tea, coffee and a good book. Add a café and redesign the floor around it.",
+      "stars": ["Café earns 25% of revenue for 2 weeks running", "Also reach reputation 65", "Finish by week 8"],
+      "unlocks": ["Café permit", "Decor tier 2"],
+      "store": null, "release": "launch", "freeWeb": false
+    },
+    {
+      "id": "sydney", "name": "Second Shop", "city": "Sydney", "country": "Australia", "lat": -33.87, "lon": 151.21, "labelSide": "w",
+      "teaches": "Multiple locations, store managers",
+      "blurb": "One shop is a business; two is a chain in the making. Open a second site and hand it to a manager.",
+      "stars": ["Own 2 stores, each profitable 2 weeks in a row", "Also have the second store run by a manager", "Finish by week 8"],
+      "unlocks": ["Managers", "Station kiosk"],
+      "store": null, "release": "launch", "freeWeb": false
+    },
+    {
+      "id": "tokyo", "name": "The Holiday Rush", "city": "Tokyo", "country": "Japan", "lat": 35.68, "lon": 139.69, "labelSide": "s",
+      "teaches": "Marketing, events, stock planning",
+      "blurb": "The gift season is the whole year in a month. Plan the stock, run the events, and survive the crowds.",
+      "stars": ["$60k revenue in the holiday month", "Also keep stockout losses under 5% in the last week", "$80k revenue"],
+      "unlocks": ["Events permit", "Loyalty scheme"],
+      "store": null, "release": "launch", "freeWeb": false
+    },
+    {
+      "id": "rome", "name": "Old Town Treasures", "city": "Rome", "country": "Italy", "lat": 41.90, "lon": 12.50, "pin": { "dx": 0, "dy": 16 }, "labelSide": "s",
+      "teaches": "Rare books, collectors",
+      "blurb": "Behind a narrow door in the old town, the collectors are waiting for something rare.",
+      "stars": ["$20k margin from rare books", "Also keep collectors satisfied", "Take no loans"],
+      "unlocks": ["Rare license", "Historic quarter", "Sandbox"],
+      "store": null, "release": "launch", "freeWeb": false
+    },
+    {
+      "id": "dubai", "name": "Mall Rats", "city": "Dubai", "country": "United Arab Emirates", "lat": 25.20, "lon": 55.27, "labelSide": "s",
+      "teaches": "High rent, high footfall",
+      "blurb": "The footfall is enormous and so is the rent. Can a bookshop earn its place in the mall?",
+      "stars": ["Mall store profitable 4 weeks in a row", "Also keep conversion above the target", "Finish within 10 weeks"],
+      "unlocks": ["Mall store", "Extended hours"],
+      "store": null, "release": "update1", "freeWeb": false
+    },
+    {
+      "id": "hong-kong", "name": "Chain Reaction", "city": "Hong Kong", "country": "China (SAR)", "lat": 22.32, "lon": 114.17, "labelSide": "s",
+      "teaches": "Warehouse, regional office, loans and recovery",
+      "blurb": "From a handful of shops to a real chain, through one rough patch the market did not warn you about.",
+      "stars": ["5 stores, brand 60, net worth $300k", "Also recover from the downturn with no emergency loan", "Take no loans at all"],
+      "unlocks": ["Flagship", "Central purchasing", "Warehouse", "Regional office", "Airport"],
+      "store": null, "release": "update2", "freeWeb": false
+    }
+  ]
+}

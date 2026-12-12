@@ -1,33 +1,44 @@
 import type { Command } from '../sim/commands';
-import type { SaveGame } from '../sim';
-import { parseSave } from '../sim/sanitize';
+import { recordResult } from '../sim/progress';
+import { CAMPAIGN } from './campaign';
+import { saveProgress } from './progressStorage';
+import { clearSlot, readSlot, writeSlot } from './saveSlots';
 import type { FromWorker, ToWorker } from '../worker/protocol';
 import { closeWindow, resetForNewGame, useGame } from './store';
 
 const worker = new Worker(new URL('../worker/sim.worker.ts', import.meta.url), { type: 'module' });
 
 export const FLOAT_MS = 1400;
-const SAVE_KEY = 'bookstore-tycoon.save';
 
-/** The saved game in this browser, if there is a readable one. */
-function readSave(): SaveGame | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? parseSave(JSON.parse(raw)) : null;
-  } catch { return null; }
-}
+/** The saved game for a scenario in this browser, if there is a readable one. */
+const readSave = (scenario: string) => readSlot(localStorage, scenario);
+export const hasSave = (scenario: string): boolean => readSave(scenario) !== null;
 
-export const hasSave = () => readSave() !== null;
+/** Counts game starts; snapshots from an earlier game are ignored. */
+let epoch = 0;
 let floatId = 1;
+
+/** Writes a finished scenario into the campaign progress (only if it improves on what is there). */
+function keepResult(id: string, stars: 0 | 1 | 2 | 3) {
+  const g = useGame.getState();
+  if ((g.progress.best[id] ?? -1) >= stars) return;
+  const progress = recordResult(CAMPAIGN, g.progress, id, stars);
+  useGame.setState({ progress });
+  saveProgress(progress);
+}
 
 worker.onmessage = (e: MessageEvent<FromWorker>) => {
   const msg = e.data;
+  if ((msg.t === 'ready' || msg.t === 'ui') && msg.epoch !== epoch) return;
   if (msg.t === 'ready') useGame.setState({ floor: { layout: msg.layout, zones: msg.zones, tillSpots: msg.tillSpots, catalogue: msg.catalogue, categoryColors: msg.categoryColors, segmentColors: msg.segmentColors } });
   else if (msg.t === 'ui') {
     // A day just ended: show its report.
     const was = useGame.getState().snap;
     const dayEnded = msg.snap.awaitingContinue && !!msg.snap.yesterday && !(was?.awaitingContinue && was.day === msg.snap.day);
-    useGame.setState({ snap: msg.snap, ...(msg.snap.speed !== 0 ? { lastSpeed: msg.snap.speed } : {}), ...(dayEnded ? { reportOpen: true } : {}) });
+    // The goal was just judged while playing: show the result (not when a game with a result is merely loaded).
+    const judged = !!msg.snap.result && !!was && !was.result;
+    useGame.setState({ snap: msg.snap, ...(msg.snap.speed !== 0 ? { lastSpeed: msg.snap.speed } : {}), ...(dayEnded ? { reportOpen: true } : {}), ...(judged ? { resultOpen: true } : {}) });
+    if (msg.snap.result) keepResult(msg.snap.scenario.id, msg.snap.result.stars);
   }
   else if (msg.t === 'frame') {
     const g = useGame.getState();
@@ -39,7 +50,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     useGame.setState({ floats: [...floats, { id: floatId++, cents: msg.cents, x: msg.x, y: msg.y, at: now }] });
   } else if (msg.t === 'saved') {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(msg.save));
+      writeSlot(localStorage, msg.save);
       useGame.setState({ savedAt: Date.now() });
     } catch {
       useGame.setState({ error: { message: 'Could not save: the browser refused to store it.', at: performance.now() } });
@@ -60,25 +71,37 @@ function post(msg: ToWorker) {
 
 let started = false;
 
+/** Starts a game in the worker: a new one, or the scenario's saved one. The page shows nothing of the old game meanwhile. */
+function startGame(scenario: string, seed: number, save: ReturnType<typeof readSave>): void {
+  epoch++;
+  resetForNewGame();
+  // Picking up a game in progress: no need to greet the player with the Build window.
+  if (save && save.tick > 0) closeWindow('build');
+  post({ t: 'init', seed, scenario, save: save ?? undefined, epoch });
+}
+
+const freshSeed = () => Math.floor(Math.random() * 2 ** 31);
+
 export const simClient = {
-  /** Safe to call twice (React StrictMode runs effects twice in development). */
-  start(seed: number, resume = true) {
+  /** A repeatable game for a given seed (the `?seed=` link): always new, never a saved one. Safe to call twice (React StrictMode runs effects twice in development). */
+  start(seed: number) {
     if (started) return;
     started = true;
-    const save = (resume ? readSave() : null) ?? undefined;
-    // Picking up a game in progress: no need to greet the player with the Build window.
-    if (save && save.tick > 0) closeWindow('build');
-    post({ t: 'init', seed, save });
+    startGame(CAMPAIGN[0]!.id, seed, null);
   },
-  /** Keeps the game in this browser; it is picked up again the next time the page opens. */
+  /** Opens a scenario from the world map: its saved game if it has one, else a new game. */
+  open(scenario: string) { startGame(scenario, freshSeed(), readSave(scenario)); },
+  /** Keeps the game in this browser, in its scenario's slot; it is picked up again from the world map. */
   save() { post({ t: 'saveGame' }); },
-  /** Throws the current game (and the saved one) away and starts over from a fresh seed. */
-  newGame() {
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to remove */ }
-    resetForNewGame();
-    post({ t: 'init', seed: Math.floor(Math.random() * 2 ** 31) });
+  /** Throws the current scenario's game (and its saved one) away and starts it over from a fresh seed. */
+  restart(scenario: string) {
+    try { clearSlot(localStorage, scenario); } catch { /* nothing to remove */ }
+    startGame(scenario, freshSeed(), null);
   },
   send(cmd: Command) { post({ t: 'command', cmd }); },
   step(ticks: number) { post({ t: 'step', ticks }); },
   exportRepro() { post({ t: 'exportRepro' }); },
 };
+
+// Dev only: lets a script drive the running sim from the console (for example to fast-forward a whole scenario).
+if (import.meta.env.DEV) (window as unknown as { __simClient: typeof simClient }).__simClient = simClient;

@@ -13,10 +13,20 @@ import { WINDOW_ICONS } from './icons';
 import { closeWindow, frontWindow, toggleWindow, useGame } from './store';
 import { SHOWN_WINDOWS, windowForKey, type WindowId } from './windows';
 import { parseSeed } from '../sim/sanitize';
+import { CAMPAIGN } from './campaign';
 import { Window } from './Window';
+import { MapScreen } from './Metamap';
+import { openMap } from './screens';
 import { NamePrompt, NamesSection } from './NamePrompt';
 
 const SPEEDS: Speed[] = [0, 0.5, 1, 2, 4];
+
+/** A globe: the world map button. */
+const GLOBE_ICON = (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ display: 'block' }}>
+    <circle cx="10" cy="10" r="7" /><path d="M3 10h14M10 3c2.4 2 3.4 4.4 3.4 7s-1 5-3.4 7c-2.4-2-3.4-4.4-3.4-7s1-5 3.4-7Z" />
+  </svg>
+);
 
 function TopBar() {
   const snap = useGame((s) => s.snap);
@@ -49,6 +59,7 @@ function TopBar() {
         ))}
       </span>
       <div className="topright">
+        <button className="winbtn" aria-label="World map" aria-keyshortcuts="m" title="World map (M)" onClick={openMap}>{GLOBE_ICON}</button>
         <span className="winicons">
           {SHOWN_WINDOWS.map((w) => {
             const note = badge(w.id);
@@ -236,12 +247,39 @@ function LostTable({ lost, categories }: { lost: DayStats['lost']; categories: {
   );
 }
 
+const STAR_FULL = '★', STAR_EMPTY = '☆';
+export const starsText = (n: number) => STAR_FULL.repeat(n) + STAR_EMPTY.repeat(3 - n);
+
+/** The scenario's goal: how much profit so far against the three star targets, and how long is left. */
+function GoalSection() {
+  const snap = useGame((s) => s.snap);
+  if (!snap?.goal) return null;
+  const { goal, result } = snap;
+  const top = goal.targetsCents[2];
+  const pctOf = (c: number) => `${Math.min(100, Math.max(0, (c / top) * 100))}%`;
+  const week = Math.min(goal.weeks, Math.floor(goal.daysDone / 7) + 1);
+  return (
+    <div className="goal">
+      <p>
+        <strong>{snap.scenario.name}</strong> · {result ? <>Judged: <strong>{starsText(result.stars)}</strong></> : <>Week {week} of {goal.weeks}</>}
+        {' '}· Profit so far <strong>{money0(goal.profit)}</strong>
+      </p>
+      <div className="goalbar" role="img" aria-label={`Profit ${money0(goal.profit)} of ${money0(top)} for three stars`}>
+        <i style={{ width: pctOf(goal.profit) }} />
+        {goal.targetsCents.map((c, i) => <b key={c} style={{ left: pctOf(c) }} title={`${i + 1}★: ${money0(c)}`}>{i + 1}★</b>)}
+      </div>
+      <p className="muted">{snap.scenario.stars.map((t, i) => `${i + 1}★ ${t}`).join(' · ')}. Setup spending is not counted, only trading profit.</p>
+    </div>
+  );
+}
+
 function TodayPanel() {
   const snap = useGame((s) => s.snap);
   if (!snap) return null;
   const t = snap.today;
   return (
     <section className="panel">
+      <GoalSection />
       <p>
         Visitors {t.visitors} · Buyers {t.buyers} ({t.visitors ? Math.round((t.buyers / t.visitors) * 100) : 0}%) · Books {t.unitsSold} (impulse {t.impulseUnits}) ·
         Revenue {money0(t.revenue)} · Gross profit {money0(t.revenue - t.cogs)}
@@ -254,6 +292,37 @@ function TodayPanel() {
       <LostTable lost={t.lost} categories={snap.categories} />
       <p className="muted">Arrivals by hour: {t.visitorsByHour.join(' ')}</p>
     </section>
+  );
+}
+
+/** Shown once, when the scenario's goal is judged: the stars, what each needed, and what it unlocked. */
+function ResultModal() {
+  const snap = useGame((s) => s.snap);
+  const open = useGame((s) => s.resultOpen);
+  if (!open || !snap?.result || !snap.goal) return null;
+  const { result, goal, scenario } = snap;
+  const unlocks = CAMPAIGN.find((s) => s.id === scenario.id)?.unlocks ?? [];
+  return (
+    <div className="modal" role="dialog" aria-label="Scenario result">
+      <div className="card resultcard">
+        <h2>{result.stars > 0 ? `${scenario.name}: cleared` : `${scenario.name}: not quite`}</h2>
+        <p className="bigstars" aria-label={`${result.stars} of 3 stars`}>{starsText(result.stars)}</p>
+        <p>Your profit over {goal.weeks} weeks: <strong>{money0(result.profit)}</strong></p>
+        <ul className="targets">
+          {goal.targetsCents.map((c, i) => (
+            <li key={c} className={result.profit >= c ? 'met' : ''}>{result.profit >= c ? '✓' : '✗'} {i + 1}★ · {money0(c)}</li>
+          ))}
+        </ul>
+        {result.stars === 0 && <p className="muted">One star needs {money0(goal.targetsCents[0])}. Try a different mix of stock, prices and staff.</p>}
+        {result.stars > 0 && unlocks.length > 0 && <p>Unlocked: {unlocks.join(', ')}</p>}
+        <p className="muted">{result.stars > 0 ? 'The next city is open on the world map.' : 'You can play on, start again or head back to the map.'}</p>
+        <p className="namebtns">
+          <button onClick={() => { useGame.setState({ resultOpen: false }); simClient.restart(scenario.id); }}>Play again</button>
+          <button onClick={() => { useGame.setState({ resultOpen: false }); openMap(); }}>World map</button>
+          <button className="primary" autoFocus onClick={() => useGame.setState({ resultOpen: false })}>Keep playing</button>
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -394,22 +463,22 @@ function WindowLayer() {
 
 export function App() {
   useEffect(() => {
-    const seed = parseSeed(new URLSearchParams(location.search).get('seed'));
-    // An explicit ?seed= is a fresh, repeatable game; otherwise pick up the saved one, if there is one.
+    // An explicit ?seed= is a fresh, repeatable game on the floor. Otherwise nothing is loaded until a city is chosen on the world map.
     const params = new URLSearchParams(location.search);
-    simClient.start(seed, !params.has('seed'));
+    if (params.has('seed')) simClient.start(parseSeed(params.get('seed')));
   }, []);
-  // Each window has a key (see windows.ts); M closes them all; Esc puts the tool down, then deselects, then closes the front window.
+  // Each window has a key (see windows.ts); M opens the world map; Esc puts the tool down, then deselects, then closes the front window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const g = useGame.getState();
+      if (g.screen !== 'game') return;
       const building = g.windows.build.open;
       const win = windowForKey(e.key);
       if (win) toggleWindow(win.id);
-      else if (e.key === 'm' || e.key === 'M') { for (const w of SHOWN_WINDOWS) closeWindow(w.id); }
+      else if (e.key === 'm' || e.key === 'M') openMap();
       else if ((e.key === 'r' || e.key === 'R') && (building || g.selectedId !== null)) rotateTool();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && g.selectedId !== null) {
         simClient.send({ t: 'sell', id: g.selectedId });
@@ -424,28 +493,36 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   // The game pauses while the Build tab is open, and goes back to its speed when you leave it.
-  const building = useGame((g) => g.windows.build.open);
+  const screen = useGame((g) => g.screen);
+  const snapReady = useGame((g) => g.snap !== null);
+  const building = useGame((g) => g.windows.build.open && g.screen === 'game');
   useEffect(() => {
     if (!building) return;
     const speed = useGame.getState().snap?.speed ?? 0;
     if (speed === 0) return;
     simClient.send({ t: 'setSpeed', speed: 0 });
     return () => {
-      // Resume only if nothing else changed the speed meanwhile.
-      if ((useGame.getState().snap?.speed ?? 0) === 0) simClient.send({ t: 'setSpeed', speed });
+      // Resume only if nothing else changed the speed meanwhile, and not when leaving for the world map.
+      if (useGame.getState().screen === 'game' && (useGame.getState().snap?.speed ?? 0) === 0) simClient.send({ t: 'setSpeed', speed });
     };
   }, [building]);
   return (
-    <div className="app">
-      <TopBar />
-      <main className="stage">
-        <ClosedBar />
-        <Floor />
-        <WindowLayer />
-      </main>
-      <NamePrompt />
-      <DayReport />
+    <>
+      {screen === 'map' ? <MapScreen /> : (
+        <div className="app">
+          {!snapReady && <p className="loading" role="status">Loading…</p>}
+          <TopBar />
+          <main className="stage">
+            <ClosedBar />
+            <Floor />
+            <WindowLayer />
+          </main>
+          <NamePrompt />
+          <DayReport />
+          <ResultModal />
+        </div>
+      )}
       <ErrorPanel />
-    </div>
+    </>
   );
 }

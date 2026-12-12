@@ -1,3 +1,4 @@
+import { evaluateGoal } from '../goals';
 import { dailyWage } from '../hiring';
 import type { Content } from '../../content/schemas';
 import type { SimState } from '../state';
@@ -41,4 +42,5 @@ export function dayEnd(s: SimState, c: Content): void {
   s.tickOfDay = 0;
   s.dayStats = newDayStats(s.day, c);
   s.awaitingContinue = true;
+  s.result = evaluateGoal(s, c) ?? s.result;
 }

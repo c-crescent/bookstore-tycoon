@@ -2,6 +2,30 @@
 
 All notable changes to Corners, Margins & Pages. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/), with `-alpha` while the game is still being shaped.
 
+## [0.2.0-alpha] - 2026-12-12
+
+### Added
+
+- **Campaign data.** `content/campaign.json` lists the ten scenarios, one per city (London, Paris, New York, Berlin, Istanbul, Sydney, Tokyo, Rome, Dubai, Hong Kong), with their star goals and unlocks. Only London is playable so far. Saves now record their scenario.
+- **Scenario goal.** London is judged when the 28th day closes: 1, 2 or 3 stars for $3,000, $4,500 or $6,500 of trading profit. The Today window shows progress, and a result screen appears when the goal is judged. You can keep playing afterwards.
+- **World map.** The game opens on a dot-matrix world map with the ten cities as numbered pins joined by a route. Pins show locked, ready (pulsing), coming soon or cleared with stars, and a briefing card gives the goals and unlocks. London's briefing has Play or Continue and Skip tutorial. The globe icon in the header and `M` return to the map, and the game pauses while you are away. A link with `?seed=` still goes straight to the floor.
+- **Dev switches.** In development builds the world map has "Dev: open all" (every city counts as open, though unbuilt ones still say Coming soon) and "Dev: reset progress". The released game does not show them.
+- **Per-scenario saves.** Each city has its own saved game in the browser (an old single save is picked up as London's). Leaving for the world map autosaves a started game, and the briefing then says Continue, with Start over beside it. Nothing is loaded until a city is chosen. A fresh game that has not been named never overwrites a saved one.
+- **Restart scenario.** The cog's New game is now Restart scenario: it deletes that scenario's save and starts it over, keeping the same city.
+- **Naming.** Your own name is asked once for the whole campaign and kept; each scenario then asks only for the shop's name. Changing your name in the Store window updates it everywhere.
+- **Campaign progress.** Best stars per scenario and what has been unlocked are kept in the browser, apart from game saves. Each scenario opens when the one before is cleared with at least 1★.
+
+### Changed
+
+- `M` now opens the world map (it used to close every window; `Esc` still closes the front one).
+- The game opens on the world map instead of the shop, except for a `?seed=` link. Nothing is loaded until a city is chosen.
+- The cog's New game became Restart scenario (see above). Saves now happen when you leave for the world map or press Save game; there is still no timed autosave.
+
+### Under the hood
+
+- Typed text, stored progress, profile and saves are validated when read, as before. 112 tests (up from 85) cover goals, progress, save slots, the profile and the map layout.
+- `tools/make-world-mask.mjs` regenerates the world land mask from Natural Earth data.
+
 ## [0.1.0-alpha] - 2026-12-12
 
 The first alpha: a playable bookshop you set up from an empty warehouse, stock, staff and run day by day. Prices, costs and balance are still placeholders.

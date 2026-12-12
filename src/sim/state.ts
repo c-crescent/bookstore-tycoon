@@ -162,6 +162,9 @@ export interface DayStats {
 
 export interface Ledger { revenue: Cents; cogs: Cents; wages: Cents; rent: Cents; utilities: Cents; purchases: Cents; expansions: Cents; furniture: Cents; licenses: Cents }
 
+/** How a scenario ended up: judged once, when its goal's time is up. 0 stars means the goal was missed. */
+export interface ScenarioResult { stars: 0 | 1 | 2 | 3; profit: Cents; day: number }
+
 export interface SimState {
   version: 1;
   seed: number;
@@ -209,4 +212,6 @@ export interface SimState {
   ledger: Ledger;
   dayStats: DayStats;
   history: DayStats[];
+  /** Set once, when the scenario's goal is judged. The game can carry on afterwards, but the result stays. */
+  result: ScenarioResult | null;
 }

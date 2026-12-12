@@ -70,5 +70,6 @@ export function createState(c: Content, seed: number): SimState {
     ledger: { revenue: 0, cogs: 0, wages: 0, rent: 0, utilities: 0, purchases: 0, expansions: 0, furniture: 0, licenses: 0 },
     dayStats: newDayStats(1, c),
     history: [],
+    result: null,
   };
 }

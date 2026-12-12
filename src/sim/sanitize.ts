@@ -43,6 +43,7 @@ export function parseSave(raw: unknown): SaveGame | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   if (r.v !== 1 || !isCount(r.seed, 0xffffffff) || !isCount(r.tick, SAVE_MAX_TICKS)) return null;
+  if (r.scenario !== undefined && (typeof r.scenario !== 'string' || !/^[a-z][a-z0-9-]{0,40}$/.test(r.scenario))) return null;
   if (typeof r.contentHash !== 'string' || r.contentHash.length > 128) return null;
   if (!Array.isArray(r.log) || r.log.length > SAVE_MAX_COMMANDS) return null;
   let last = 0;
