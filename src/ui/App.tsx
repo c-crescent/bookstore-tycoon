@@ -11,6 +11,7 @@ import { LicensesPanel } from './LicensesPanel';
 import { simClient } from './simClient';
 import { OrderCell, PricingCells } from './StockControls';
 import { WINDOW_ICONS } from './icons';
+import { RUN_SPEEDS, speedForKey } from './timeKeys';
 import { closeWindow, frontWindow, toggleWindow, useGame } from './store';
 import { SHOWN_WINDOWS, windowForKey, type WindowId } from './windows';
 import { parseSeed } from '../sim/sanitize';
@@ -20,7 +21,7 @@ import { MapScreen } from './Metamap';
 import { openMap } from './screens';
 import { NamePrompt, NamesSection } from './NamePrompt';
 
-const SPEEDS: Speed[] = [0, 0.5, 1, 2, 4];
+const SPEEDS: Speed[] = [0, ...RUN_SPEEDS];
 
 /** A globe: the world map button. */
 const GLOBE_ICON = (
@@ -54,11 +55,11 @@ function TopBar() {
       <span className="speeds">
         {SPEEDS.map((sp) => sp === 0 ? (
           // One button for both: it shows the action it will do (Pause while running, Play while paused).
-          <button key={sp} aria-label={paused ? 'Play' : 'Pause'} title={paused ? `Play (${lastSpeed}×)` : 'Pause'} aria-pressed={paused} onClick={() => simClient.send({ t: 'setSpeed', speed: paused ? lastSpeed : 0 })}>
+          <button key={sp} aria-label={paused ? 'Play' : 'Pause'} aria-keyshortcuts="Space 2" title={paused ? `Play (${lastSpeed}×) (Space or 2)` : 'Pause (Space or 2)'} aria-pressed={paused} onClick={() => simClient.send({ t: 'setSpeed', speed: paused ? lastSpeed : 0 })}>
             {paused ? <PlayIcon /> : <PauseIcon />}
           </button>
         ) : (
-          <button key={sp} aria-label={`${sp}× speed`} title={`${sp}× speed`} aria-pressed={snap.speed === sp} onClick={() => simClient.send({ t: 'setSpeed', speed: sp })}>
+          <button key={sp} aria-label={`${sp}× speed`} title={`${sp}× speed (1 slower, 3 faster)`} aria-pressed={snap.speed === sp} onClick={() => simClient.send({ t: 'setSpeed', speed: sp })}>
             {`${sp}×`}
           </button>
         ))}
@@ -490,6 +491,24 @@ export function App() {
     // An explicit ?seed= is a fresh, repeatable game on the floor. Otherwise nothing is loaded until a city is chosen on the world map.
     const params = new URLSearchParams(location.search);
     if (params.has('seed')) simClient.start(parseSeed(params.get('seed')));
+  }, []);
+  // Time keys (see timeKeys.ts). They are off while a dialog is up, so Space can press its buttons.
+  useEffect(() => {
+    const onTimeKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const g = useGame.getState();
+      if (g.screen !== 'game' || !g.snap || document.querySelector('.modal')) return;
+      const speed = speedForKey(e.key, g.snap.speed, g.lastSpeed);
+      if (speed === null) return;
+      e.preventDefault(); // Space would also press whichever button has focus, or scroll
+      if (e.type === 'keydown' && !e.repeat) simClient.send({ t: 'setSpeed', speed });
+    };
+    // keyup too: some browsers press a focused button when Space is released.
+    window.addEventListener('keydown', onTimeKey);
+    window.addEventListener('keyup', onTimeKey);
+    return () => { window.removeEventListener('keydown', onTimeKey); window.removeEventListener('keyup', onTimeKey); };
   }, []);
   // Each window has a key (see windows.ts); M opens the world map; Esc puts the tool down, then deselects, then closes the front window.
   useEffect(() => {

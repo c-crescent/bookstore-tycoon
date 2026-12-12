@@ -207,7 +207,7 @@ export class FloorRenderer {
         const px = (tile % w) * TILE + 6 * k, py = Math.floor(tile / w) * TILE + 7 * k;
         const fw = TILE - 12 * k, fh = TILE - 14 * k;
         if (f.kind === 'shelf') {
-          const [light, dark] = this.floor.genreColors[f.genre] ?? ['#999', '#777'];
+          const [light, dark] = this.floor.genreColors[f.genre ?? ''] ?? ['#999', '#777'];
           g.fillStyle = palette.emptyShelf;
           g.fillRect(px, py, fw, fh);
           // Book spines fill from the left as stock rises.
@@ -240,7 +240,7 @@ export class FloorRenderer {
       if (f.kind !== 'shelf') continue;
       const xs = f.tiles.map((t) => t % w), ys = f.tiles.map((t) => Math.floor(t / w));
       const wide = (Math.max(...xs) - Math.min(...xs) + 1) * TILE, tall = (Math.max(...ys) - Math.min(...ys) + 1) * TILE;
-      const label = this.floor.genreShort[f.genre] ?? '';
+      const label = this.floor.genreShort[f.genre ?? ''] ?? '';
       g.save();
       g.translate(Math.min(...xs) * TILE + wide / 2, Math.min(...ys) * TILE + tall / 2);
       if (tall > wide) g.rotate(-Math.PI / 2);

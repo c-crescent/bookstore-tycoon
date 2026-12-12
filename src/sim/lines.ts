@@ -13,8 +13,8 @@ export function hasTier(s: Pick<SimState, 'licenses'>, genre: GenreId, tier: Tie
 }
 
 /** A genre license covers both grades. */
-export function lineLicensed(s: Pick<SimState, 'licenses'>, genre: GenreId): boolean {
-  return hasTier(s, genre, 'genre');
+export function lineLicensed(s: Pick<SimState, 'licenses'>, genre: GenreId | null): boolean {
+  return genre !== null && hasTier(s, genre, 'genre');
 }
 
 /** RRP of a copy in a line, in cents. */

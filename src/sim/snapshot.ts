@@ -213,6 +213,7 @@ export function renderFrame(s: SimState, c: Content): RenderFrame {
   const fixtureTip = (f: SimState['store']['fixtures'][number]): string => {
     if (f.kind === 'till') return `Till · ${s.store.tillQueue.length} waiting`;
     if (f.kind === 'shelf') {
+      if (f.genre === null) return 'Shelf · no genre';
       const line = lineId(f.genre, f.grade);
       const note = lineLicensed(s, f.genre) ? '' : ' · no license';
       return `${catName(f.genre)}${f.grade === 'used' ? ' (used)' : ''} shelf · ${f.units}/${f.capacity} · ${(shelfPrice(lineRrp(c, f.genre, f.grade), s.store.markup[line] ?? 0) / 100).toFixed(2)}${note}`;

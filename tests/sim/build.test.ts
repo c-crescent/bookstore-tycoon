@@ -43,7 +43,7 @@ describe('the empty start', () => {
     expect(sim.state.store.pools['crime']!.units).toBe(120 - 2 * 40); // two crime shelves
   });
 
-  it('empty shelves are filled from storage as each later day opens; part-filled ones are left', () => {
+  it('every shelf is topped up from storage as each later day opens', () => {
     const sim = createStarterSim(content, 2);
     const [empty, part] = sim.state.store.fixtures.filter((f) => f.kind === 'shelf' && f.genre === 'crime');
     if (empty?.kind !== 'shelf' || part?.kind !== 'shelf') throw new Error('expected two crime shelves');
@@ -53,8 +53,34 @@ describe('the empty start', () => {
     sim.state.store.pools['crime']!.units = 100;
     expect(send(sim, { t: 'continueDay' })).toBeNull();
     expect(empty.units).toBe(empty.capacity);
-    expect(part.units).toBe(1);
-    expect(sim.state.store.pools['crime']!.units).toBe(100 - empty.capacity);
+    expect(part.units).toBe(part.capacity);
+    expect(sim.state.store.pools['crime']!.units).toBe(100 - empty.capacity - (part.capacity - 1));
+  });
+
+  it('a short pool goes to the emptiest shelf first', () => {
+    const sim = createStarterSim(content, 2);
+    const [first, second] = sim.state.store.fixtures.filter((f) => f.kind === 'shelf' && f.genre === 'crime');
+    if (first?.kind !== 'shelf' || second?.kind !== 'shelf') throw new Error('expected two crime shelves');
+    step(sim, perDay);
+    first.units = 30;
+    second.units = 0;
+    sim.state.store.pools['crime']!.units = 15;
+    expect(send(sim, { t: 'continueDay' })).toBeNull();
+    expect([first.units, second.units]).toEqual([30, 15]);
+  });
+
+  it('a shelf placed before any license has no genre, and needs one picked', () => {
+    const sim = veteran();
+    send(sim, { t: 'place', type: 'till', x: 16, y: 12 });
+    expect(send(sim, { t: 'place', type: 'shelf-3', x: 13, y: 7 })).toBeNull();
+    const shelf = sim.state.store.fixtures.find((f) => f.kind === 'shelf')!;
+    if (shelf.kind !== 'shelf') throw new Error('expected a shelf');
+    expect(shelf.genre).toBeNull();
+    send(sim, { t: 'buyLicense', genre: 'crime', tier: 'genre' });
+    expect(shelf.genre).toBeNull();
+    expect(send(sim, { t: 'continueDay' })).toMatch(/Pick a genre/);
+    expect(send(sim, { t: 'setShelf', id: shelf.id, genre: 'crime', grade: 'new' })).toBeNull();
+    expect(send(sim, { t: 'continueDay' })).toBeNull();
   });
 });
 
@@ -210,7 +236,7 @@ describe('placing furniture', () => {
     expect(send(sim, { t: 'place', type: 'shelf-3', x: 34, y: 9, genre: 'crime' })).toMatch(/fit/);
     expect(send(sim, { t: 'place', type: 'shelf-2', x: 14, y: 9, genre: 'crime' })).toBeNull();
     expect(send(sim, { t: 'place', type: 'shelf-1', x: 15, y: 9, genre: 'crime' })).toMatch(/already/);
-    expect(send(sim, { t: 'place', type: 'shelf-1', x: 15, y: 10 })).toMatch(/genre/);
+    expect(send(sim, { t: 'place', type: 'shelf-1', x: 15, y: 10, genre: 'nonsense' })).toMatch(/genre/);
   });
 
   it('allows only one till, and turned pieces use their rotated footprint', () => {

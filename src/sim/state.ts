@@ -19,7 +19,7 @@ export type Rot = 0 | 1 | 2 | 3;
 /** Every placed piece has its catalogue `type` and `rot`. */
 interface Placed { id: number; type: string; rot: Rot; tiles: number[] }
 export type Fixture =
-  | (Placed & { kind: 'shelf'; genre: GenreId; grade: Grade; units: number; capacity: number })
+  | (Placed & { kind: 'shelf'; genre: GenreId | null; grade: Grade; units: number; capacity: number })
   | (Placed & { kind: 'feature'; hitId: number | null; /** The hit the player chose for it, or null to let the staff pick. */ pick: number | null; units: number; capacity: number; visibility: number })
   | (Placed & { kind: 'till'; staffId: number | null });
 

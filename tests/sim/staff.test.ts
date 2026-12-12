@@ -34,7 +34,7 @@ describe('staff restocking (M0 week 4)', () => {
     const shelf = shelves(sim)[0]!;
     if (shelf.kind !== 'shelf') throw new Error();
     shelf.units = 5;
-    const before = sim.state.store.pools[shelf.genre]!.units;
+    const before = sim.state.store.pools[shelf.genre!]!.units;
     sim.state.staff[0]!.role = 'stock';
     sim.state.staff[0]!.task = { fixtureId: -1, phase: 'fill', progress: 0 }; // busy elsewhere
     step(sim, 1);
@@ -42,13 +42,13 @@ describe('staff restocking (M0 week 4)', () => {
     sim.state.staff[0]!.task = null;
     step(sim, 1500);
     expect(shelf.units).toBeGreaterThan(5);
-    expect(sim.state.store.pools[shelf.genre]!.units).toBeLessThan(before); // customers also buy, so compare the pool only
+    expect(sim.state.store.pools[shelf.genre!]!.units).toBeLessThan(before); // customers also buy, so compare the pool only
   });
 
   it('does not create or lose books', () => {
     const sim = veteranSim(3);
     enqueue(sim, { t: 'hire' });
-    for (const f of shelves(sim)) if (f.kind === 'shelf') { sim.state.store.pools[f.genre]!.units += f.units - 10; f.units = 10; }
+    for (const f of shelves(sim)) if (f.kind === 'shelf') { sim.state.store.pools[f.genre!]!.units += f.units - 10; f.units = 10; }
     const start = booksInShop(sim.state);
     step(sim, 1500);
     expect(booksInShop(sim.state)).toBe(start - sim.state.dayStats.unitsSold);
@@ -126,7 +126,7 @@ describe('staff restocking (M0 week 4)', () => {
     const shelf = shelves(sim)[0]!;
     if (shelf.kind !== 'shelf') throw new Error();
     shelf.units = 0;
-    sim.state.store.pools[shelf.genre]!.units += 100; // plenty in storage, so the shelf fills for a long stretch
+    sim.state.store.pools[shelf.genre!]!.units += 100; // plenty in storage, so the shelf fills for a long stretch
     const walked = new Set<number>();
     let fillTicks = 0, gained = 0;
     for (let i = 0; i < 400; i++) {

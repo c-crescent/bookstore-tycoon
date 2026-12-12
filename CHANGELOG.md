@@ -4,9 +4,14 @@ All notable changes to Corners, Margins & Pages. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- **Time hotkeys.** `Space` or `2` pauses and plays, `1` goes one step slower (down to 0.5×), `3` one step faster (up to 4×).
+
 ### Changed
 
-- **Empty shelves are filled from storage as the shop opens**, every day, not only the first.
+- **Shelves are topped up from storage as the shop opens**, every day, emptiest first.
+- **No default genre.** A shelf placed before you hold any license has no genre; pick one once you buy a license.
 - **Customers find books more often** (95% of the time on well-stocked shelves, was 90%).
 
 ### Fixed

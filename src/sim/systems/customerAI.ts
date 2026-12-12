@@ -185,7 +185,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
   let markup: number;
   const genre = wantGenre(s, cu.want)!;
   if (cu.want.kind === 'genre') {
-    if (f.kind !== 'shelf') return;
+    if (f.kind !== 'shelf' || f.genre === null) return;
     // The genre's shelves of this grade count as one display: splitting stock over two does not make
     // either look low, and if this one has sold out the customer takes a copy from the fullest other.
     const row = s.store.fixtures.filter((x) => x.kind === 'shelf' && x.genre === f.genre && x.grade === f.grade);
@@ -227,6 +227,7 @@ function decide(s: SimState, ctx: SimContext, cu: Customer): void {
 function take(s: SimState, ctx: SimContext, cu: Customer, f: Fixture): void {
   if (f.kind === 'till' || f.units <= 0) return;
   if (f.kind === 'shelf') {
+    if (f.genre === null) return;
     const line = lineId(f.genre, f.grade);
     const pool = s.store.pools[line];
     cu.basket.push({
@@ -263,7 +264,7 @@ function impulseBuys(s: SimState, ctx: SimContext, cu: Customer): void {
       const hit = s.store.hits.find((h) => h.id === f.hitId);
       if (!hit) continue;
       p = b.impulse.feature * f.visibility * priceFactor(hit.markup, seg.tolerance, b);
-    } else if (cu.want.kind === 'browse') {
+    } else if (cu.want.kind === 'browse' && f.genre !== null) {
       p = b.impulse.shelf * priceFactor(s.store.markup[lineId(f.genre, f.grade)] ?? 0, seg.tolerance, b);
     } else continue;
     if (chance(s.rng, Math.min(1, p))) {

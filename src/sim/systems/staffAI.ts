@@ -92,7 +92,7 @@ function bestHit(s: SimState, table: Fixture) {
 }
 
 function hasStock(s: SimState, f: Fixture): boolean {
-  if (f.kind === 'shelf') return (s.store.pools[lineId(f.genre, f.grade)]?.units ?? 0) > 0 && lineLicensed(s, f.genre);
+  if (f.kind === 'shelf') return f.genre !== null && (s.store.pools[lineId(f.genre, f.grade)]?.units ?? 0) > 0 && lineLicensed(s, f.genre);
   if (f.kind === 'feature') return f.units === 0 ? !!bestHit(s, f) : (s.store.hits.find((h) => h.id === f.hitId)?.storage ?? 0) > 0;
   return false;
 }
@@ -114,7 +114,7 @@ function pickTarget(s: SimState, ctx: SimContext, st: Staff): Fixture | null {
 
 /** Moves one copy from storage to the fixture. False when it is full or storage has none. */
 function moveOne(s: SimState, f: Fixture): boolean {
-  if (f.kind === 'shelf') {
+  if (f.kind === 'shelf' && f.genre !== null) {
     const pool = s.store.pools[lineId(f.genre, f.grade)];
     if (!pool || pool.units <= 0 || f.units >= f.capacity) return false;
     pool.units--;

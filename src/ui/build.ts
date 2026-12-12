@@ -68,7 +68,7 @@ export function ghostFor(): { tiles: number[]; ok: boolean; color?: string; spot
   const ok = fits(tiles, own);
   // A till also shows where it would be worked from.
   const spots = def.kind === 'till' ? workSpots({ w, h }, gridWith(grid, own, tiles), tiles, tool.rot) : undefined;
-  return { tiles, ok, spots, color: tool.mode === 'place' ? g.floor.genreColors[tool.genre]?.[0] : undefined };
+  return { tiles, ok, spots, color: tool.mode === 'place' ? g.floor.genreColors[tool.genre ?? '']?.[0] : undefined };
 }
 
 export function rotateTool(): void {

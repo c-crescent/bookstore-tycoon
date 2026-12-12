@@ -59,7 +59,7 @@ export function botTick(s: SimState, c: Content): Command[] {
   const me = s.staff[0]!;
   if (s.staff.length > 1) return me.role === 'till' ? [] : [{ t: 'assignStaff', staffId: me.id, role: 'till' }];
   const waiting = s.customers.some((x) => x.phase === 'queue' || x.phase === 'pay');
-  const low = s.store.fixtures.some((f) => f.kind === 'shelf' && f.units < f.capacity * c.balance.restock.belowShare && (s.store.pools[lineId(f.genre, f.grade)]?.units ?? 0) > 0);
+  const low = s.store.fixtures.some((f) => f.kind === 'shelf' && f.genre !== null && f.units < f.capacity * c.balance.restock.belowShare && (s.store.pools[lineId(f.genre, f.grade)]?.units ?? 0) > 0);
   const role = !waiting && low ? 'stock' : 'till';
   return me.role === role ? [] : [{ t: 'assignStaff', staffId: me.id, role }];
 }

@@ -16,7 +16,7 @@ export interface WindowState { open: boolean; pos: { x: number; y: number } | nu
 /** What a click on the floor does in the Build tab. */
 export type BuildTool =
   | { mode: 'select' }
-  | { mode: 'place'; type: string; genre: GenreId; grade: Grade; rot: Rot }
+  | { mode: 'place'; type: string; genre: GenreId | null; grade: Grade; rot: Rot }
   | { mode: 'move'; id: number; rot: Rot };
 
 interface GameStore {

@@ -19,7 +19,7 @@ export type Command =
   | { t: 'setMarkup'; genre: GenreId; markup: number; grade?: Grade }
   | { t: 'placeOrder'; genre: GenreId; units: number; distributorId: string; grade?: Grade }
   | { t: 'buyLicense'; genre: GenreId; tier: TierId }
-  | { t: 'place'; type: string; x: number; y: number; rot?: Rot; genre?: GenreId; grade?: Grade }
+  | { t: 'place'; type: string; x: number; y: number; rot?: Rot; genre?: GenreId | null; grade?: Grade }
   | { t: 'move'; id: number; x: number; y: number; rot: Rot }
   | { t: 'sell'; id: number }
   | { t: 'setShelf'; id: number; genre: GenreId; grade: Grade }
@@ -166,9 +166,9 @@ export function applyCommand(s: SimState, c: Content, cmd: Command): string | nu
       if (!s.awaitingContinue) return null;
       const blockers = openBlockers(s);
       if (blockers.length > 0) return blockers.join(' ');
-      // Before the doors open: anything waiting is taken in, and empty shelves are filled from storage.
+      // Before the doors open: anything waiting is taken in, and shelves are filled from storage.
       deliveries(s);
-      fillEmptyShelves(s);
+      fillShelves(s);
       s.awaitingContinue = false;
       return null;
     }
@@ -186,10 +186,11 @@ function arrivalTick(s: SimState, c: Content): number {
   return s.awaitingContinue ? s.tick : s.tick + c.distributors[0]!.leadTimeMinutes * TICKS_PER_MINUTE;
 }
 
-/** Fills each empty, licensed shelf from its storage pool. Part-filled shelves are left to the staff. */
-function fillEmptyShelves(s: SimState): void {
-  for (const f of s.store.fixtures) {
-    if (f.kind !== 'shelf' || f.units > 0 || !lineLicensed(s, f.genre)) continue;
+/** Tops up every licensed shelf from its storage pool, emptiest first so a short pool goes where it is needed most. */
+function fillShelves(s: SimState): void {
+  const shelves = s.store.fixtures.flatMap((f) => (f.kind === 'shelf' ? [f] : []));
+  for (const f of shelves.sort((a, b) => a.units / a.capacity - b.units / b.capacity || a.id - b.id)) {
+    if (f.genre === null || !lineLicensed(s, f.genre)) continue;
     const pool = s.store.pools[lineId(f.genre, f.grade)];
     if (!pool) continue;
     const n = Math.min(f.capacity - f.units, pool.units);
