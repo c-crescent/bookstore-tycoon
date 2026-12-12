@@ -1,5 +1,5 @@
 import { ContentError, loadContent } from '../content/load';
-import { createSim, enqueue, flushCommands, step, type Sim } from '../sim';
+import { createSim, enqueue, flushCommands, replaySave, saveOf, step, type Sim } from '../sim';
 import { renderFrame, uiSnapshot } from '../sim/snapshot';
 import { TICKS_PER_SECOND_AT_1X } from '../sim/time';
 import type { FromWorker, ToWorker } from './protocol';
@@ -19,6 +19,7 @@ let last = 0;
 let carry = 0;
 let lastUi = 0;
 let postedLayout = -1;
+let looping = false;
 
 function postUi() {
   if (sim) ctx.postMessage({ t: 'ui', snap: uiSnapshot(sim.state, sim.content) });
@@ -76,12 +77,20 @@ ctx.onmessage = (e) => {
   if (msg.t === 'init') {
     try {
       const content = loadContent();
-      sim = createSim(content, msg.seed);
+      if (msg.save && msg.save.contentHash !== content.hash) throw new Error('That saved game is from an older version of the shop, so a new game was started.');
+      sim = msg.save ? replaySave(content, msg.save) : createSim(content, msg.seed);
+      carry = 0;
       postLayout();
       last = performance.now();
       postUi();
-      loop();
+      if (!looping) { looping = true; loop(); }
     } catch (err) {
+      if (msg.save) {
+        // A save that cannot be loaded (old version, damaged): say so and fall back to a new game.
+        ctx.postMessage({ t: 'error', message: err instanceof Error ? err.message : String(err) });
+        ctx.onmessage?.({ data: { t: 'init', seed: msg.seed } } as MessageEvent<ToWorker>);
+        return;
+      }
       ctx.postMessage({ t: 'error', message: String(err), problems: err instanceof ContentError ? err.problems : undefined });
     }
   } else if (msg.t === 'step' && sim) {
@@ -93,6 +102,8 @@ ctx.onmessage = (e) => {
     announceSale(sim.state.ledger.revenue - before);
     ctx.postMessage({ t: 'frame', frame: renderFrame(sim.state, sim.content) });
     postUi();
+  } else if (msg.t === 'saveGame' && sim) {
+    ctx.postMessage({ t: 'saved', save: saveOf(sim) });
   } else if (msg.t === 'exportRepro' && sim) {
     ctx.postMessage({ t: 'repro', seed: sim.state.seed, contentHash: sim.state.contentHash, log: sim.log });
   } else if (msg.t === 'command' && sim) {

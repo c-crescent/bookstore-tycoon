@@ -4,7 +4,7 @@ import { StaffPopup } from './StaffPopup';
 import { FloorRenderer } from '../render/floor';
 import { buildActive, ghostFor, pieceAt, pieceById } from './build';
 import { FLOAT_MS, simClient } from './simClient';
-import { useGame } from './store';
+import { openWindow, useGame } from './store';
 
 /** The shop floor, scaled to fill the space it is given. */
 export function Floor() {
@@ -109,7 +109,7 @@ export function Floor() {
     if (buildActive()) return;
     const kind = fl.layout.grid[y * fl.layout.w + x]?.kind;
     // Clicking a closed bay opens the Store tab.
-    if (kind === 'locked') useGame.setState({ manageOpen: true, manageTab: 'store' });
+    if (kind === 'locked') openWindow('store');
   };
 
   // Right-click in build mode puts the tool down.

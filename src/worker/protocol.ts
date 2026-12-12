@@ -3,9 +3,12 @@ import type { RenderFrame, UiSnapshot } from '../sim/snapshot';
 import type { FurnitureItem } from '../content/schemas';
 import type { Zone } from '../render/floor';
 import type { SimState } from '../sim/state';
+import type { SaveGame } from '../sim';
 
 export type ToWorker =
-  | { t: 'init'; seed: number }
+  /** Start a game: a new one from the seed, or the saved one when `save` is given. */
+  | { t: 'init'; seed: number; save?: SaveGame }
+  | { t: 'saveGame' }
   | { t: 'command'; cmd: Command }
   /** Run n ticks (used by "Step 1 min" while paused). */
   | { t: 'step'; ticks: number }
@@ -19,4 +22,5 @@ export type FromWorker =
   /** A till sale, for the floating "+$" (x, y in tile units). Sales within one loop are summed. */
   | { t: 'sale'; cents: number; x: number; y: number }
   | { t: 'repro'; seed: number; contentHash: string; log: { tick: number; cmd: Command }[] }
+  | { t: 'saved'; save: SaveGame }
   | { t: 'error'; message: string; problems?: string[] };

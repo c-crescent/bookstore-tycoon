@@ -8,7 +8,6 @@ export function LicensesPanel() {
   const tiers = snap.licenses[0]?.tiers ?? [];
   return (
     <section className="panel">
-      <h2>Licenses</h2>
       <p className="muted">
         You can only sell books you hold a license for. Each category has four tiers, bought in order:
         {' '}{tiers.map((t) => `${t.name} (${t.description})`).join(' · ')}

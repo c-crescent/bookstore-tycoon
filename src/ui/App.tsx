@@ -1,5 +1,5 @@
 import { OptionsMenu } from './OptionsMenu';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LOST_REASONS, type DayStats, type LostReason, type Speed } from '../sim/state';
 import { TICKS_PER_MINUTE } from '../sim/time';
 import { money, money0 } from './money';
@@ -9,24 +9,30 @@ import { Floor } from './Floor';
 import { LicensesPanel } from './LicensesPanel';
 import { simClient } from './simClient';
 import { MarkupCell, OrderCell, PriceCell } from './StockControls';
-import { useGame, type ManageTab } from './store';
+import { WINDOW_ICONS } from './icons';
+import { closeWindow, frontWindow, toggleWindow, useGame } from './store';
+import { SHOWN_WINDOWS, windowForKey, type WindowId } from './windows';
+import { Window } from './Window';
 
 const SPEEDS: Speed[] = [0, 0.5, 1, 2, 4];
 
 function TopBar() {
   const snap = useGame((s) => s.snap);
-  const manageOpen = useGame((s) => s.manageOpen);
+  const windows = useGame((s) => s.windows);
   // The speed Play goes back to: whatever it was before the pause.
   const lastSpeed = useGame((s) => s.lastSpeed);
   if (!snap) return null;
   const paused = snap.speed === 0;
   const tillCovered = snap.staff.some((x) => x.role === 'till');
+  const newHit = snap.hits.some((h) => h.licensed && h.active && h.backroom + h.onTable === 0);
+  const badge = (id: WindowId) => (id === 'staff' && !tillCovered ? 'Nobody is on the till' : id === 'hits' && newHit ? 'A hit title is out and you hold no copies' : null);
   return (
     <header className="topbar">
-      <strong>Day {snap.day} · {snap.weekday} · {snap.clock}</strong>
-      <span>Cash {money0(snap.cash)}</span>
-      <span>Reputation {snap.reputation.toFixed(2)}</span>
-      <a href="how-to-play.html" target="_blank" rel="noreferrer" className="toplink">How to play</a>
+      <div className="topleft">
+        <strong>Day {snap.day} · {snap.weekday} · {snap.clock}</strong>
+        <span>Cash {money0(snap.cash)}</span>
+        <span title="Reputation"><span className="wide">Reputation </span>★ {snap.reputation.toFixed(2)}</span>
+      </div>
       <span className="speeds">
         {SPEEDS.map((sp) => sp === 0 ? (
           // One button for both: it shows the action it will do (Pause while running, Play while paused).
@@ -39,10 +45,21 @@ function TopBar() {
           </button>
         ))}
       </span>
-      <button className="managebtn" aria-pressed={manageOpen} aria-keyshortcuts="M" onClick={() => useGame.setState({ manageOpen: !manageOpen })}>
-        Manage{!tillCovered && ' ⚠'}
-      </button>
-      <OptionsMenu />
+      <div className="topright">
+        <span className="winicons">
+          {SHOWN_WINDOWS.map((w) => {
+            const note = badge(w.id);
+            return (
+              <button key={w.id} className="winbtn" aria-label={w.title} aria-pressed={windows[w.id].open} aria-keyshortcuts={w.key}
+                title={`${w.title} (${w.key === '`' ? '`' : w.key.toUpperCase()})${note ? ` · ${note}` : ''}`} onClick={() => toggleWindow(w.id)}>
+                {WINDOW_ICONS[w.id]}
+                {note && <i className="dot" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </span>
+        <OptionsMenu />
+      </div>
     </header>
   );
 }
@@ -52,7 +69,6 @@ function StorePanel() {
   if (!snap) return null;
   return (
     <section className="panel">
-      <h2>Store</h2>
       <p>
         Open floor {snap.floorTiles} tiles · Footfall {snap.footfallBonus > 0 ? `+${Math.round(snap.footfallBonus * 100)}%` : 'as at the start'}
       </p>
@@ -86,7 +102,6 @@ function StockPanel() {
   const lines = snap.lines.filter((l) => l.licensed);
   return (
     <section className="panel">
-      <h2>Stock</h2>
       {lines.length === 0 ? (
         <p className="warn">You have no licenses yet, so there is nothing you may sell. Buy one in the Licenses tab.</p>
       ) : (
@@ -122,7 +137,6 @@ function StaffPanel() {
   const tillCovered = snap.staff.some((x) => x.role === 'till');
   return (
     <section className="panel">
-      <h2>Staff</h2>
       <table className="t-staff">
         <thead><tr><th>Who</th><th title="How fast they ring up a basket, as a multiple of yours">Checkout</th><th title="How fast they restock shelves, as a multiple of yours">Restock</th><th>Role</th><th>Doing</th></tr></thead>
         <tbody>
@@ -176,7 +190,6 @@ function HitsPanel() {
   if (!snap || snap.hits.length === 0) return null;
   return (
     <section className="panel">
-      <h2>Hit titles</h2>
       <table className="t-hits">
         <thead><tr><th>Title</th><th>Hype now</th><th>Table</th><th>Backroom</th><th>Sold</th><th>Markup</th><th>Price</th><th>Order</th></tr></thead>
         <tbody>
@@ -225,7 +238,6 @@ function TodayPanel() {
   const t = snap.today;
   return (
     <section className="panel">
-      <h2>Today</h2>
       <p>
         Visitors {t.visitors} · Buyers {t.buyers} ({t.visitors ? Math.round((t.buyers / t.visitors) * 100) : 0}%) · Books {t.unitsSold} (impulse {t.impulseUnits}) ·
         Revenue {money0(t.revenue)} · Gross profit {money0(t.revenue - t.cogs)}
@@ -249,8 +261,9 @@ function OpenButton({ label }: { label: string }) {
     <span className="openbtn">
       <button className="primary" autoFocus={!blocked} disabled={blocked} onClick={() => {
         simClient.send({ t: 'continueDay' });
-        // Opening closes the Build drawer, which would keep the game paused.
-        useGame.setState((g) => ({ reportOpen: false, ...(g.manageTab === 'build' ? { manageOpen: false } : {}) }));
+        // Opening closes the Build window, which would keep the game paused.
+        closeWindow('build');
+        useGame.setState({ reportOpen: false });
       }}>{label}</button>
       {blocked && <span className="warn blockers">{snap.openBlockers.join(' ')}</span>}
     </span>
@@ -308,7 +321,6 @@ function DevPanel() {
   if (!snap) return null;
   return (
     <section className="panel">
-      <h2>Dev</h2>
       <p className="muted">Seed {seed}</p>
       <p>
         <button disabled={snap.speed !== 0} title="Pause first" onClick={() => simClient.step(TICKS_PER_MINUTE)}>Step 1 min</button>{' '}
@@ -342,17 +354,6 @@ function ErrorPanel() {
   );
 }
 
-const TABS: { id: ManageTab; label: string }[] = [
-  { id: 'build', label: 'Build' },
-  { id: 'licenses', label: 'Licenses' },
-  { id: 'stock', label: 'Stock' },
-  { id: 'hits', label: 'Hit titles' },
-  { id: 'staff', label: 'Staff' },
-  { id: 'store', label: 'Store' },
-  { id: 'today', label: 'Today' },
-  { id: 'dev', label: 'Dev' },
-];
-
 /** Two bars, drawn in the text colour so it follows the theme. */
 function PauseIcon() {
   return (
@@ -371,83 +372,55 @@ function PlayIcon() {
   );
 }
 
-function ManageDrawer() {
-  const open = useGame((s) => s.manageOpen);
-  const tab = useGame((s) => s.manageTab);
-  const pos = useGame((s) => s.managePos);
-  const ref = useRef<HTMLElement>(null);
-  const needsTill = useGame((s) => !!s.snap && !s.snap.staff.some((x) => x.role === 'till'));
-  if (!open) return null;
-  /** Drag the window by its tab strip (not the buttons), anywhere inside the stage. */
-  const startDrag = (e: React.PointerEvent) => {
-    const el = ref.current, parent = el?.offsetParent;
-    if (!el || !parent || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
-    const box = el.getBoundingClientRect(), area = parent.getBoundingClientRect();
-    const grabX = e.clientX - box.left, grabY = e.clientY - box.top;
-    const move = (m: PointerEvent) => {
-      const x = Math.min(area.width - 120, Math.max(120 - box.width, m.clientX - grabX - area.left));
-      const y = Math.min(area.height - 60, Math.max(0, m.clientY - grabY - area.top));
-      useGame.setState({ managePos: { x, y } });
-    };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    e.preventDefault();
-  };
+/** Every open management window, over the floor. */
+function WindowLayer() {
   return (
-    <aside className={`manage${pos ? ' floating' : ''}`} aria-label="Manage" ref={ref} style={pos ? { left: pos.x, top: pos.y, height: `calc(100% - ${pos.y}px)` } : undefined}>
-      <div className="tabs" role="tablist" title="Drag to move this window; double-click to dock it again" onPointerDown={startDrag} onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button')) useGame.setState({ managePos: null }); }}>
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => useGame.setState({ manageTab: t.id })}>
-            {t.label}{t.id === 'staff' && needsTill && ' ⚠'}
-          </button>
-        ))}
-        <button className="close" aria-label="Close manage menu" onClick={() => useGame.setState({ manageOpen: false })}>✕</button>
-      </div>
-      <div className="tabbody" role="tabpanel">
-        {tab === 'build' && <BuildPanel />}
-        {tab === 'licenses' && <LicensesPanel />}
-        {tab === 'stock' && <StockPanel />}
-        {tab === 'hits' && <HitsPanel />}
-        {tab === 'staff' && <StaffPanel />}
-        {tab === 'store' && <StorePanel />}
-        {tab === 'today' && <TodayPanel />}
-        {tab === 'dev' && <DevPanel />}
-      </div>
-    </aside>
+    <>
+      <Window id="build"><BuildPanel /></Window>
+      <Window id="licenses"><LicensesPanel /></Window>
+      <Window id="stock"><StockPanel /></Window>
+      <Window id="hits"><HitsPanel /></Window>
+      <Window id="staff"><StaffPanel /></Window>
+      <Window id="store"><StorePanel /></Window>
+      <Window id="today"><TodayPanel /></Window>
+      {import.meta.env.DEV && <Window id="dev"><DevPanel /></Window>}
+    </>
   );
 }
 
 export function App() {
   useEffect(() => {
     const seed = Number(new URLSearchParams(location.search).get('seed') ?? 1);
-    simClient.start(seed);
+    // An explicit ?seed= is a fresh, repeatable game; otherwise pick up the saved one, if there is one.
+    const params = new URLSearchParams(location.search);
+    simClient.start(seed, !params.has('seed'));
   }, []);
-  // M toggles the Manage menu, Esc closes it (not while typing in a field).
+  // Each window has a key (see windows.ts); M closes them all; Esc puts the tool down, then deselects, then closes the front window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const g = useGame.getState();
-      const building = g.manageOpen && g.manageTab === 'build';
-      if (e.key === 'm' || e.key === 'M') useGame.setState({ manageOpen: !g.manageOpen });
+      const building = g.windows.build.open;
+      const win = windowForKey(e.key);
+      if (win) toggleWindow(win.id);
+      else if (e.key === 'm' || e.key === 'M') { for (const w of SHOWN_WINDOWS) closeWindow(w.id); }
       else if ((e.key === 'r' || e.key === 'R') && (building || g.selectedId !== null)) rotateTool();
       else if ((e.key === 'Delete' || e.key === 'Backspace') && g.selectedId !== null) {
         simClient.send({ t: 'sell', id: g.selectedId });
         useGame.setState({ selectedId: null, tool: { mode: 'select' } });
       } else if (e.key === 'Escape') {
-        // Put the tool down first, then deselect, then close the menu.
         if (g.tool.mode !== 'select') useGame.setState({ tool: { mode: 'select' } });
         else if (g.selectedId !== null || g.selectedStaffId !== null) useGame.setState({ selectedId: null, selectedStaffId: null });
-        else useGame.setState({ manageOpen: false });
+        else { const front = frontWindow(); if (front) closeWindow(front); }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   // The game pauses while the Build tab is open, and goes back to its speed when you leave it.
-  const building = useGame((g) => g.manageOpen && g.manageTab === 'build');
+  const building = useGame((g) => g.windows.build.open);
   useEffect(() => {
     if (!building) return;
     const speed = useGame.getState().snap?.speed ?? 0;
@@ -464,7 +437,7 @@ export function App() {
       <main className="stage">
         <ClosedBar />
         <Floor />
-        <ManageDrawer />
+        <WindowLayer />
       </main>
       <DayReport />
       <ErrorPanel />

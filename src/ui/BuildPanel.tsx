@@ -82,7 +82,6 @@ export function BuildPanel() {
   return (
     <section className="panel">
       <div className="panelhead">
-        <h2>Build</h2>
         {/* A big, one-off decision: it stands out, and goes away (greyed) once you have bought anything. */}
         <button
           className="primary suggest"

@@ -100,6 +100,38 @@ export function step(sim: Sim, n: number): number {
   return ran;
 }
 
+/** What a saved game is: the seed and every command with its tick. Replaying it rebuilds the state exactly. */
+export interface SaveGame {
+  v: 1;
+  seed: number;
+  contentHash: string;
+  /** The tick the game had reached, which may be past the last command. */
+  tick: number;
+  log: { tick: number; cmd: Command }[];
+}
+
+export function saveOf(sim: Sim): SaveGame {
+  return { v: 1, seed: sim.state.seed, contentHash: sim.state.contentHash, tick: sim.state.tick, log: sim.log.map((e) => ({ tick: e.tick, cmd: e.cmd })) };
+}
+
+/** Rebuilds a game from a save: runs to each command's tick, applies it, and ends at the saved tick. */
+export function replaySave(content: Content, save: SaveGame): Sim {
+  const sim = createSim(content, save.seed);
+  for (const { tick, cmd } of save.log) {
+    if (sim.state.tick < tick) step(sim, tick - sim.state.tick);
+    if (cmd.t === 'debug' && cmd.op === 'stepTicks') {
+      // Stepping is done by the worker, not by applyCommand: do it here and log it the same way.
+      sim.log.push({ tick: sim.state.tick, cmd });
+      step(sim, Math.max(0, Math.floor(cmd.value)));
+    } else {
+      enqueue(sim, cmd);
+      flushCommands(sim);
+    }
+  }
+  if (sim.state.tick < save.tick) step(sim, save.tick - sim.state.tick);
+  return sim;
+}
+
 /** Stable fingerprint of the whole state, for determinism tests. */
 export function hashState(s: SimState): string {
   return hashString(JSON.stringify(s));

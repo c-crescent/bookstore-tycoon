@@ -23,7 +23,7 @@ export function anchorOf(tiles: number[], w: number): { x: number; y: number } {
 /** True when the Build tab is showing, so the floor takes clicks as build actions. */
 export const buildActive = () => {
   const g = useGame.getState();
-  return g.manageOpen && g.manageTab === 'build';
+  return g.windows.build.open;
 };
 
 /** What the ghost under the pointer covers, and whether it looks placeable (the sim has the final say). */

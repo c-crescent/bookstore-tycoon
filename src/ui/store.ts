@@ -4,7 +4,10 @@ import type { CategoryId, Grade, Speed } from '../sim/state';
 import type { FloorLayout } from '../render/floor';
 import { applyTheme, storedTheme } from './theme';
 
-export type ManageTab = 'build' | 'licenses' | 'stock' | 'hits' | 'staff' | 'store' | 'today' | 'dev';
+import { WINDOWS, type WindowId } from './windows';
+
+/** One management window: open or not, where it was dragged to (px inside the stage, null = the default cascade spot), and its stacking order. */
+export interface WindowState { open: boolean; pos: { x: number; y: number } | null; z: number; slot: number }
 
 /** What a click on the floor does in the Build tab. */
 export type BuildTool =
@@ -24,10 +27,11 @@ interface GameStore {
   debugLabels: boolean;
   /** Floating "+$" texts: x, y in tile units, the time they appeared (ms). */
   floats: { id: number; cents: number; x: number; y: number; at: number }[];
-  manageOpen: boolean;
-  manageTab: ManageTab;
-  /** Where the Manage window has been dragged to (px inside the stage), or null while it is docked to the right edge. */
-  managePos: { x: number; y: number } | null;
+  windows: Record<WindowId, WindowState>;
+  /** The highest z handed out so far: focusing a window gives it the next one. */
+  zTop: number;
+  /** When the game was last saved from the options menu (ms), for the "Saved" note. */
+  savedAt: number | null;
   /** Build mode: the active tool, the selected piece and the tile under the pointer. */
   tool: BuildTool;
   selectedId: number | null;
@@ -48,8 +52,72 @@ interface GameStore {
 const initialTheme = storedTheme();
 applyTheme(initialTheme);
 
+const POS_KEY = 'bookstore-tycoon.windows';
+
+function storedPositions(): Partial<Record<WindowId, { x: number; y: number }>> {
+  try { return JSON.parse(localStorage.getItem(POS_KEY) ?? '{}') as Partial<Record<WindowId, { x: number; y: number }>>; } catch { return {}; }
+}
+
+/** Every window closed except Build: the shop starts closed and empty, so the game opens there. */
+function initialWindows(): Record<WindowId, WindowState> {
+  const saved = storedPositions();
+  return Object.fromEntries(WINDOWS.map((w) => [w.id, { open: w.id === 'build', pos: saved[w.id] ?? null, z: 1, slot: 0 }])) as Record<WindowId, WindowState>;
+}
+
 export const useGame = create<GameStore>(() => ({
   snap: null, floor: null, frame: null, prevFrame: null, frameAt: 0, prevFrameAt: 0, debugLabels: false, floats: [],
-  // The shop starts closed and empty, so the game opens on the Build tab.
-  manageOpen: true, manageTab: 'build', managePos: null, tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
+  windows: initialWindows(), zTop: 1, savedAt: null,
+  tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, shelfPref: { category: null, grade: 'new' }, hover: null, reportOpen: false, error: null, theme: initialTheme, lastSpeed: 1,
 }));
+
+const patch = (id: WindowId, change: Partial<WindowState>) =>
+  useGame.setState((g) => ({ windows: { ...g.windows, [id]: { ...g.windows[id], ...change } } }));
+
+/** Opens a window (or brings it to the front if it is already open). New windows cascade a little so they do not hide each other. */
+export function openWindow(id: WindowId): void {
+  const g = useGame.getState();
+  const was = g.windows[id];
+  const openCount = Object.values(g.windows).filter((w) => w.open).length;
+  useGame.setState({ zTop: g.zTop + 1 });
+  patch(id, { open: true, z: g.zTop + 1, slot: was.open ? was.slot : openCount % 6 });
+}
+
+export function closeWindow(id: WindowId): void { patch(id, { open: false }); }
+
+export function toggleWindow(id: WindowId): void {
+  if (useGame.getState().windows[id].open) closeWindow(id); else openWindow(id);
+}
+
+/** Brings an open window to the front. */
+export function focusWindow(id: WindowId): void {
+  const g = useGame.getState();
+  if (g.windows[id].z === g.zTop) return;
+  useGame.setState({ zTop: g.zTop + 1 });
+  patch(id, { z: g.zTop + 1 });
+}
+
+export function moveWindow(id: WindowId, pos: { x: number; y: number } | null): void {
+  patch(id, { pos });
+}
+
+/** Remember where windows were dragged, for the next visit. */
+export function rememberPositions(): void {
+  const out: Record<string, { x: number; y: number }> = {};
+  for (const [id, w] of Object.entries(useGame.getState().windows)) if (w.pos) out[id] = w.pos;
+  try { localStorage.setItem(POS_KEY, JSON.stringify(out)); } catch { /* private mode: positions just are not kept */ }
+}
+
+export const isOpen = (id: WindowId) => useGame.getState().windows[id].open;
+
+/** The open window on top, for Esc. */
+export function frontWindow(): WindowId | null {
+  const open = Object.entries(useGame.getState().windows).filter(([, w]) => w.open);
+  if (open.length === 0) return null;
+  return open.reduce((a, b) => (b[1].z > a[1].z ? b : a))[0] as WindowId;
+}
+
+/** A new game: forget the old one's selection, tools and open reports. */
+export function resetForNewGame(): void {
+  useGame.setState({ tool: { mode: 'select' }, selectedId: null, selectedStaffId: null, hover: null, reportOpen: false, floats: [], error: null, snap: null, frame: null, prevFrame: null });
+  openWindow('build');
+}

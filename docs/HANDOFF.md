@@ -41,7 +41,7 @@ The runner plays with a scripted bot (`tools/bot.ts`): "average" replaces what s
 | `src/sim/snapshot.ts` | `uiSnapshot` (panels, about 4 Hz) and `renderFrame` (fixture fill and customer tokens) |
 | `src/worker/` | The fixed-tick loop (60 ticks per real second at 1×, capped at 1,000 per loop) and the message types |
 | `src/render/` | Canvas floor, with colours from `palette.ts` (style B) |
-| `src/ui/` | `App.tsx` (top bar, tabbed Manage drawer, panels), `Floor.tsx` (canvas that scales to fill the screen), the Zustand store; `simClient.ts` talks to the worker |
+| `src/ui/` | `App.tsx` (top bar with the time controls centred and one icon per window, the panels), `Window.tsx` + `windows.ts` (floating windows, hotkeys, dev-only Dev window), `OptionsMenu.tsx` (cog: save, new game, how to play, themes), `Floor.tsx` (canvas that scales to fill the screen), the Zustand store; `simClient.ts` talks to the worker |
 | `content/` | JSON data checked against the zod schemas in `src/content/schemas.ts` |
 | `tools/run-sim.ts`, `tools/bot.ts` | Headless runner and its scripted players |
 
